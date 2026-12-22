@@ -1,0 +1,432 @@
+{
+  "primitive": {
+    "color": {
+      "cool": {
+        "50": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.941241,
+              0.948986,
+              0.952859
+            ],
+            "alpha": 1
+          }
+        },
+        "100": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.835247,
+              0.847095,
+              0.858941
+            ],
+            "alpha": 1
+          }
+        },
+        "300": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.62354,
+              0.643084,
+              0.670443
+            ],
+            "alpha": 1
+          }
+        },
+        "500": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.458826,
+              0.490203,
+              0.537271
+            ],
+            "alpha": 1
+          }
+        },
+        "700": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.286284,
+              0.313674,
+              0.348889
+            ],
+            "alpha": 1
+          }
+        },
+        "800": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.129398,
+              0.152949,
+              0.188268
+            ],
+            "alpha": 1
+          }
+        },
+        "900": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.050949,
+              0.066634,
+              0.086241
+            ],
+            "alpha": 1
+          }
+        }
+      },
+      "driftwood": {
+        "root": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.360794,
+              0.341193,
+              0.32159
+            ],
+            "alpha": 1
+          }
+        }
+      },
+      "eveningBlue": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.145128,
+            0.18434,
+            0.239239
+          ],
+          "alpha": 1
+        }
+      },
+      "midnight": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.086306,
+            0.113742,
+            0.152927
+          ],
+          "alpha": 1
+        }
+      },
+      "moonstone": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.921429,
+            0.905849,
+            0.894163
+          ],
+          "alpha": 1
+        }
+      },
+      "parchment": {
+        "root": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.854925,
+              0.796104,
+              0.760816
+            ],
+            "alpha": 1
+          }
+        }
+      },
+      "sage": {
+        "root": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.63919,
+              0.643126,
+              0.450854
+            ],
+            "alpha": 1
+          }
+        },
+        "midnightMix": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.224546,
+              0.246082,
+              0.227482
+            ],
+            "alpha": 1
+          }
+        },
+        "shade": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.383561,
+              0.385908,
+              0.270498
+            ],
+            "alpha": 1
+          }
+        },
+        "tint": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.855706,
+              0.857279,
+              0.780443
+            ],
+            "alpha": 1
+          }
+        }
+      },
+      "sunkissed": {
+        "root": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.882392,
+              0.690171,
+              0.431223
+            ],
+            "alpha": 1
+          }
+        },
+        "midnightMix": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.285328,
+              0.257815,
+              0.22244
+            ],
+            "alpha": 1
+          }
+        },
+        "shade": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.573471,
+              0.448582,
+              0.280348
+            ],
+            "alpha": 1
+          }
+        },
+        "tint": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.976468,
+              0.937979,
+              0.886131
+            ],
+            "alpha": 1
+          }
+        }
+      },
+      "terracotta": {
+        "root": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.517698,
+              0.309836,
+              0.231386
+            ],
+            "alpha": 1
+          }
+        },
+        "light": {
+          "root": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                0.721643,
+                0.419631,
+                0.321567
+              ],
+              "alpha": 1
+            }
+          },
+          "midnightMix": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                0.213404,
+                0.174915,
+                0.186701
+              ],
+              "alpha": 1
+            }
+          }
+        },
+        "tint": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.927681,
+              0.896467,
+              0.884685
+            ],
+            "alpha": 1
+          }
+        }
+      },
+      "tidalBlue": {
+        "root": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.294146,
+              0.376502,
+              0.486302
+            ],
+            "alpha": 1
+          }
+        },
+        "midnightMix": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.138258,
+              0.179369,
+              0.236136
+            ],
+            "alpha": 1
+          }
+        },
+        "moonstoneMix": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.796155,
+              0.800037,
+              0.812459
+            ],
+            "alpha": 1
+          }
+        }
+      },
+      "warm": {
+        "50": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.953028,
+              0.94907,
+              0.941153
+            ],
+            "alpha": 1
+          }
+        },
+        "100": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.890159,
+              0.878442,
+              0.866725
+            ],
+            "alpha": 1
+          }
+        },
+        "300": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.701942,
+              0.678509,
+              0.655076
+            ],
+            "alpha": 1
+          }
+        },
+        "400": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.545119,
+              0.517673,
+              0.490224
+            ],
+            "alpha": 1
+          }
+        },
+        "600": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.360774,
+              0.337202,
+              0.313629
+            ],
+            "alpha": 1
+          }
+        },
+        "800": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.1725,
+              0.156889,
+              0.145181
+            ],
+            "alpha": 1
+          }
+        },
+        "900": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.074461,
+              0.066637,
+              0.058812
+            ],
+            "alpha": 1
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,1 @@
+export { TableBody as Body, TableCell as Cell, TableCellPrimary as CellPrimary, TableCellSecondary as CellSecondary, TableContainer as Container, TableHead as Head, TableHeaderCell as HeaderCell, Table as Root, TableRow as Row } from './table.js';

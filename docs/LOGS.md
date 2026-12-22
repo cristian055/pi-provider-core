@@ -85,3 +85,37 @@ and self-contained, never mentioning the shared core.
 
 - unchanged from the foundation entry (provider test ports, release tooling,
   first adoption PRs, `PI_CORE_*` prefix settlement).
+
+## 2026-12-22 — release-freshness soft guard + explicit verification in parity issues
+
+**Goal**: owner decisions — parity issues must verify explicitly that the
+reported versions are still the registry's latest at posting time, and the
+check should be a soft guard of the project itself. License stays MIT.
+
+**Done**
+
+- `scripts/check-latest.ts` (`bun run check-latest`): compares the pinned
+  `@earendil-works/*` devDependencies against `npm view ... dist-tags.latest`;
+  exit 0 fresh / 1 update available / 2 registry error (a failure is NEVER
+  reported fresh). `--report` prints the issue-ready verification block
+  (dist-tags + time.modified per package); `--json` for machines.
+- `@earendil-works/pi-roam` added to the pinned devDeps/peerDeps so the guard
+  covers the pi-roam namespace too; `package.json` files field now ships
+  `scripts/`.
+- `test/check-latest.test.ts` (4 cases): fresh→0, update→1 naming both sides,
+  npm failure→2, `--report` block shape — all via a stubbed `npm` on PATH, no
+  network.
+- `skills/pi-parity-sync`: step 0 runs the guard in the posting session;
+  `references/ISSUE_TEMPLATE.md` now opens with the **Verified latest at
+  posting** block (real command + real outputs, and an explicit line when a
+  named version is NOT the registry's answer); the adoption checklist starts
+  with "re-run the verification block right before applying".
+- README gains the freshness section; gate: 25 tests, 65 files typecheck
+  clean.
+
+**Decisions**
+
+- The guard is soft (exit codes only, never bumps): the parity skill owns the
+  decision to bump; CI of consumer repos may adopt the same guard later.
+- Verification is emitted as literal commands + outputs, not a claim: the
+  issue self-corrects if a newer release lands between generation and read.

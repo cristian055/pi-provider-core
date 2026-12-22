@@ -1,0 +1,3 @@
+var styles = {"root":"markdown-module_root__NUlU6","together":"markdown-module_together__MvZ0x","task":"markdown-module_task__y-CSz","checkbox":"markdown-module_checkbox__VAHs4","pictures":"markdown-module_pictures__oIbba","picture":"markdown-module_picture__3nFVG","linkedPicture":"markdown-module_linkedPicture__tW1mi","detailsContent":"markdown-module_detailsContent__1aIT2","formula":"markdown-module_formula__nmucm","display":"markdown-module_display__DczJx","displayScroll":"markdown-module_displayScroll__HTuyf","displayContent":"markdown-module_displayContent__ED9AT","diagram":"markdown-module_diagram__P4xuq"};
+
+export { styles as default };

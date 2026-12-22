@@ -1,0 +1,3 @@
+var styles = {"heading":"heading-module_heading__CZjhE","app1":"heading-module_app1__s-BUP","app2":"heading-module_app2__spn5C","app3":"heading-module_app3__iuofZ","app4":"heading-module_app4__pw0xy","app5":"heading-module_app5__vhE7P","app6":"heading-module_app6__NAJir","marketingDisplay":"heading-module_marketingDisplay__1jLTx","marketing1":"heading-module_marketing1__cNSJM","marketing2":"heading-module_marketing2__IqIKc","marketing3":"heading-module_marketing3__d50Um","marketing4":"heading-module_marketing4__KEhJl","marketing5":"heading-module_marketing5__sP-ur","marketing6":"heading-module_marketing6__NdOYo"};
+
+export { styles as default };

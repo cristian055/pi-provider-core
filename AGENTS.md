@@ -42,8 +42,9 @@ say so.
 ## Verify before done
 
 ```bash
-bun run check   # bun test + bun check
-bun fmt         # before committing
+bun run check         # bun test + bun check
+bun fmt               # before committing
+bun run check-latest  # (parity work) pinned sdk deps vs registry latest
 ```
 
 ## Version policy (strict semver, pi-aligned)

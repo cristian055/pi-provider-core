@@ -1,0 +1,3 @@
+var styles = {"root":"side-navigation-module_root__tI-UM","group":"side-navigation-module_group__kR2uS","groupLabel":"side-navigation-module_groupLabel__ZwRPr","list":"side-navigation-module_list__UqGda","item":"side-navigation-module_item__gDJj3","link":"side-navigation-module_link__-DyUv","icon":"side-navigation-module_icon__csKzd","label":"side-navigation-module_label__aBg-K","collapsible":"side-navigation-module_collapsible__784RT","trigger":"side-navigation-module_trigger__UQM-x","chevron":"side-navigation-module_chevron__sOkpy","panel":"side-navigation-module_panel__AeLlS","compactContent":"side-navigation-module_compactContent__0gnSZ"};
+
+export { styles as default };

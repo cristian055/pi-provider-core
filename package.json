@@ -22,6 +22,7 @@
   },
   "files": [
     "src/",
+    "scripts/",
     "README.md"
   ],
   "scripts": {
@@ -31,11 +32,13 @@
     "fmt": "bun fmt",
     "fmt:check": "bun fmt --check",
     "changeset": "bun run scripts/add-changeset.ts",
-    "release": "bun run scripts/release.ts"
+    "release": "bun run scripts/release.ts",
+    "check-latest": "bun run scripts/check-latest.ts"
   },
   "peerDependencies": {
     "@earendil-works/pi-ai": ">=1.4.0",
-    "@earendil-works/pi-coding-agent": ">=1.4.0"
+    "@earendil-works/pi-coding-agent": ">=1.4.0",
+    "@earendil-works/pi-roam": ">=1.11.0"
   },
   "peerDependenciesMeta": {
     "@earendil-works/pi-ai": {
@@ -43,13 +46,17 @@
     },
     "@earendil-works/pi-coding-agent": {
       "optional": true
+    },
+    "@earendil-works/pi-roam": {
+      "optional": true
     }
   },
   "devDependencies": {
     "@earendil-works/pi-ai": "1.11.0",
     "@earendil-works/pi-coding-agent": "1.11.0",
     "@types/bun": "1.4",
-    "typescript": "7"
+    "typescript": "7",
+    "@earendil-works/pi-roam": "1.11.0"
   },
   "license": "MIT",
   "repository": {

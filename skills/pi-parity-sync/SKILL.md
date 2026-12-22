@@ -20,16 +20,25 @@ Two rules bound everything:
 
 ## Half 1 — core parity (in this repo)
 
-1. **Resolve the release.**
+1. **Resolve the release — in the session that will report it.**
 
    ```bash
-   npm view @earendil-works/pi-ai dist-tags.latest version time
-   npm view @earendil-works/pi-coding-agent dist-tags.latest version time
-   npm view @earendil-works/pi-roam version
+   bun run check-latest          # soft guard: pinned vs registry latest
+   npm view @earendil-works/pi-ai dist-tags.latest version time.modified
+   npm view @earendil-works/pi-coding-agent dist-tags.latest version time.modified
+   npm view @earendil-works/pi-roam dist-tags.latest version time.modified
    cat package.json | rg '"@earendil-works'
    ```
 
-   Record: old pins, new pins, whether the owner's claimed version exists.
+   `bun run check-latest` is the repo's soft guard (exit 0 fresh, 1 update
+   available, 2 registry error — never "looks same" on failure). Its
+   `--report` mode prints the verification block the issue embeds verbatim:
+   dist-tags + `time.modified` per package, so a reader can re-run the exact
+   commands and either confirm or discover a newer release. Record: old
+   pins, new pins, whether the owner's claimed version exists, and the
+   registry's `time.modified` for each — a release verified yesterday may
+   not be latest today, so the report's verification always runs in the
+   session that posts the issue.
 
 2. **Tarball diff on the consumed surface.** `npm pack` both versions into a
    `mktemp -d` scratch dir, extract, and `cmp` every file in
@@ -111,7 +120,11 @@ not consume the core yet, and the message stays true and useful either way
 
 ## Exit checklist
 
-- Release numbers from npm; E404 called out when the owner's number is wrong.
+- Release numbers from npm, re-verified in the posting session; E404 or a
+  different `latest` called out on the issue itself.
+- Every issue carries the verification command block with real outputs
+  (dist-tags + time.modified) — a reader can re-run it and get the same
+  answer or discover a newer release.
 - Every consumed-surface file SAME or explained in one line.
 - Probe decision explicit; quota spent never silently.
 - The gate ran with no `src/` edit; numbers recorded.

@@ -110,6 +110,23 @@ bun fmt         # formatter before committing
 Tests never touch the network (`test/network-guard.ts`) nor the developer's
 real agent dir (`test/agent-dir-isolation.ts`).
 
+## Release freshness (soft guard)
+
+```bash
+bun run check-latest           # pinned sdk deps vs registry latest
+bun run check-latest --report  # the issue-ready verification block
+```
+
+Exit 0 = the pinned `@earendil-works/*` devDependencies are still the
+registry's `latest`; 1 = an update exists; 2 = registry error (a failure is
+never reported as "fresh"). The parity reports embed `--report`'s block so
+every consumer issue states explicitly which versions were verified latest at
+posting time and how to re-check.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
+
 ## Skills (the method of work, in-repo)
 
 - `skills/pi-parity-sync/SKILL.md` — after each pi release, run the parity
