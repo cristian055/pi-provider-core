@@ -13,3 +13,5 @@ the only change needed.
 
 When adding a repo: one row, host surface, and what it consumes from the core.
 The parity-sync skill iterates this table; nothing else needs updating.
+
+Every repo's report is generated from [ISSUE_TEMPLATE.md](ISSUE_TEMPLATE.md).

@@ -44,7 +44,7 @@ export function clearCatalogAdapter(): void {
 export function catalogAdapter(): CatalogAdapter {
   if (!ADAPTER) {
     throw new Error(
-      "[pi-core] no catalog adapter installed: call setCatalogAdapter() from the provider package before requests run",
+      "[pi-provider-core] no catalog adapter installed: call setCatalogAdapter() from the provider package before requests run",
     );
   }
   return ADAPTER;

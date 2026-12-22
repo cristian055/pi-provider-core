@@ -24,7 +24,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-export const AGENT_DIR_ISOLATION_PREFIX = "pi-core-agent-";
+export const AGENT_DIR_ISOLATION_PREFIX = "pi-provider-core-agent-";
 
 const AGENT_DIR_ENV = "PI_CODING_AGENT_DIR";
 

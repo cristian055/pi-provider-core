@@ -1,6 +1,6 @@
 ---
 name: pi-parity-sync
-description: Re-verify @gtrabanco/pi-core against a new pi/pi-ai release, port novelties into the core, and report to the provider repos (pi-nan-provider, pi-qdiv0-unlimited, pi-roam-nan-provider, pi-roam-qdiv0-provider — list grows) so they adopt on their next release. Use when a pi release lands, when bumping the pinned sdk devDeps, or when asked to sync providers with the core.
+description: Re-verify @gtrabanco/pi-provider-core against a new pi/pi-ai release, port novelties into the core, and report to the provider repos (pi-nan-provider, pi-qdiv0-unlimited, pi-roam-nan-provider, pi-roam-qdiv0-provider — list grows) so they adopt on their next release. Use when a pi release lands, when bumping the pinned sdk devDeps, or when asked to sync providers with the core.
 ---
 
 # pi parity sync (one pass per pi release, both directions)
@@ -80,18 +80,32 @@ Run **after** the core release lands. The target list lives in
 `references/PROVIDER_REPOS.md` (add a repo there by default when the family
 grows — e.g. `pi-roam-qdiv0-provider`).
 
-1. For each repo, check its pinned `@earendil-works/pi-*` versions and the
-   latest core tag (`npm view @gtrabanco/pi-core version`).
-2. Open one adoption issue per repo (or a `chore/core-adoption` PR when the
-   maintainers' gates allow), stating:
-   - the core version that landed and the pi line it is verified against;
-   - the "adopt now" items that concern that repo (with the core API names);
-   - the workarounds the core absorbed that the repo can delete on its next
-     release (file paths in that repo);
-   - the PERF note: what changed on the wire (nothing, typically — core
-     parity keeps payloads identical; call it out explicitly).
+**The report is provider-facing, never core-facing.** A downstream issue
+describes the pi release and what THAT repo can adopt — in the language of
+the pi ecosystem alone. It must NOT mention `@gtrabanco/pi-provider-core`,
+any core module path, or this repository: the reader may be a repo that does
+not consume the core yet, and the message stays true and useful either way
+(see `references/ISSUE_TEMPLATE.md` for the exact shape).
+
+1. For each repo, check its pinned `@earendil-works/pi-*` versions (its
+   package.json + `npm view`).
+2. Open one parity issue per repo, generated from
+   `references/ISSUE_TEMPLATE.md`, stating:
+   - the pi/pi-ai/pi-roam release verified against npm (versions, dates);
+   - the "adopt now" items that concern that repo, phrased with the pi API
+     names (compat keys, ExtensionAPI surfaces, pi-roam facets) — never a
+     core export name or internal module path;
+   - the workarounds that a newer pi made unnecessary, described by SYMPTOM
+     ("pi-ai now normalizes X, so the replay rewrite of Y is no longer
+     needed") with the repo-local verification step — never a file path in
+     this core;
+   - an adoption checklist the repo executes independently (bump devDeps →
+     gate with `src/` untouched → measured-probe only with approved budget →
+     changeset → pi-aligned version decision);
+   - the wire-behavior note: explicitly "no wire payload changes" unless the
+     parity pass measured otherwise.
 3. **Sign every forge text.** Append the AI-assistance sign-off line in the
-   conversation language (family rule; see the root AGENTS.md).
+   conversation language of that repo (family rule; root AGENTS.md).
 4. Record the report per repo in the session log; an issue opened without its
    log row is not a record.
 

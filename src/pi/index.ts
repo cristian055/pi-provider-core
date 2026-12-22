@@ -2,7 +2,7 @@
  * The pi coding-agent namespace: adapters that wire the core onto the
  * `@earendil-works/pi-coding-agent` ExtensionAPI (commands, tools, provider
  * registration). Populated as the first provider package migrates; consumed
- * via `@gtrabanco/pi-core/pi`.
+ * via `@gtrabanco/pi-provider-core/pi`.
  */
 
 export {

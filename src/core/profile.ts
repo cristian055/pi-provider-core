@@ -93,7 +93,7 @@ export function activateProfile(profile: CoreProfile): void {
 export function activeProfile(): CoreProfile {
   if (!ACTIVE) {
     throw new Error(
-      "[pi-core] no provider profile active: call activateProfile() from the provider extension before any core module reads env or sidecars",
+      "[pi-provider-core] no provider profile active: call activateProfile() from the provider extension before any core module reads env or sidecars",
     );
   }
   return ACTIVE;

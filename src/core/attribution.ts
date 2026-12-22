@@ -45,7 +45,9 @@ export const PROVIDER_ATTRIBUTION_OPTOUT_SUFFIX = "NO_ATTRIBUTION";
 /** Package identity used as the header value prefix (npm scope without the `@`). */
 const PACKAGE_IDENTITY = () => activeProfile().packageName;
 
-const ATTRIBUTION_CACHE_KEY = Symbol.for("gtrabanco.pi-core.attribution");
+const ATTRIBUTION_CACHE_KEY = Symbol.for(
+  "gtrabanco.pi-provider-core.attribution",
+);
 
 interface AttributionCache {
   value?: string;

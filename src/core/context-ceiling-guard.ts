@@ -28,7 +28,7 @@
  *     than guess.
  *   - An above-ceiling request throws before any socket: zero fetches, zero
  *     retries. The thrown message matches an `isContextOverflow` pattern so
- *     pi-core skips its retryable-error path and runs its one
+ *     pi-provider-core skips its retryable-error path and runs its one
  *     compact-and-retry recovery — old turns summarized, recent context
  *     preserved verbatim — and matches nothing in
  *     `isRetryableAssistantError` (no bare 5xx digits, no "unavailable", no
@@ -153,7 +153,7 @@ function estimateTrailingTokens(message: unknown): number {
 
 /**
  * The context share pi itself reports: `totalTokens` when the provider sent
- * one, else `input + output + cacheRead + cacheWrite` (pi-core's
+ * one, else `input + output + cacheRead + cacheWrite` (pi-provider-core's
  * `calculateContextTokens` shape). 0 when unusable.
  */
 export function contextTokensFromUsage(
@@ -239,7 +239,7 @@ export function realContextTokens(
 /**
  * The terminal, overflow-worded error message. The phrasing is verified
  * against pi-ai's pattern lists (see the test suite): it matches the
- * overflow pattern pi-ai and pi-core key compaction on, and matches nothing
+ * overflow pattern pi-ai and pi-provider-core key compaction on, and matches nothing
  * in the retryable pattern list — pi must compact, never blind-retry.
  */
 export function contextCeilingGuardErrorMessage(

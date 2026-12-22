@@ -1,5 +1,5 @@
 {
-  "name": "@gtrabanco/pi-core",
+  "name": "@gtrabanco/pi-provider-core",
   "version": "1.11.0",
   "description": "Shared provider core for pi and pi-roam: the defensive request chain (strict sanitizer, stream guards, overflow classifier, admission, evidence sidecars) and host adapters, consumed by @gtrabanco/pi-nan-provider, pi-qdiv0-unlimited and pi-roam-nan-provider",
   "keywords": [
@@ -54,9 +54,9 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/gtrabanco/pi-core.git"
+    "url": "git+https://github.com/gtrabanco/pi-provider-core.git"
   },
   "bugs": {
-    "url": "https://github.com/gtrabanco/pi-core/issues"
+    "url": "https://github.com/gtrabanco/pi-provider-core/issues"
   }
 }

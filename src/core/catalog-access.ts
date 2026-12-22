@@ -36,7 +36,7 @@ export function clearCatalogAccess(): void {
 export function catalogRegistry(): CatalogAccess {
   if (!ACCESS) {
     throw new Error(
-      "[pi-core] no catalog access installed: call setCatalogAccess() from the provider package",
+      "[pi-provider-core] no catalog access installed: call setCatalogAccess() from the provider package",
     );
   }
   return ACCESS;

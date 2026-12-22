@@ -1,4 +1,4 @@
-# @gtrabanco/pi-core
+# @gtrabanco/pi-provider-core
 
 Shared provider core for [pi](https://github.com/earendil-works/pi) and pi-roam:
 the defensive request chain, evidence sidecars, catalog seams and host adapters
@@ -26,7 +26,7 @@ A provider package does two things at extension load and gains the engine:
    signals:
 
    ```ts
-   import { activateProfile } from "@gtrabanco/pi-core";
+   import { activateProfile } from "@gtrabanco/pi-provider-core";
 
    activateProfile({
      id: "nan",
@@ -48,7 +48,10 @@ A provider package does two things at extension load and gains the engine:
 2. **Install its catalog access** — the generated snapshot and live rows:
 
    ```ts
-   import { setCatalogAccess, setCatalogMeta } from "@gtrabanco/pi-core";
+   import {
+     setCatalogAccess,
+     setCatalogMeta,
+   } from "@gtrabanco/pi-provider-core";
 
    setCatalogAccess({
      generatedModels: NAN_GENERATED_MODELS,

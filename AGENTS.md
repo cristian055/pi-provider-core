@@ -67,7 +67,7 @@ version. `bun run release` consumes fragments and stamps `CHANGELOG.md`.
   the `PI_CORE_*` alias for free; tests pin both.
 - Sidecar file names derive from the profile (`sidecarFile`), keeping each
   provider's on-disk history intact (`nan-http-attempts.jsonl` does not
-  become `pi-core-http-attempts.jsonl`).
+  become `pi-provider-core-http-attempts.jsonl`).
 
 ## Where things live
 

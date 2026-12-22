@@ -22,7 +22,7 @@ export function setCatalogMeta(meta: CatalogMeta): void {
 export function catalogMeta(): CatalogMeta {
   if (!META) {
     throw new Error(
-      "[pi-core] no catalog meta installed: call setCatalogMeta() from the provider package",
+      "[pi-provider-core] no catalog meta installed: call setCatalogMeta() from the provider package",
     );
   }
   return META;
