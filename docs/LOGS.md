@@ -144,3 +144,44 @@ update).
 - Verdict logic exercised locally against all three outcomes (fresh → proceed;
   update → issue; check-mode=fail + update → job failure; registry error →
   job failure + issue).
+
+## 2026-12-22 — parity reports filed: the 1.11.0 wave baseline (3 repos)
+
+**Goal**: run skills/pi-parity-sync Half 2 — one neutral, self-contained parity
+issue per consumer repo, with the fresh in-session verification the template
+mandates.
+
+**Done**
+
+- Fresh verification (2026-12-22 UTC, in-session): `bun run check-latest`
+  fresh (exit 0); the `--report` block embedded verbatim in every issue:
+  pi-ai/pi-coding-agent/pi-roam all latest=1.11.0.
+- Filed (labels added where missing):
+  - gtrabanco/pi-nan-provider#130 — 1.11.0 already adopted (#128/PR #129); the
+    issue pins the slow-burning remainder (promptCache per-model scope,
+    midConvoToolAdditions sweep, credit-rate reconciliation) and records that
+    the four workaround families are NOT upstream-absorbed this wave.
+  - gtrabanco/pi-qdiv0-unlimited#18 — the actionable backlog: the measured
+    cache battery (the only unadopted 1.11.0 surface, quota-gated), the
+    midConvoToolAdditions sweep keyed to the router decider, and the
+    getDefaultModelId doc follow-up from #9.
+  - gtrabanco/pi-roam-nan-harness#3 — follow-up of closed #1: promptCacheKeyMode
+    probe, supportsMidConvoToolAdditions battery, ModelsRefreshedAt server read;
+    peer range ^1.10.0 noted as deliberate (34d39b9).
+- All three texts: neutral (no core mentions, no exports/paths), workarounds
+  phrased by symptom, independent checklists, explicit wire-behavior note, and
+  the AI sign-off in English (the repos' issue language).
+
+**Decisions**
+
+- Reports state the RELEASE BASELINE (all repos already on 1.11.0) instead of
+  inventing urgency: an issue whose "adoptions" are already landed would be
+  noise; each issue's value is the written remainder + the verified-not-obsolete
+  workaround list.
+- parity-monitor label created in all three repos (harness also got the
+  dependencies label family) so the daily CI pattern can adopt the same label.
+
+**Next steps**
+
+- The core's parity-check CI (15:00 UTC daily) starts watching for 1.12.x; when
+  it fires, the next Half-2 pass updates these issues with the new baseline.
