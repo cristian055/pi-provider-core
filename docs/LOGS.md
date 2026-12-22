@@ -119,3 +119,28 @@ check should be a soft guard of the project itself. License stays MIT.
   decision to bump; CI of consumer repos may adopt the same guard later.
 - Verification is emitted as literal commands + outputs, not a claim: the
   issue self-corrects if a newer release lands between generation and read.
+
+## 2026-12-22 — daily parity CI (15:00 UTC) + guard-as-workflow
+
+**Goal**: owner decision — the parity verification runs daily at 15:00 UTC in
+CI; in theory fast (registry reads only; the heavy path only fires on an
+update).
+
+**Done**
+
+- `.github/workflows/parity-check.yml`: cron `0 15 * * *` + workflow_dispatch
+  (`check-mode: report|fail`).
+- Job `check`: reads the tags with the soft guard (`check-latest.ts`), writes
+  the artifact files (verification block + rows JSON — injection-safe, the
+  #91 precedent), computes booleans-only job outputs (`updates`, `failed`);
+  registry errors exit the job so they are visible, never reported fresh.
+- Job `issue` (only on updates or registry errors): files/updates one
+  `parity-monitor` issue whose body embeds the verification block and a
+  dedup marker (`<!-- parity-dedup: versions -->`) so a rerun on the same
+  release updates instead of duplicating.
+- Yearned-on-15:00 rationale recorded in the workflow header (pi cadence
+  peaks 19:00–23:59; 15:00 UTC reports the previous evening's release before
+  the next wave).
+- Verdict logic exercised locally against all three outcomes (fresh → proceed;
+  update → issue; check-mode=fail + update → job failure; registry error →
+  job failure + issue).

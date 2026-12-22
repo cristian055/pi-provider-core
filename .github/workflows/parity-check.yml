@@ -1,0 +1,185 @@
+name: Parity Check
+
+# Daily parity guard: is the pinned sdk surface still the registry's latest?
+#
+# In theory this is fast: three npm registry reads (no checkout weight), a
+# version comparison, and a verdict. Only when an update exists does the
+# heavier path run (a PR with the gate + consumed-surface diff), mirroring the
+# provider-family precedent (pi-nan-provider's check-pi-sdk-versions.yml).
+#
+# Schedule: 15:00 UTC daily (owner decision). Measured pi release cadence
+# (pi-nan-provider #91: 61 publishes 2026-05-07 → 2026-10-21) peaks
+# 19:00–23:59 UTC and mornings; 15:00 sits ahead of the evening peak, so a
+# release published yesterday evening is reported today before the next
+# evening wave.
+
+on:
+  schedule:
+    - cron: "0 15 * * *"
+  workflow_dispatch:
+    inputs:
+      check-mode:
+        description: "Check mode"
+        required: false
+        default: "report"
+        type: choice
+        options:
+          - report
+          - fail
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  check:
+    name: Verify pinned SDK versions (soft guard)
+    runs-on: ubuntu-latest
+    outputs:
+      updates: ${{ steps.guard.outputs.updates }}
+      failed: ${{ steps.guard.outputs.failed }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Read the latest release tags (npm is the version authority)
+        id: tags
+        # The report travels as a FILE, never as a step output or an
+        # interpolated bash string (injection surface; issue #91 precedent).
+        run: |
+          set -euo pipefail
+          bun run scripts/check-latest.ts --report > /tmp/parity-verification.txt || true
+          bun run scripts/check-latest.ts --json > /tmp/parity-rows.json || true
+          cat /tmp/parity-verification.txt
+
+      - name: Guard verdict
+        id: guard
+        # Only booleans cross jobs; the JSON report goes by artifact. The
+        # decision logic runs in Bun reading the FILE (no report text ever
+        # interpolated into bash). CHECK_MODE=fail escalates updates to a
+        # hard failure (the manual 'fail' dispatch mode).
+        run: |
+          set -euo pipefail
+          verdict() {
+            bun -e '
+              const mode = process.env.CHECK_MODE;
+              const rows = JSON.parse(require("fs").readFileSync("/tmp/parity-rows.json", "utf8"));
+              const errors = rows.some((row) => !!row.status.error);
+              const updates = rows.some((row) => row.fresh === false && !row.status.error);
+              if (errors) process.exit(2);
+              if (updates && mode === "fail") process.exit(3);
+              process.exit(updates ? 1 : 0);
+            '
+          }
+          if verdict; then updates=false; else code=$?; if [ "$code" = 2 ]; then echo "registry error" >&2; exit 1; elif [ "$code" = 3 ]; then echo "check-mode=fail and updates available" >&2; exit 1; else updates=true; fi; fi
+          FAILED="$(bun -e '
+            const rows = JSON.parse(require("fs").readFileSync("/tmp/parity-rows.json", "utf8"));
+            console.log(rows.some((row) => !!row.status.error) ? "true" : "false");
+          ')"
+          echo "updates=$updates" >> "$GITHUB_OUTPUT"
+          echo "failed=$FAILED" >> "$GITHUB_OUTPUT"
+        env:
+          CHECK_MODE: ${{ inputs.check-mode || 'report' }}
+
+      - name: Upload the report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: parity-report
+          path: |
+            /tmp/parity-verification.txt
+            /tmp/parity-rows.json
+          retention-days: 7
+          if-no-files-found: error
+
+  issue:
+    name: File/update the parity issue
+    needs: check
+    if: needs.check.outputs.updates == 'true' || needs.check.outputs.failed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the report artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: parity-report
+
+      - name: Create or update the parity issue
+        uses: actions/github-script@v8
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            // The report is read from the artifact FILE, never interpolated
+            // into this script's source text.
+            const fs = require('fs');
+            const rows = JSON.parse(fs.readFileSync('/tmp/parity-rows.json', 'utf8'));
+            const verification = fs.readFileSync('/tmp/parity-verification.txt', 'utf8').trim();
+
+            const errors = rows.filter((r) => r.status && r.status.error);
+            const updates = rows.filter((r) => r.status && !r.status.error && r.fresh === false);
+            const bumps = updates
+              .map((r) => `- \`${r.name}\`: pinned **${r.pinned}** → latest **${r.status.latest}** (published ${r.status.modified})`)
+              .join('\n');
+            const failures = errors
+              .map((r) => `- \`${r.name}\`: registry error — ${r.status.error}`)
+              .join('\n');
+
+            const bumpBlock = updates.length
+              ? `### Updates available\n\n${bumps}\n`
+              : '';
+            const failBlock = errors.length
+              ? `### Registry errors (the guard never reports "fresh" on failure)\n\n${failures}\n`
+              : '';
+
+            const body = `## Parity check ${updates.length ? 'detected sdk updates' : 'could not reach the registry'}
+
+            The daily parity guard (${new Date().toISOString().slice(0, 10)} UTC) verified the pinned sdk devDependencies against npm \`dist-tags.latest\`.
+
+            ${bumpBlock}${failBlock}
+            ### Verification (re-run and compare)
+
+            ${verification}
+
+            ### Next steps
+
+            1. Run the parity pass (skill \`pi-parity-sync\`) — resolve the release from npm, tarball-diff the consumed surface, decide the probe trigger, run the gate.
+            2. Adopt through this repo's own release; this issue is closed when the bump lands.
+            `;
+
+            const title = `Parity check: ${updates.length ? 'sdk updates available' : 'registry check failed'}`;
+            const existing = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              labels: 'parity-monitor',
+            });
+
+            const dedupKey = updates.length
+              ? [...new Set(updates.map((r) => r.status.latest))].sort().join('-')
+              : 'registry-error';
+            const marker = `<!-- parity-dedup: ${dedupKey} -->`;
+
+            if (existing.data.length > 0) {
+              const issue = existing.data[0];
+              if (issue.body && issue.body.includes(marker)) {
+                console.log(`Issue #${issue.number} already covers ${dedupKey} — not duplicated.`);
+                return;
+              }
+              await github.rest.issues.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                body: `${marker}\n\n${body}`,
+              });
+              console.log(`Updated existing issue #${issue.number}`);
+            } else {
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title,
+                body: `${marker}\n\n${body}`,
+                labels: ['parity-monitor', 'dependencies'],
+              });
+            }
