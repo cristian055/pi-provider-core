@@ -1,0 +1,48 @@
+/**
+ * The one import surface for a provider's generated-model data. The provider
+ * package installs the typed rows (generatedModels + liveCapabilities
+ * accessors) through setCatalogAccess at extension load; the factory reads
+ * them here. Keeps the core free of generated snapshots.
+ */
+
+import type { CatalogAdapter } from "./catalog-registry.ts";
+
+export type { GeneratedModelEntry } from "./catalog-entry.ts";
+import type { GeneratedModelEntry } from "./catalog-entry.ts";
+
+/** What the provider installs beyond the CatalogAdapter. */
+export interface CatalogAccess extends CatalogAdapter {
+  /** The generated chat catalog snapshot (id → entry). */
+  generatedModels: readonly GeneratedModelEntry[];
+  /** Live capability rows per id, as measured by fetch-models refreshes. */
+  liveCapabilities?: ReadonlyMap<string, unknown>;
+  /** Measured pins applied over the generated entry (provider-owned). */
+  measuredPins?: ReadonlyMap<string, unknown>;
+}
+
+let ACCESS: CatalogAccess | undefined;
+
+/** Install (provider package, extension load). */
+export function setCatalogAccess(access: CatalogAccess): void {
+  ACCESS = Object.freeze(access);
+}
+
+/** Test hook. */
+export function clearCatalogAccess(): void {
+  ACCESS = undefined;
+}
+
+/** The installed access (loud when absent — a provider must install it). */
+export function catalogRegistry(): CatalogAccess {
+  if (!ACCESS) {
+    throw new Error(
+      "[pi-core] no catalog access installed: call setCatalogAccess() from the provider package",
+    );
+  }
+  return ACCESS;
+}
+
+/** The generated catalog snapshot. */
+export function generatedModels(): readonly GeneratedModelEntry[] {
+  return catalogRegistry().generatedModels;
+}

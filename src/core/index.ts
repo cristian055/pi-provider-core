@@ -1,0 +1,91 @@
+/**
+ * The core namespace: host-agnostic machinery every provider package shares.
+ */
+
+// Identity & contract
+export * from "./profile.ts";
+export * from "./definition.ts";
+
+// The defensive request chain
+export * from "./defense-chain.ts";
+export {
+  wrapApiForStrictSanitization,
+  modelToolDropOptions,
+} from "./defense-chain.ts";
+export * from "./openai-compat-sanitizer.ts";
+export * from "./reasoning-only-stream-guard.ts";
+export * from "./mid-convo-system.ts";
+export * from "./context-overflow-classifier.ts";
+export * from "./admission.ts";
+export * from "./cache-anomaly.ts";
+export * from "./http-attempts.ts";
+export * from "./response-rays.ts";
+export * from "./jsonl-sink.ts";
+
+// Catalog seams & loader
+export * from "./catalog-registry.ts";
+export * from "./catalog-access.ts";
+export type { GeneratedModelEntry } from "./catalog-entry.ts";
+export * from "./catalog-meta.ts";
+export * from "./pi-ai-loader.ts";
+export {
+  applyOverlay,
+  baselineModels,
+  buildOverlayMap,
+  DEFAULT_MODELS_TIMEOUT_MS,
+  generatedCatalogMeta,
+  nanGeneratedModels,
+  overlayGeneratedCapabilities,
+  resolveCatalog,
+  toModel,
+} from "./catalog-export.ts";
+export type { OverlayEntry } from "./catalog-export.ts";
+export type { CatalogSource } from "./catalog-export.ts";
+
+// Provider object construction
+export * from "./provider-factory.ts";
+
+// Identity surfaces
+export * from "./base-url.ts";
+export * from "./api-key.ts";
+export * from "./attribution.ts";
+export * from "./provider-state.ts";
+export * from "./media-gate.ts";
+
+// Evidence, diagnostics & util
+export * from "./debug-report.ts";
+export * from "./debug-command.ts";
+export * from "./feedback-types.ts";
+export * from "./text-cap.ts";
+export * from "./zip.ts";
+export * from "./value-utils.ts";
+
+// GPU family (declare via capabilities; engine included, use is per provider)
+export * from "./cli.ts";
+export * from "./policy.ts";
+export * from "./operations.ts";
+export * from "./approvals.ts";
+export * from "./tools.ts";
+export * from "./gate.ts";
+export * from "./command.ts";
+export * from "./shell-guard.ts";
+export * from "./dedicated.ts";
+
+// Images (declared via capabilities; engine included)
+export * from "./images.ts";
+
+// Usage command
+export * from "./usage.ts";
+
+// Optional guards (qdiv0-proven, engine-ready for every provider)
+export * from "./cold-jump-retry.ts";
+export * from "./stream-idle-guard.ts";
+export * from "./request-size-guard.ts";
+export * from "./context-ceiling-guard.ts";
+
+// Platform features (gateway-side tools; declared via capabilities)
+export * from "./platform-features.ts";
+
+// Config file (shared schema)
+export * from "./qdiv0-config.ts";
+export * from "./pi-web-host.ts";

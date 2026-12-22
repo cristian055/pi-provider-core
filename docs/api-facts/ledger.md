@@ -1,0 +1,112 @@
+# Admission layer (issue #123)
+
+- **In-process admission layer (verified 2026-12-20).** `src/core/admission.ts`
+  sits in the defense chain (chain: attempt tap #49 → anomaly capture #35 →
+  admission #123 → overflow #3/#18 → mid-convo repair #58 → reasoning-only
+  guard #63/#73 → sanitizer #52/#89). Contract "postpone, never hide": an
+  exact 60 s sliding window per hashed API-key fingerprint (SHA-256 prefix,
+  never the raw key), no hidden retries, no credential rotation, and a real
+  429 the gateway still returns reaches the caller and every sidecar.
+  Resolution order: env family (`ADMISSION_MODE` via the profile —
+  `NAN_ADMISSION_MODE`/`QDIV0_ADMISSION_MODE`, then `PI_CORE_ADMISSION_MODE`)
+  → persisted setting → `shadow` default. `shadow` never waits and records
+  `would_wait_ms` plus throttle-vs-quota classification; `enforce` waits FIFO
+  up to `ADMISSION_MAX_WAIT_MS` (30 000) and `ADMISSION_MAX_QUEUED` (32),
+  failing before the request with `admission_wait_exceeded` /
+  `admission_queue_full` rather than a fake 429. `ADMISSION_RPM` defaults to
+  60; invalid env values fail loudly; `off` is an explicit no-op.
+
+# Strict OpenAI-compatible sanitizer (issues #52/#89 and the #1/#4/#34/#110/#114/#112 family)
+
+- **The gateway enforces a strict schema** and answers the generic 400 body
+  (profile `signals.genericBadRequest`: LiteLLM's
+  `Invalid request. Check your request parameters.` on NaN, QDivZero's
+  `GPU selection or capacity is unavailable.` for the capacity variant) for
+  any violation — including a replayed assistant `toolCall` block inside
+  `content`, `reasoning_details`, the undocumented top-level `store`, or a
+  `status` field on replayed `/v1/responses` reasoning items (#112).
+  - `stream_options` removal is conditional (#4): kept when the model's
+    effective `compat.supportsUsageInStreaming` is true, else stripped.
+  - `max_completion_tokens` (#34) kept under the same keyed opt-in.
+  - Chat `tools` policy (#110/#114): the live row's
+    `function_calling_endpoints` decides; catalog pins answer for the
+    measured ids; unmeasured ids keep tools; a `-responses` twin never takes
+    the chat policy. A `dedicated/<uuid>` id always drops tools.
+  - Prompt-cache fields (#1): `cache_control` and `prompt_cache_retention`
+    survive only for a model that declares Anthropic cache-control compat.
+  - Responses twins rewrite the outgoing `model` to the base id (upstream
+    answers 403 to the suffixed alias).
+- **Drop condition:** upstream pi-ai normalizing these payload shapes before
+  the request leaves the extension (measured, per file, in the parity pass).
+  The chain order never changes silently — `test/defense-chain.test.ts` pins
+  it.
+
+# Reasoning-only stream guard + circuit breaker (issues #21/#63/#73)
+
+- A reasoning-only stream terminates with `stopReason: "length"` carrying the
+  gateway's truncation marker (`signals.truncationMarker`, value
+  `nan_truncation`; the Responses route nests it under `response.`). Surfaced
+  as an error: retryable for the first `threshold` consecutive cuts (default
+  2, breaker threshold; 0 disables), non-retryable after. The threshold
+  resolves from the breaker env family → persisted state → 2.
+- **Drop condition:** upstream pi-ai detecting reasoning-only cuts natively.
+
+# Context-overflow classification (issues #3/#18)
+
+- Two independent thresholds: the generic-400 branch keys on the model's
+  `contextWindow` (rewrites into an over-context error so pi's compaction
+  wakes); the 524 branch keys on `coldCacheCeilingTokens()` — the profile's
+  measured ceiling (NaN: 200 000, measured cold ~208k works / ~220k+ wedges
+  at 126 s behind Cloudflare's 120 s Proxy Read Timeout), env-overridable via
+  `<PREFIX>_COLD_CACHE_CEILING_TOKENS`. A 524 below the ceiling stays a
+  transient retryable error. QDivZero has no cold-cache 524 path (its signal
+  is the capacity 400, measured 2026-12-09).
+- **Drop condition:** upstream `isContextOverflow()` matching the gateway's
+  opaque bodies, or a compaction that retries on non-matching 400/524.
+
+# Mid-conversation system repair (issues #58/#59)
+
+- The one opaque generic-400 whose request really carried mid-conversation
+  system messages (compat says `supportsMidConvoSystemMessages: true`, size
+  under the window) is repaired in place: messages collapse into the head and
+  the request retries exactly once. Kill-switch family `MIDCONVO_SYSTEM`
+  re-read per `getModels()` call. An ON id requires upstream adoption or a
+  clean 4-call probe (the family rule; never assume).
+- **Drop condition:** pi-ai transcript handling making the repair impossible
+  to need (byte-identical collapse paths verified in the parity pass).
+
+# pi-ai instance anchoring (issue #8)
+
+- Extensions import ONLY the bare `@earendil-works/pi-ai` root; `src/core/
+pi-ai-loader.ts` resolves the streaming factories from the host's instance —
+  bare root under pi's compat alias first, then a file URL from the host
+  anchor (`process.argv[1]`), never a bare subpath (silent stale binding
+  reads like a gateway failure). Anchor absent (compiled binary) → one notice
+  and an extension-relative resolve. Loud failure (`PiAiStreamingApiResolutionError`)
+  beats a stale copy.
+- **Drop condition:** pi-ai re-exporting the api factories from the root in
+  every loader path (then the module shrinks to a re-export).
+
+# Evidence sidecars (issues #35/#49/#58/#77/#103/#123)
+
+- One bounded JSONL writer (`src/core/jsonl-sink.ts`) owns append/compact for
+  every sidecar: hard cap, 10 % watermark so a compact buys exactly
+  `cap/10` appends (253–1003 ms per record measured before #77), newest rows
+  survive, first failure warns once through the profile's log tag, then stays
+  quiet. Files: http-attempts (#49), response-rays (#35 S11), mid-convo (#58),
+  feedback-sends (#103), admission-shadow (#123) — names derive from the
+  profile. The suite pins agent-dir isolation (#77).
+
+# Attribution (request identity)
+
+- The provider name/version header rides inference requests unless the
+  opt-out family (`NO_ATTRIBUTION` → `NAN_NO_ATTRIBUTION` /
+  `QDIV0_NO_ATTRIBUTION` / `PI_CORE_NO_ATTRIBUTION`) disables it. The **core's
+  identity is not allowed on the wire**: the profile's `packageName` answers,
+  so providers keep their own identity while sharing the mechanism.
+
+# Version pins verified against (history)
+
+- pi / pi-ai / pi-roam **1.11.0** (founding import, 2026-12-22): the three
+  provider repos at 1.10.x–1.11.0 were merged; the chain composition and env
+  semantics are pinned by tests.

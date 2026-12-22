@@ -1,0 +1,29 @@
+/**
+ * Catalog metadata registry — the provider package installs the generated
+ * snapshot's provenance block (source, fetchedAt, modelCount) at extension
+ * load; the debug report renders it from here. The core never imports a
+ * generated snapshot.
+ */
+
+export interface CatalogMeta {
+  source: string;
+  fetchedAt: string;
+  modelCount: number;
+}
+
+let META: CatalogMeta | undefined;
+
+/** Install the catalog meta (provider package, at extension load). */
+export function setCatalogMeta(meta: CatalogMeta): void {
+  META = meta;
+}
+
+/** The installed meta or a loud error — the report is honest about provenance. */
+export function catalogMeta(): CatalogMeta {
+  if (!META) {
+    throw new Error(
+      "[pi-core] no catalog meta installed: call setCatalogMeta() from the provider package",
+    );
+  }
+  return META;
+}

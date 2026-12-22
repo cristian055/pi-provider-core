@@ -1,0 +1,62 @@
+{
+  "name": "@gtrabanco/pi-core",
+  "version": "1.11.0",
+  "description": "Shared provider core for pi and pi-roam: the defensive request chain (strict sanitizer, stream guards, overflow classifier, admission, evidence sidecars) and host adapters, consumed by @gtrabanco/pi-nan-provider, pi-qdiv0-unlimited and pi-roam-nan-provider",
+  "keywords": [
+    "pi",
+    "pi-package",
+    "provider",
+    "ai-provider",
+    "llm",
+    "openai-compatible",
+    "pi-roam",
+    "shared-core"
+  ],
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./core": "./src/core/index.ts",
+    "./pi": "./src/pi/index.ts",
+    "./pi-roam": "./src/pi-roam/index.ts"
+  },
+  "files": [
+    "src/",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "bun check --incremental",
+    "check": "bun test && bun run typecheck",
+    "fmt": "bun fmt",
+    "fmt:check": "bun fmt --check",
+    "changeset": "bun run scripts/add-changeset.ts",
+    "release": "bun run scripts/release.ts"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-ai": ">=1.4.0",
+    "@earendil-works/pi-coding-agent": ">=1.4.0"
+  },
+  "peerDependenciesMeta": {
+    "@earendil-works/pi-ai": {
+      "optional": true
+    },
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@earendil-works/pi-ai": "1.11.0",
+    "@earendil-works/pi-coding-agent": "1.11.0",
+    "@types/bun": "1.4",
+    "typescript": "7"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gtrabanco/pi-core.git"
+  },
+  "bugs": {
+    "url": "https://github.com/gtrabanco/pi-core/issues"
+  }
+}

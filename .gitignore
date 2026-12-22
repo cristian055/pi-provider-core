@@ -1,0 +1,10 @@
+ node_modules
+ out
+ *.tsbuildinfo
+ *.bun-check.tsbuildinfo
+ ..serena
+ .pi
+ .pi-web
+ .agentic-workflow
+ .changesets
+.changesets/
