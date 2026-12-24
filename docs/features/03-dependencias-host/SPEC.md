@@ -166,13 +166,13 @@ watch it fail; then convert the 15 static host-import sites to lazy loaders
 (per CLAIM-007 shape, function-scoped resolution) and update package.json
 (peerDependencies + peerDependenciesMeta: typebox 1.3.27 added; pi-ai,
 pi-coding-agent, pi-roam pinned exact 1.11.0; optionality unchanged).
-(Implements: S1, S2, S3) (validator: `bun test test/manifest-contract.test.ts` exits 0)
+(Implements: S1, S2, S3) (validator: `bun test test/manifest-contract.test.ts` exits 0) — DONE, commit 32b9291d
 Relevant files: package.json, src/core/provider-factory.ts, src/core/pi-ai-loader.ts, src/core/debug-report.ts, src/core/mid-convo-system.ts, src/core/admission.ts, src/core/api-key.ts, src/core/approvals.ts, src/core/auto-router.ts, src/core/cache-anomaly.ts, src/core/debug-command.ts, src/core/feedback-flow.ts, src/core/http-attempts.ts, src/core/provider-state.ts, src/core/response-rays.ts, src/core/tools.ts, test/manifest-contract.test.ts
 P2 — `./pi-roam` server-safe shape: remove the two host-drawing value
 re-exports (`composeDefenseChain`, `wrapApiForStrictSanitization`), keep the
 type-only re-exports, rewrite the :8-12 comment to the true server-safe story
 (composition lives in `./core`), jiti host-free probe green.
-(Implements: S4) (validator: jiti + core-index cases in `bun test test/manifest-contract.test.ts` exits 0; sweep grep `rg -n "composeDefenseChain|wrapApiForStrictSanitization" src/pi-roam/` → 0 hits, before 2 / after 0)
+(Implements: S4) (validator: jiti + core-index cases in `bun test test/manifest-contract.test.ts` exits 0; sweep grep `rg -n "composeDefenseChain|wrapApiForStrictSanitization" src/pi-roam/` → 0 hits, before 2 / after 0) — DONE, commit 32b9291d
 Relevant files: src/pi-roam/index.ts, test/manifest-contract.test.ts
 P3 — release settle after the relay opens the PR: `runner roadmap rowUpsert`
 status `done · [#14](<pr-url>)`, every other cell preserved.
@@ -202,6 +202,18 @@ Relevant files: docs/ROADMAP.md
 | O5            | AC5              | existing suite + typecheck stay green; behavior unchanged                                                    | P1+P2 | regression run              | execute-phase        | `bun run check` exits 0                                                     | check output in `## Log` E line                                   | planned |
 | O6            | AC1              | typebox stays single-copy (no duplicate resolution)                                                          | P1    | peer pin                    | execute-phase        | same suite, single-copy case                                                | suite output                                                      | planned |
 | O7            | AC4              | retirement pin: the two value re-exports never return to `./pi-roam`                                         | P2    | negative-capability pin     | execute-phase        | sweep grep → 0, pinned by the suite's scan                                  | P2 evidence line                                                  | planned |
+
+
+## Evidence
+
+| id | AC | what was run | exit / digest | output (≤2 lines) |
+| --- | --- | --- | --- | --- |
+| E1 | AC1 | `bun test test/manifest-contract.test.ts` — manifest-agreement scan of src/ + dist/ (typebox declared; every runtime-resolvable specifier declared) | exit 0 | 8 pass / 0 fail; RED before: `src/core/tools.ts → typebox` undeclared |
+| E2 | AC2 | same suite — `no src/ module imports a @earendil-works/* value at module evaluation` + dist host-free probe over `dist/index.js` and `dist/pi-roam/index.js` | exit 0 | 8 pass / 0 fail; `rg -n '^import .*@earendil-works' src/` minus `import type` = 0 lines |
+| E3 | AC3 | same suite — peer-range pin (typebox 1.3.27; pi-ai/pi-coding-agent/pi-roam 1.11.0; optionality stays) | exit 0 | 8 pass / 0 fail |
+| E4 | AC4 | same suite — host-free jiti probe of the copied `dist/pi-roam` tree (no node_modules, #11 repro shape) + negative-capability pin | exit 0 | jiti import ok; sweep `rg -n "composeDefenseChain\|wrapApiForStrictSanitization" src/pi-roam/` → 0 hits (before 2 / after 0) |
+| E5 | AC5 | `bun run check` (bun test + bun check typecheck) after the whole unit | exit 0 | 83 pass / 0 fail; `✓ No type errors in 141 files` |
+| E6 | — | npm version receipt for PE-003 (peer auto-install relevance) | `npm --version` | 11.x installed on the runner (see log) |
 
 ## Findings
 
@@ -259,8 +271,8 @@ Fused design+plan passed in one conductor session (the block carries the
 
 ## Next
 
-Leg 1 (P1) dispatched via `agentic_workflow_dispatch_relay`; the lane resumes
-from the baton after each leg.
+P1 and P2 landed in leg 1 (commit 32b9291d). P3 (release settle after the PR)
+and the coherence review leg remain.
 
 ## References
 
@@ -270,3 +282,23 @@ from the baton after each leg.
 - docs/features/03-dependencias-host/decisions.md · sources.md
 - docs/api-facts/ledger.md
 - docs/features/02-paquete-consumible/SPEC.md (publication contract this unit integrates with)
+- **E1** — 2026-12-24 · P · P1+P2 implemented and verified: `bun run check` exit 0
+  (83 pass / 0 fail, `✓ No type errors in 141 files`); `test/manifest-contract.test.ts`
+  8 pass (manifest agreement src/ + dist/, all-lazy invariant, peer shape,
+  `./pi-roam` host-free jiti probe, negative-capability pin); sweep grep
+  `rg -n "composeDefenseChain|wrapApiForStrictSanitization" src/pi-roam/` → 0 hits
+  (before 2); no static `@earendil-works/*` value import left in src/ or dist/.
+  Commit 32b9291d on `fix/14-dependencias-host`; changeset fragment
+  `.changesets/2026-12-24-fix-a9dd3764.md`. Next: P3 (release settle after the PR)
+  and the coherence review leg.
+- **D1** — 2026-12-24 · D · lazy loader shape recorded: `src/core/host-lazy.ts` owns
+  the function-scoped dynamic import for `getAgentDir`, `readStoredCredential`,
+  `VERSION` and `PI_AI_VERSION`; callers that read the agent dir at call time became
+  async (provider-state, approvals, operations, debug-report/debug-command,
+  auto-router, api-key, admission, gate/media-gate, shell-guard, the sidecar path
+  helpers and the bounded JSONL sink's `resolvePath` seam). `withMidConvoSystemGuard`
+  keeps its sync signature and defers the pi-ai stream factory to the repair path.
+- **D2** — 2026-12-24 · D · `./pi-roam` server-safe: the two value re-exports
+  (`composeDefenseChain`, `wrapApiForStrictSanitization`) retired, type-only
+  re-exports kept; the `:8-12` comment now states the true server-safe story and
+  points at `./core` for composition.
