@@ -59,6 +59,7 @@ export * from "./feedback-types.ts";
 export * from "./text-cap.ts";
 export * from "./zip.ts";
 export * from "./value-utils.ts";
+export * from "./payload-bytes.ts";
 
 // GPU family (declare via capabilities; engine included, use is per provider)
 export * from "./cli.ts";

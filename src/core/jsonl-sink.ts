@@ -84,6 +84,7 @@ export function createBoundedJsonlSink(
   let warned = false;
   let counted = false;
   let lines = 0;
+  let mkdirDone = false;
 
   const compact = (path: string): void => {
     try {
@@ -102,7 +103,14 @@ export function createBoundedJsonlSink(
     record(entry) {
       try {
         const path = options.resolvePath();
-        mkdirSync(dirname(path), { recursive: true });
+        // The agent dir rarely moves within one process; one mkdir per sink
+        // instead of one per record. If the parent later vanishes (moved agent
+        // dir, `--agent-dir`), the append fails, this catch re-arms the mkdir
+        // and the next record recreates the parent — same best-effort contract.
+        if (!mkdirDone) {
+          mkdirSync(dirname(path), { recursive: true });
+          mkdirDone = true;
+        }
         if (!counted) {
           counted = true;
           lines = existsSync(path) ? countLines(readFileSync(path, "utf8")) : 0;
@@ -111,6 +119,7 @@ export function createBoundedJsonlSink(
         lines += 1;
         if (lines > compactAt) compact(path);
       } catch (error) {
+        mkdirDone = false;
         if (warned) return;
         warned = true;
         options.warn(error);

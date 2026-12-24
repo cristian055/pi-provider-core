@@ -158,6 +158,8 @@ interface Observation {
   payload: ObservedPayload | null;
   id?: string;
   created?: number;
+  /** Both gateway fields captured; later chunks skip the read entirely. */
+  complete?: boolean;
 }
 
 interface LastResponse {
@@ -272,7 +274,7 @@ export function withCacheAnomalyCapture(
     };
 
     const userOnPayload = opts.onPayload;
-    opts.onPayload = async (payload: unknown, model: unknown) => {
+    opts.onPayload = (payload: unknown, model: unknown) => {
       // Keep the reference only: hashing here would cost a full stringify +
       // SHA-256 on every turn for evidence that is written only on a duplicate.
       state.payload = { value: payload, sha: undefined };
@@ -286,14 +288,34 @@ export function withCacheAnomalyCapture(
     };
 
     const userOnStreamEvent = opts.onProviderStreamEvent;
-    opts.onProviderStreamEvent = async (chunk: unknown, model: unknown) => {
-      // Both fields are captured from the first chunk that carries them (every
-      // openai-completions chunk repeats the pair), so later chunks only need
-      // the caller's hook.
-      if (state.id === undefined || state.created === undefined) {
-        const pair = gatewayPairFromChunk(chunk);
-        if (pair.id) state.id = pair.id;
-        if (pair.created !== undefined) state.created = pair.created;
+    opts.onProviderStreamEvent = (chunk: unknown, model: unknown) => {
+      // Per-chunk read path (every SSE chunk): capture the gateway pair with
+      // zero allocations — a sync read instead of an async wrapper plus two
+      // spread-built objects per chunk. pi-ai awaits the hook's return value,
+      // so a sync return is equivalent; the caller's own hook is still
+      // awaited through its async call below. Both fields are captured from
+      // the first chunk that carries them (every chunk repeats the pair), so
+      // later chunks only need the caller's hook.
+      if (!state.complete) {
+        if (isObject(chunk)) {
+          if (state.id === undefined) {
+            const id = chunk.id;
+            if (typeof id === "string" && id.length > 0) state.id = id;
+          }
+          if (state.created === undefined) {
+            const rawCreated = chunk.created;
+            if (typeof rawCreated === "number" && Number.isFinite(rawCreated)) {
+              state.created = rawCreated;
+            } else if (
+              typeof rawCreated === "string" &&
+              /^\d+$/.test(rawCreated)
+            ) {
+              state.created = Number(rawCreated);
+            }
+          }
+          state.complete =
+            state.id !== undefined && state.created !== undefined;
+        }
       }
       if (typeof userOnStreamEvent === "function") {
         return (userOnStreamEvent as (c: unknown, m: unknown) => unknown)(

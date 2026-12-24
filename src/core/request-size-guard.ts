@@ -45,6 +45,11 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import {
+  readSharedMeasurement,
+  requestPayloadBytes,
+  storeSharedMeasurement,
+} from "./payload-bytes.ts";
 import { isObject } from "./value-utils.ts";
 import type { ProviderStreams } from "@earendil-works/pi-ai";
 
@@ -131,13 +136,13 @@ export function resolveMaxRequestBytes(
   return DEFAULT_QDIV0_MAX_REQUEST_BYTES;
 }
 
-/** The utf8 byte length of the serialized payload, or null when unserializable. */
+/**
+ * The utf8 byte length of the serialized payload, or null when unserializable.
+ * Delegates to the shared `payload-bytes` module; the size guard STORES its
+ * measurement so the #49 tap on the same request never re-serializes.
+ */
 function measurePayloadBytes(payload: unknown): number | null {
-  try {
-    return Buffer.byteLength(JSON.stringify(payload) ?? "", "utf8");
-  } catch {
-    return null;
-  }
+  return requestPayloadBytes(payload);
 }
 
 /**
@@ -270,8 +275,15 @@ export function withRequestSizeGuard(
         ? opts.sessionId
         : undefined);
     const userOnPayload = opts.onPayload;
-    opts.onPayload = async (payload: unknown, model: unknown) => {
-      const measured = measurePayloadBytes(payload);
+    opts.onPayload = (payload: unknown, model: unknown) => {
+      // Read the measurement a sibling layer (the #49 tap) already took for
+      // this exact payload object; when none, measure and share it so the
+      // tap never re-serializes the same megabytes.
+      let measured = readSharedMeasurement(payload);
+      if (measured === undefined) {
+        measured = measurePayloadBytes(payload);
+        storeSharedMeasurement(payload, measured);
+      }
       if (measured !== null && measured > limitBytes) {
         const dominant = findDominantUserText(payload, limitBytes);
         const spill = dominant

@@ -48,6 +48,11 @@ import {
   ADMISSION_ATTEMPT_STATE,
   type AdmissionAttemptState,
 } from "./admission.ts";
+import {
+  requestPayloadBytes,
+  readSharedMeasurement,
+  storeSharedMeasurement,
+} from "./payload-bytes.ts";
 import { isObject } from "./value-utils.ts";
 import type { AssistantMessage, ProviderStreams } from "@earendil-works/pi-ai";
 
@@ -260,13 +265,18 @@ function keepHeader(name: string): boolean {
  * Keep only the whitelisted response headers, lowercased and value-capped.
  * Accepts a `Headers` instance (undici/bun) or a plain record (injected test
  * fetches); anything else yields an empty record.
+ *
+ * One pass collects into a map (dedupes case variants — the old two-pass
+ * version wrote them twice, then re-sorted); the sort key order matches the
+ * previous `localeCompare` output for the ASCII header names the wire uses
+ * (the existing pre-sort lowercase map never carried non-ASCII names).
  */
 export function pickResponseHeaders(headers: unknown): Record<string, string> {
-  const kept: Record<string, string> = {};
+  const kept = new Map<string, string>();
   const add = (rawName: string, rawValue: unknown): void => {
     if (typeof rawValue !== "string" || rawValue.length === 0) return;
     if (!keepHeader(rawName)) return;
-    kept[rawName.toLowerCase()] = rawValue.slice(0, HEADER_VALUE_MAX_CHARS);
+    kept.set(rawName.toLowerCase(), rawValue.slice(0, HEADER_VALUE_MAX_CHARS));
   };
 
   if (typeof Headers !== "undefined" && headers instanceof Headers) {
@@ -278,9 +288,11 @@ export function pickResponseHeaders(headers: unknown): Record<string, string> {
       add(name, value);
   }
 
-  return Object.fromEntries(
-    Object.entries(kept).sort(([a], [b]) => a.localeCompare(b)),
-  );
+  if (kept.size === 0) return {};
+  const out: Record<string, string> = {};
+  const keys = [...kept.keys()].sort();
+  for (const key of keys) out[key] = kept.get(key)!;
+  return out;
 }
 
 /** Cap on the error body read; gateway error bodies are small, this bounds memory. */
@@ -347,24 +359,18 @@ function numberOrZero(value: unknown): number {
 
 /**
  * The utf8 byte length of the serialized payload, or null when it cannot be
- * serialized. `Buffer.byteLength` counts the same bytes `TextEncoder.encode`
- * produced, without allocating the ~2 MB `Uint8Array` copy per turn.
+ * serialized. Shared through `src/payload-bytes.ts` with the size guard, so
+ * one wrap of both layers on the same request serializes the payload once —
+ * a ≤700 KB transcript cost ~100 µs when serialized twice back-to-back.
  */
 function measurePayloadBytes(payload: unknown): number | null {
-  try {
-    return Buffer.byteLength(JSON.stringify(payload) ?? "", "utf8");
-  } catch {
-    return null;
-  }
+  return requestPayloadBytes(payload);
 }
 
 /** The request parameters and serialized size of the final outgoing payload. */
-function readRequestParams(payload: unknown): {
-  bytes: number | null;
-  params: HttpAttemptRequestParams;
-} {
+function readRequestParams(payload: unknown): HttpAttemptRequestParams {
   const body = isObject(payload) ? payload : {};
-  const params: HttpAttemptRequestParams = {
+  return {
     reasoning_effort: asString(body.reasoning_effort),
     max_tokens:
       asNumber(body.max_completion_tokens) ?? asNumber(body.max_tokens),
@@ -376,7 +382,6 @@ function readRequestParams(payload: unknown): {
           : null,
     stream: typeof body.stream === "boolean" ? body.stream : null,
   };
-  return { bytes: measurePayloadBytes(payload), params };
 }
 
 export interface HttpAttemptCaptureOptions {
@@ -481,11 +486,18 @@ export function withHttpAttemptCapture(
     };
 
     const userOnPayload = opts.onPayload;
-    opts.onPayload = async (payload: unknown, model: unknown) => {
-      const measured = readRequestParams(payload);
-      state.payloadBytes = measured.bytes;
-      state.request = measured.params;
+    opts.onPayload = (payload: unknown, model: unknown) => {
+      // Read the measurement a sibling layer (size guard, other taps) already
+      // took for this exact payload object before serializing again.
+      let measured = readSharedMeasurement(payload);
+      if (measured === undefined) {
+        measured = measurePayloadBytes(payload);
+        storeSharedMeasurement(payload, measured);
+      }
+      state.payloadBytes = measured;
+      state.request = readRequestParams(payload);
       if (typeof userOnPayload === "function") {
+        // A caller's async hook returns a promise; pi-ai awaits it either way.
         return (userOnPayload as (p: unknown, m: unknown) => unknown)(
           payload,
           model,
@@ -495,12 +507,14 @@ export function withHttpAttemptCapture(
     };
 
     const userOnStreamEvent = opts.onProviderStreamEvent;
-    opts.onProviderStreamEvent = async (chunk: unknown, model: unknown) => {
+    opts.onProviderStreamEvent = (chunk: unknown, model: unknown) => {
       // Every recorded field arrives on the chunks that carry the completion
       // metadata; once they are all captured (or an error chunk ended the
       // stream) there is nothing left to read, so the hook only chains to the
       // caller. An error chunk carries no `choices`, so it ends capture on its
-      // own or its type/code would be lost.
+      // own or its type/code would be lost. Sync, allocation-free read path:
+      // pi-ai awaits the hook's return value, so a sync return is equivalent;
+      // the caller's own hook is still awaited through its async call below.
       if (!state.chunksComplete && isObject(chunk)) {
         const id = asString(chunk.id);
         if (id) state.id = id;

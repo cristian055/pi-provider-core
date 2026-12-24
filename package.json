@@ -54,9 +54,10 @@
   "devDependencies": {
     "@earendil-works/pi-ai": "1.11.0",
     "@earendil-works/pi-coding-agent": "1.11.0",
+    "@earendil-works/pi-roam": "1.11.0",
     "@types/bun": "1.4",
-    "typescript": "7",
-    "@earendil-works/pi-roam": "1.11.0"
+    "mitata": "^1.0.34",
+    "typescript": "7"
   },
   "license": "MIT",
   "repository": {

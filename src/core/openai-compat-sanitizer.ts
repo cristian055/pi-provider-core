@@ -239,10 +239,18 @@ function sanitizeAssistantContentPart(
   return undefined;
 }
 
-/** Sanitize a single message against NaN's strict schema. */
+/**
+ * Sanitize a single message against NaN's strict schema.
+ *
+ * Copy-on-change (the same no-op contract the responses branch documents): a
+ * message that is already schema-valid is returned as the SAME object, so a
+ * clean transcript pays one validation walk and zero allocations.
+ */
 function sanitizeMessage(message: unknown): unknown {
   if (!isPlainObject(message)) return message;
   if (message.role !== "assistant") return message;
+
+  if (isSchemaValidAssistantMessage(message)) return message;
 
   const out: Record<string, unknown> = { ...message };
   delete out.reasoning_details; // OpenAI-only; absent from NaN's Message schema.
@@ -283,6 +291,68 @@ function sanitizeMessage(message: unknown): unknown {
 }
 
 /**
+ * Whether `message` is EXACTLY the object the full rewrite would return —
+ * the copy-on-change fast path, proven by construction against the rewrite
+ * below and pinned byte-for-byte by bench/snapshot.ts:
+ *
+ *   - no `reasoning_details`, and no untranslated `reasoning` (the two field
+ *     repairs the copy phase makes);
+ *   - `tool_calls` consistent with an empty-merge (no toolCall block in
+ *     content; present only when the real tool_calls array is non-empty);
+ *   - content folds to its CURRENT value: a single canonical text part
+ *     (`{type,text}` string) kept as that same array — the one array shape
+ *     `normalizeAssistantContent` can return unchanged; every other array
+ *     (multiple parts, cache_control labels, non-text parts, toolCall
+ *     blocks) rebuilds and goes through the copy phase.
+ *
+ * A single-pass walk, zero allocations on the clean replay path (every
+ * assistant message of every replayed turn, every request).
+ */
+function isSchemaValidAssistantMessage(
+  message: Record<string, unknown>,
+): boolean {
+  if (message.reasoning_details !== undefined) return false;
+  // The rewrite ALWAYS deletes the generic `reasoning` field — with or
+  // without a translated `reasoning_content` beside it.
+  if (message.reasoning !== undefined) return false;
+  const content = message.content;
+  if (Array.isArray(content)) {
+    // Every text part folds to a plain string when all parts are canonical
+    // text without cache_control — including the single-part case — so an
+    // array content is only "already final" when the fold KEEPS the array:
+    // one text part carrying a cache_control label. Every other array takes
+    // the rewrite (fold to string, multi-part rebuild, drop, or null).
+    if (content.length === 1) {
+      const part = content[0] as unknown;
+      if (!isPlainObject(part) || part.type !== "text") return false;
+      if (
+        typeof part.text !== "string" ||
+        part.text.length === 0 ||
+        part.cache_control === undefined
+      ) {
+        return false;
+      }
+      let size = 0;
+      for (const key in part) {
+        if (key !== "type" && key !== "text") return false;
+        size += 1;
+        if (size > 2) return false;
+      }
+      if (size !== 2) return false;
+    } else {
+      return false;
+    }
+  }
+  if (message.tool_calls !== undefined && !Array.isArray(message.tool_calls)) {
+    return false;
+  }
+  if (Array.isArray(message.tool_calls) && message.tool_calls.length === 0) {
+    return false; // the rewrite deletes an empty array
+  }
+  return true;
+}
+
+/**
  * Fold `id` to the smallest suffix that is free in `blocked` — deterministic and
  * append-stable, never a counter or randomness, which would invalidate the
  * prefix cache on every replay. A genuine trailing `-<digits>` is incremented;
@@ -317,7 +387,44 @@ function repairToolCall(
   walkIds: Set<string>,
 ): unknown {
   if (!isPlainObject(raw)) return raw;
-  if (typeof raw.type === "string" && raw.type !== "function") return raw; // grammar tools keep their shape
+  const rawType = raw.type;
+  if (typeof rawType === "string" && rawType !== "function") return raw; // grammar tools keep their shape
+
+  // Canonical fast path (the pi-ai replay shape): a call that already has a
+  // real id, the function type, a string name and string arguments is byte-
+  // identical to what the rebuild below produces — return it unchanged with
+  // zero allocations instead of spreading a copy per call per request.
+  const existingFunction = raw.function;
+  if (
+    typeof raw.id === "string" &&
+    raw.id.length > 0 &&
+    (rawType === undefined || rawType === "function") &&
+    isPlainObject(existingFunction) &&
+    typeof existingFunction.name === "string" &&
+    existingFunction.name.length > 0 &&
+    (typeof existingFunction.arguments === "string" ||
+      existingFunction.arguments === undefined)
+  ) {
+    let canonical = true;
+    for (const key in existingFunction) {
+      if (key !== "name" && key !== "arguments") {
+        canonical = false;
+        break;
+      }
+    }
+    if (canonical) {
+      // name must come first for property-order parity: JSON.stringify
+      // follows insertion order, so the rebuilt object must serialize the
+      // same keys in the same order.
+      const keys = Object.keys(existingFunction);
+      if (keys[0] === "name") {
+        walkIds.add(raw.id);
+        seenIds.add(raw.id);
+        return raw;
+      }
+    }
+  }
+
   const fn = isPlainObject(raw.function) ? { ...raw.function } : {};
   const rawName = typeof fn.name === "string" ? fn.name : "";
   const name = rawName.length > 0 ? rawName : FALLBACK_TOOL_NAME;
@@ -419,12 +526,15 @@ function reconcileToolCalls(messages: unknown[]): unknown[] {
   // see `repairToolCall`.
   const walkIds = new Set<string>();
 
-  messages.forEach((message, index) => {
+  // Indexed walk (allocation-free): this runs over every message of every
+  // request; forEach paid one closure invocation per message.
+  for (let index = 0; index < messages.length; index += 1) {
+    const message = messages[index];
     if (!isPlainObject(message)) {
       announced = [];
       cursor = 0;
       reconciled.push(message);
-      return;
+      continue;
     }
 
     if (message.role === "assistant") {
@@ -433,7 +543,7 @@ function reconcileToolCalls(messages: unknown[]): unknown[] {
         announced = [];
         cursor = 0;
         reconciled.push(message);
-        return;
+        continue;
       }
       // The answers immediately follow; their ids are the preferred repair
       // source, because a real id must win over an invented one.
@@ -451,7 +561,7 @@ function reconcileToolCalls(messages: unknown[]): unknown[] {
       );
       cursor = 0;
       reconciled.push({ ...message, tool_calls: normalized });
-      return;
+      continue;
     }
 
     if (message.role === "tool") {
@@ -460,20 +570,20 @@ function reconcileToolCalls(messages: unknown[]): unknown[] {
       const id = message.tool_call_id;
       if (typeof id === "string" && id.length > 0) {
         reconciled.push(message);
-        return;
+        continue;
       }
       if (target !== undefined && target.length > 0) {
         reconciled.push({ ...message, tool_call_id: target });
-        return;
+        continue;
       }
       // Nothing to bind to: an empty id referencing no call is never valid.
-      return;
+      continue;
     }
 
     announced = [];
     cursor = 0;
     reconciled.push(message);
-  });
+  }
 
   return reconciled;
 }
@@ -652,25 +762,105 @@ export function sanitizeOpenAICompatPayload(
   if (!Array.isArray(payload.messages))
     return sanitizeResponsesPayload(payload);
 
-  const messages = payload.messages.map(sanitizeMessage);
-  const out: Record<string, unknown> = { ...payload, messages };
-
-  // Patch function-tools call arguments: NaN wants function-call arguments
-  // serialized as a JSON string under `function.arguments`. pi-ai already does
-  // this, but a hand-built / older-version payload may not. Normalize each, and
-  // reconcile every call with the result that answers it (issue #52): an empty
-  // `tool_calls[].id` or `tool_call_id` is an opaque 400 at the gateway.
-  if (Array.isArray(out.messages)) {
-    out.messages = reconcileToolCalls(out.messages);
+  // Copy-on-change at payload level: build nothing until a message or a
+  // top-level field actually needs the rewrite. The per-message fast path
+  // (isSchemaValidAssistantMessage) returns the SAME object for already-valid
+  // messages; when every message does that and the tool-call reconciliation
+  // touched nothing and every top-level field is in-schema, the payload is
+  // returned unchanged — the pi-ai replay of a clean session pays one
+  // validation walk and zero allocations (the prefix-cache-friendly no-op the
+  // responses branch already documents).
+  const messages = payload.messages;
+  let sanitizedMessages: unknown[] | undefined;
+  for (let index = 0; index < messages.length; index += 1) {
+    const sanitized = sanitizeMessage(messages[index]);
+    if (sanitizedMessages) {
+      sanitizedMessages.push(sanitized);
+      continue;
+    }
+    if (sanitized !== messages[index]) {
+      sanitizedMessages = messages.slice(0, index);
+      sanitizedMessages.push(sanitized);
+    }
   }
 
+  if (sanitizedMessages !== undefined) {
+    const out: Record<string, unknown> = {
+      ...payload,
+      messages: reconcileToolCalls(sanitizedMessages),
+    };
+    return finalizeTopLevel(out, options);
+  }
+
+  // No message changed: run reconciliation on the ORIGINAL array (no copy);
+  // reconcile copies only messages it actually repairs.
+  const reconciledFromOriginal = reconcileToolCalls(messages);
+  if (messagesChanged(messages, reconciledFromOriginal)) {
+    return finalizeTopLevel(
+      { ...payload, messages: reconciledFromOriginal },
+      options,
+    );
+  }
+
+  // Messages identical after reconciliation: check whether the top-level
+  // pass would change anything. When not, hand the payload back untouched.
+  const out: Record<string, unknown> = { ...payload };
+  const changed = applyTopLevelPatches(out, options);
+  if (changed) return out;
+  if (options.dedicated === true) return sanitizeDedicatedPayload(out);
+  return payload;
+}
+
+/** Whether reconcile changed the array (reference identity of any element). */
+function messagesChanged(
+  before: readonly unknown[],
+  after: readonly unknown[],
+): boolean {
+  if (before === (after as unknown)) return false;
+  if (before.length !== after.length) return true;
+  for (let index = 0; index < before.length; index += 1) {
+    if (before[index] !== after[index]) return true;
+  }
+  return false;
+}
+
+/**
+ * The shared finalize over a copied payload: top-level patches, then the
+ * dedicated-route pass when the dedicated option is set (a dedicated payload
+ * always rewrites reasoning controls/images on a copy, so the copy is fine).
+ */
+function finalizeTopLevel(
+  out: Record<string, unknown>,
+  options: SanitizerOptions,
+): unknown {
+  applyTopLevelPatches(out, options);
+  if (options.dedicated === true) return sanitizeDedicatedPayload(out);
+  return out;
+}
+
+/** Apply every top-level field patch; true when the payload was modified. */
+function applyTopLevelPatches(
+  out: Record<string, unknown>,
+  options: SanitizerOptions,
+): boolean {
+  let changed = false;
+
   // Top-level fields absent from NaN's schema.
-  delete out.store;
+  if (out.store !== undefined) {
+    delete out.store;
+    changed = true;
+  }
   // `stream_options` is preserved only when the model declares that the
   // gateway reports usage in the stream (issue #4). Otherwise it is stripped:
   // pi-ai would not send it for such a model anyway, and a hand-built payload
   // must stay schema-strict.
-  if (options.preserveStreamOptions !== true) delete out.stream_options;
+  if (
+    options.preserveStreamOptions !== true &&
+    out.stream_options !== undefined
+  ) {
+    delete out.stream_options;
+    changed = true;
+  }
   // NaN documents `max_tokens`, not `max_completion_tokens` — unless the
   // model's compat declares `max_completion_tokens` (the #34 mechanism,
   // still used by `qwen3.8-max`): the gateway honors it there to bound the
@@ -683,17 +873,30 @@ export function sanitizeOpenAICompatPayload(
   ) {
     out.max_tokens = out.max_completion_tokens;
     delete out.max_completion_tokens;
+    changed = true;
   }
   if (options.dropTools === true) {
-    delete out.tools;
-    delete out.tool_choice;
+    if (out.tools !== undefined) {
+      delete out.tools;
+      changed = true;
+    }
+    if (out.tool_choice !== undefined) {
+      delete out.tool_choice;
+      changed = true;
+    }
   } else if (options.dropToolsUnlessEffortNone === true) {
     // Issue #110: keep the tool list only at the gateway's accepted effort.
     // The exact string comparison is the point: any other value (including an
     // absent field) keeps the #101 drop, because terra answers 400 there.
     if (out.reasoning_effort !== "none") {
-      delete out.tools;
-      delete out.tool_choice;
+      if (out.tools !== undefined) {
+        delete out.tools;
+        changed = true;
+      }
+      if (out.tool_choice !== undefined) {
+        delete out.tool_choice;
+        changed = true;
+      }
     }
   }
   // NaN rejects an EMPTY `tools` array with HTTP 400 `Invalid request. Check
@@ -705,15 +908,8 @@ export function sanitizeOpenAICompatPayload(
   // list is preserved unchanged.
   if (Array.isArray(out.tools) && out.tools.length === 0) {
     delete out.tools;
+    changed = true;
   }
 
-  // Dedicated route conformance (issue #120 S10.3 follow-up): drop the
-  // reasoning controls and non-base64 image parts the DedicatedChatRequest
-  // schema rejects. Runs after the strict shape so the payload is already
-  // NaN-valid; the dedicated constraints ride on top.
-  if (options.dedicated === true) {
-    return sanitizeDedicatedPayload(out);
-  }
-
-  return out;
+  return changed;
 }

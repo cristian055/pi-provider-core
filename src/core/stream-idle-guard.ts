@@ -240,6 +240,10 @@ export function withStreamIdleGuard(
   void setTimeoutImpl;
   void clearTimeoutImpl;
 
+  // The timeout is resolved once per wrap (it depends on the wrap options and
+  // the env read at install time), not once per request.
+  const idleTimeoutMs = resolveTimeoutMs(options);
+
   const injectFetch = <TOpts extends object | undefined>(
     streamOptions: TOpts,
   ): TOpts => {
@@ -247,23 +251,16 @@ export function withStreamIdleGuard(
     const delegate = (
       typeof opts.fetch === "function" ? opts.fetch : globalThis.fetch
     ) as typeof fetch;
-    const idleTimeoutMs = resolveTimeoutMs(options);
-    opts.fetch = ((
+    if (idleTimeoutMs <= 0) return opts as TOpts; // guard disabled: pass fetch through
+    opts.fetch = (async (
       url: Parameters<typeof fetch>[0],
       init?: Parameters<typeof fetch>[1],
-    ) => {
-      const response = delegate(url, init);
-      if (idleTimeoutMs <= 0) {
-        return response;
-      }
-      return Promise.resolve(response).then((res) =>
-        guardResponse(
-          res as Response,
-          idleTimeoutMs,
-          init?.signal ?? undefined,
-        ),
-      );
-    }) as typeof fetch;
+    ) =>
+      guardResponse(
+        (await delegate(url, init)) as Response,
+        idleTimeoutMs,
+        init?.signal ?? undefined,
+      )) as typeof fetch;
     return opts as TOpts;
   };
 

@@ -123,18 +123,39 @@ function firstEnv(names: readonly string[]): string | undefined {
  */
 export function resolveEnv(suffix: string): string | undefined {
   const profile = activeProfile();
-  const candidates = familyCandidates(suffix);
-  return firstEnv(candidates);
+  return firstEnv(familyNames(profile, suffix));
 }
 
-/** The candidate env names of a family, in resolution order. */
-function familyCandidates(suffix: string): readonly string[] {
-  const profile = activeProfile();
-  return [
+/**
+ * Candidate-name cache: the profile is frozen at activation and new env-var
+ * SUFFIXES arrive at most once per read family, so each (profile, suffix)
+ * builds its candidate list once and reuses it. `envCandidates` keeps the
+ * historical array-returning contract (a copy, so callers cannot mutate the
+ * cache); tests reinstall profiles between cases, and the cache is keyed on
+ * the frozen profile object, so activation swaps invalidate it naturally.
+ */
+const familyNameCache = new Map<CoreProfile, Map<string, readonly string[]>>();
+
+function familyNames(profile: CoreProfile, suffix: string): readonly string[] {
+  let perProfile = familyNameCache.get(profile);
+  if (perProfile === undefined) {
+    perProfile = new Map();
+    familyNameCache.set(profile, perProfile);
+  }
+  const cached = perProfile.get(suffix);
+  if (cached !== undefined) return cached;
+  const built = [
     `${profile.envPrefix}_${suffix}`,
     ...(profile.envAliases?.[suffix] ?? []),
     `${CORE_ENV_PREFIX}_${suffix}`,
   ];
+  perProfile.set(suffix, built);
+  return built;
+}
+
+/** The candidate env names of a family, in resolution order. */
+function familyCandidates(suffix: string): readonly string[] {
+  return familyNames(activeProfile(), suffix);
 }
 
 /**

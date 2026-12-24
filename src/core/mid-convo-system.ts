@@ -149,12 +149,18 @@ export function hasMidConversationSystemMessages(
 ): boolean {
   const messages = context?.messages;
   if (!messages || messages.length === 0) return false;
-  const firstNonSystem = messages.findIndex(
-    (message) => message.role !== "system",
-  );
+  // Index walk instead of findIndex: runs on every request of every stream;
+  // findIndex paid a closure call per message, one for-loop pays none.
+  let firstNonSystem = -1;
+  for (let index = 0; index < messages.length; index += 1) {
+    if (messages[index]!.role !== "system") {
+      firstNonSystem = index;
+      break;
+    }
+  }
   if (firstNonSystem < 0) return false;
   for (let index = firstNonSystem + 1; index < messages.length; index += 1) {
-    if (messages[index]?.role === "system") return true;
+    if (messages[index]!.role === "system") return true;
   }
   return false;
 }

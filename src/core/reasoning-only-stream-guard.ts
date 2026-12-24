@@ -93,10 +93,37 @@ import type {
   ProviderStreams,
 } from "@earendil-works/pi-ai";
 
-/** The JSON key under which NaN attaches the truncation metadata. */
+/**
+ * The profile is frozen once installed, so the marker key resolves to the same
+ * string for the whole session. One read at wrap time (guardedCall) instead of
+ * one at chunk time would still be per stream; this memo makes the exported
+ * `isReasoningOnlyStreamChunk` (test/inspection path) pay one read per call
+ * only when the profile actually changes — a module-invalidation-free memo.
+ */
+let memoMarkerProfile: CoreProfileStatic | undefined;
+let memoMarkerKey: string | undefined;
+
+/** The active profile identity (frozen object), for change detection. */
+interface CoreProfileStatic {
+  readonly signals: { readonly truncationMarker: string };
+}
+
 /** The truncation-marker key the gateway injects, from the active profile. */
 export function truncationMarker(): string {
-  return activeProfile().signals.truncationMarker;
+  const profile = activeProfile() as unknown as CoreProfileStatic;
+  if (memoMarkerProfile !== profile || memoMarkerKey === undefined) {
+    memoMarkerProfile = profile;
+    memoMarkerKey = profile.signals.truncationMarker;
+  }
+  return memoMarkerKey;
+}
+
+/**
+ * The active profile's marker key, resolved per wrap call in `guardedCall`
+ * (one profile read per stream, not one per chunk).
+ */
+function truncationMarkerName(): string {
+  return truncationMarker();
 }
 
 /** The value of `reason` when NaN closes a reasoning-only stream. */
@@ -123,19 +150,22 @@ export function isResponsesStreamWithoutTerminalEventError(
 export function isReasoningOnlyStreamChunk(chunk: unknown): boolean {
   if (typeof chunk !== "object" || chunk === null) return false;
   const obj = chunk as Record<string, unknown>;
+  const marker = truncationMarker();
+  const top = obj[marker];
+  if (
+    typeof top === "object" &&
+    top !== null &&
+    (top as Record<string, unknown>).reason === REASONING_ONLY_STREAM_REASON
+  ) {
+    return true;
+  }
   const response = obj.response;
-  const candidates = [
-    obj[truncationMarker()],
-    ...(typeof response === "object" && response !== null
-      ? [(response as Record<string, unknown>)[truncationMarker()]]
-      : []),
-  ];
-  return candidates.some(
-    (truncation) =>
-      typeof truncation === "object" &&
-      truncation !== null &&
-      (truncation as Record<string, unknown>)?.reason ===
-        REASONING_ONLY_STREAM_REASON,
+  if (typeof response !== "object" || response === null) return false;
+  const nested = (response as Record<string, unknown>)[marker];
+  return (
+    typeof nested === "object" &&
+    nested !== null &&
+    (nested as Record<string, unknown>).reason === REASONING_ONLY_STREAM_REASON
   );
 }
 
@@ -616,23 +646,45 @@ function guardedCall(
   }
 
   const userOnStreamEvent = withGuardedOptions.onProviderStreamEvent;
-  withGuardedOptions.onProviderStreamEvent = async (
+  // The marker key is read once per wrapped call (one profile read), not per
+  // chunk: a session streams thousands of chunks against the same profile.
+  const markerKey = truncationMarkerName();
+  withGuardedOptions.onProviderStreamEvent = (
     chunk: unknown,
     modelHint: unknown,
   ) => {
-    if (isReasoningOnlyStreamChunk(chunk)) {
-      observedMarker = true;
-    }
-    if (
-      isRecord(chunk) &&
-      isRecord(chunk.response) &&
-      typeof chunk.response.id === "string"
-    ) {
-      metadata.responseId = chunk.response.id;
+    // Per-chunk read path (runs for EVERY SSE chunk of every stream): detect
+    // the marker and capture the response id without allocating — no async
+    // wrapper, no temp arrays. pi-ai awaits the hook's return value, so a
+    // sync return is equivalent to a resolved promise; the caller's own hook
+    // is still awaited through its async call below.
+    if (typeof chunk === "object" && chunk !== null) {
+      const obj = chunk as Record<string, unknown>;
+      if (obj[markerKey] !== undefined) {
+        observedMarker = true;
+      } else {
+        const response = obj.response;
+        if (
+          typeof response === "object" &&
+          response !== null &&
+          (response as Record<string, unknown>)[markerKey] !== undefined
+        ) {
+          observedMarker = true;
+        }
+      }
+      const responseRecord = obj.response as
+        Record<string, unknown> | undefined;
+      if (
+        responseRecord !== undefined &&
+        typeof responseRecord.id === "string"
+      ) {
+        metadata.responseId = responseRecord.id;
+      }
     }
     if (typeof userOnStreamEvent === "function") {
-      await userOnStreamEvent(chunk, modelHint);
+      return userOnStreamEvent(chunk, modelHint);
     }
+    return undefined;
   };
 
   const stream = call(

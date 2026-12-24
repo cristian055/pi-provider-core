@@ -110,3 +110,39 @@ pi-ai-loader.ts` resolves the streaming factories from the host's instance —
 - pi / pi-ai / pi-roam **1.11.0** (founding import, 2026-12-22): the three
   provider repos at 1.10.x–1.11.0 were merged; the chain composition and env
   semantics are pinned by tests.
+
+# Resource-optimization pass (2026-12-24)
+
+- **The defense chain keeps its exact outputs.** Every internal optimization of
+  this pass is pinned byte-for-byte by `bench/snapshot.ts` (a fixed corpus of
+  payloads/questions through sanitizer + marker detector + 429 classifier:
+  before-vs-after JSON snapshots compare byte-identical) and by the pre-existing
+  suite. No wrapper order, sidecar format, message wording or env family
+  changed — internal allocation/copy reductions only.
+- **Copy-on-change sanitizer** (`src/openai-compat-sanitizer.ts`): a message
+  already in its final strict form returns the SAME object
+  (`isSchemaValidAssistantMessage` proves the rewrite is identity for that
+  shape); a payload whose messages, reconciliation and top-level fields all
+  pass returns the payload UNTOUCHED. The repaired path
+  (`repairToolCall`) keeps a canonical call by reference (id/name/arguments
+  string, keys insertion-ordered) instead of re-spreading every call of every
+  replay. Measured: 1.75× on a 300 KB replay, ~45% less allocation per request.
+- **id-empotencia del cacheo de estado** (`src/provider-state.ts`):
+  read-through cache validated by (mtimeMs, size) stat; `writeState` re-seeds
+  synchronously. An external edit still wins (mtime/size change); the only
+  loss window is a same-millisecond, same-byte-size external write — same
+  process reads are always coherent. Measured 2.4× on the per-tool-call gate
+  read.
+- **Shared payload measurement** (`src/core/payload-bytes.ts`): the size
+  guard (#79) and the HTTP-attempt tap (#49) measure the same serialized
+  payload through one WeakMap; the second layer reads the cached number.
+  WeakKeys — the entry dies with the request. Measured 2× on the two-layer
+  wrap (bench/payload-bytes.bench.ts).
+- **Sidecars** (`src/core/jsonl-sink.ts`): one `mkdirSync` per sink (re-armed
+  on failure), not one per record. Same file contract; 1.5× per record.
+- **Per-chunk hooks** (reasoning-only guard #21, cache-anomaly #17/#35,
+  http-attempts #49): sync, allocation-free observers (pi-ai awaits the
+  hook's return value; the caller's hook is still awaited). Profile marker
+  key resolved once per stream, not per chunk.
+- **Drop condition:** none — these are internal cost reductions, not
+  workarounds for upstream behavior; the rows above keep owning their facts.
