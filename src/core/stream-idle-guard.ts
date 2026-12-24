@@ -209,13 +209,10 @@ function guardResponse(
           controller.error(error);
           return;
         }
-        // A done:false read answers a defined chunk on every real stream;
-        // the consumer-strict shape (`noUncheckedIndexedAccess`) types it
-        // `Uint8Array | undefined`, so undefined fails the stream closed
-        // instead of reaching `enqueue`.
-        if (step.value === undefined) {
-          const error = new Error(
-            "[pi-provider-core] stream idle guard received an empty chunk",
+        const chunk = step.value;
+        if (chunk === undefined) {
+          const error = new TypeError(
+            "stream chunk is missing even though the read is not done",
           );
           settle();
           cancelUnderlying(error);
@@ -223,7 +220,7 @@ function guardResponse(
           return;
         }
         arm();
-        controller.enqueue(step.value);
+        controller.enqueue(chunk);
       })();
     },
     cancel(reason) {
