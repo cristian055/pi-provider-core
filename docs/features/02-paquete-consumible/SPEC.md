@@ -75,10 +75,10 @@ none — nothing deferred by the owner in issue #13.
 
 ## Tasks
 
-- P1 — Guard step.value before enqueue in stream-idle-guard.ts, fail closed on undefined; regression test first (RED). (Implements: S3)
-- P2 — dist build (JS + .d.ts), repoint package.json main/exports, add build to publish workflow; publication contract test. (Implements: S2)
-- P3 — Root import laziness in usage.ts (USAGE_LINE computed lazily); root-import contract test. (Implements: S1)
-- P4 — Docs, changeset fragment, ledger note, review evidence, close-out ladder.
+- P1 — RED guard test: strict-tsc shape suite over stream-idle-guard.ts (test/stream-idle-guard.test.ts), watch it fail; then guard step.value before enqueue, fail closed on undefined. (Implements: S3) (validator: `bun test test/stream-idle-guard.test.ts` exits 0)
+- P2 — dist build via tsc emit (scripts/build.ts calling tsc -p tsconfig.build.json with rewriteRelativeImportExtensions), repoint main/exports/files to dist/, publish.yml gains the build step before publishing; publication contract test (test/publication.test.ts: dist artifacts + exports resolve + real Node import probe). (Implements: S2) (validator: `bun test test/publication.test.ts` exits 0)
+- P3 — usage.ts lazy usage line (usageLine() helper, two call sites updated); root-import contract test importing the package self-path with fresh env. (Implements: S1) (validator: `bun test test/root-import.test.ts` exits 0)
+- P4 — Docs + changeset fragment + ledger note; review evidence; close-out. (validator: `bun run check` exits 0)
 
 ## Evidence
 
