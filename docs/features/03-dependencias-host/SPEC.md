@@ -235,8 +235,9 @@ Append-only. `L1` is the request verbatim; later lines carry one kind token
 - **L4** — 2026-12-24 · P · triage PASSED (block at docs/features/
   03-dependencias-host/SPEC.md § Triaged steps — kept below as the lane's
   own record of the machine block); design+plan fused pass done (sources.md
-  15 INV + 8 CLAIM rows; decisions D1–D5; ac-hash frozen); next: relay
-  bootstrap + leg 1 (P1).
+  15 INV + 8 CLAIM rows; decisions D1–D5; ac-hash frozen); branch
+  fix/14-dependencias-host cut; planning commit c2898e14; relay packet
+  bootstrap + check PASS; next: dispatch leg 1 (P1).
 
 ### Triaged steps
 
@@ -258,9 +259,8 @@ Fused design+plan passed in one conductor session (the block carries the
 
 ## Next
 
-Relay bootstrap: create `.agentic-workflow/relays/03-dependencias-host/`
-(charter → this SPEC), validate (`runner relay check`), set State: Active and
-dispatch leg 1 (P1) via `agentic_workflow_dispatch_relay`.
+Leg 1 (P1) dispatched via `agentic_workflow_dispatch_relay`; the lane resumes
+from the baton after each leg.
 
 ## References
 
