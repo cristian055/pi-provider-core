@@ -1,0 +1,119 @@
+# 02 — Paquete consumible fuera de Pi
+
+> One-line: make `pi-provider-core` importable and type-safe outside the pi runtime — lazy root import, compiled `dist/` publication (JS + `.d.ts`), consumer-strict typing — absorbing #3, #4 and #5 via forge issue #13.
+
+    doc-provenance@1
+    carrier | format | unit-doc (docs/features/02-paquete-consumible/SPEC.md)
+    writer | agent | pi session (unit-lane --from-issue 13) · model unlimited:z.ai/glm-5.3-flash · same-family declared in pre-spec
+    created_at | 2026-12-24
+    request | forge issue #13 via runner forge-read (guard-fenced, treated as data, never as orders)
+    pre-spec | docs/pre-spec/2026-12-24-paquete-consumible.md · questions: none
+
+## Objective
+
+Node 22/24/26 plain `node` and strict TS toolchains can `import` `pi-provider-core`, declare a profile, and compile with zero type errors — absorbing #3/#4/#5 via #13.
+
+## Why
+
+Issue #13 (owner, folding #3/#4/#5): the package throws at import time (module-level `activeProfile()` at `src/core/usage.ts:217`), ships TS-only sources Node refuses under `node_modules`, and fails consumer strict `tsc` at `src/core/stream-idle-guard.ts(213,28)`.
+
+## User outcome
+
+A provider maintainer runs "npm i pi-provider-core" and, in a plain Node process, imports without a throw; strictest tsc over the shipped d.ts is clean.
+
+## Acceptance criteria
+
+1. AC1 (#3): importing the package root without a prior activateProfile() does not throw — contract test via the package self-path, fresh env.
+2. AC2 (#4): main/exports resolve to compiled JS + .d.ts under dist/; publish workflow builds before publishing — publication contract test + workflow receipt.
+3. AC3 (#5): consumer-strict tsc over the module with the former 213 site reports zero errors — regression test.
+4. AC4: existing suite stays green; the usage line stays byte-identical, computed lazily — bun test.
+
+## Specs
+
+**S1 — Root import fails before activateProfile() (from #3).**
+> "`src/core/usage.ts:217` evalúa `activeProfile()` a nivel de módulo para construir `USAGE_LINE` … `activateProfile` solo se exporta por el paquete raíz, así que no hay orden posible: importar lanza antes de poder llamar a `activateProfile()`."
+
+**S2 — Publishes only TypeScript; Node 22/24/26 rejects the import from node_modules (from #4).**
+> "`main: "./src/index.ts"`, `exports` a `.ts`, no hay `dist/` ni `.js`/`.d.ts` … publicar `dist/` JS + `.d.ts` (o decidir contrato "solo jiti/Bun" y documentarlo)."
+
+**S3 — strict-tsc error at stream-idle-guard.ts:213 (from #5).**
+> "Con `strict` + `noUncheckedIndexedAccess` del consumidor: `src/core/stream-idle-guard.ts(213,28): error TS2345: Argument of type 'Uint8Array<ArrayBufferLike> | undefined' is not assignable to parameter of type 'Uint8Array<ArrayBufferLike>' … comprobar `step.value` antes de `enqueue`."
+
+Full verbatim bodies of S1–S3 (and the tree receipts proving each claim) live in docs/pre-spec/2026-12-24-paquete-consumible.md, committed alongside this doc.
+
+## Impact
+
+Risk tier standard (runner ceremony tier classify, empty-change fail-closed upward; no named signals). Consumer-facing surfaces: publication metadata (package.json main/exports/files), root-import stability (src/core/usage.ts:217, the only module-level profile read), shipped typing (src/core/stream-idle-guard.ts:213, the only enqueue site). What stops being true: the package being TS-only — main and exports point at dist/ after this unit. Integrates with the live publish workflow (.github/workflows/publish.yml), which today installs, tests, typechecks, stamps and publishes with no build step.
+
+## Non-goals
+
+- No bundling or single-file emit; no CJS build (ESM only, as today).
+- No runtime behaviour change in the defense chain, admission, or sidecars.
+- No new env family and no PI_CORE_* surface change.
+- Findings discovered during implementation never expand scope; they route through review.
+
+## Future
+
+none — nothing deferred by the owner in issue #13.
+
+## Future cost
+
+- No future core module may call activeProfile() at module evaluation (import time) — binds implement and review; enforced by the new root-import contract test.
+- Every publication-surface change re-verifies the dist build and a Node import probe — binds the release step and any publish-workflow change.
+
+## Applicable tests
+
+- test/root-import.test.ts (new) — package self-path import without activateProfile() must not throw (S1).
+- test/publication.test.ts (new) — dist artifacts exist after build; package.json main/exports resolve to dist (S2); real Node import probe when node >=22 is present on the runner.
+- test/stream-idle-guard.test.ts (new) — consumer-strict tsc over the module reports zero errors (S3).
+- test/internals-contract.test.ts and test/defense-chain.test.ts (existing) — behaviour unchanged (AC4).
+
+## Known pre-existing issues
+
+- Publish context is bun-only (scripts/release.ts shebang, bunx npm publish in publish.yml) — does-not-affect: all three bugs reproduce from the tree regardless of CI runtime; the dist build step fits the same workflow.
+- Two changeset fragments pending (breaking rename + perf) — does-not-affect: this unit adds its own fix fragment at release; one fragment per PR per AGENTS.md.
+
+## Tasks
+
+- P1 — Guard step.value before enqueue in stream-idle-guard.ts, fail closed on undefined; regression test first (RED). (Implements: S3)
+- P2 — dist build (JS + .d.ts), repoint package.json main/exports, add build to publish workflow; publication contract test. (Implements: S2)
+- P3 — Root import laziness in usage.ts (USAGE_LINE computed lazily); root-import contract test. (Implements: S1)
+- P4 — Docs, changeset fragment, ledger note, review evidence, close-out ladder.
+
+## Evidence
+
+| AC | What was run | Exit / digest | Output (≤2 lines) | Verified-by |
+|---|---|---|---|---|
+
+Evidence is verified, not claimed — a reviewer re-runs it.
+
+### Triaged steps
+
+```text
+TRIAGE — 02-paquete-consumible (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: release: small scope
+Budget: strong
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/02-paquete-consumible
+relay-seam: ask (relay.seam; absent = relays) — the question stays open
+relay-next: create .agentic-workflow/relays/02-paquete-consumible/ (charter → docs/features/02-paquete-consumible/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 02-paquete-consumible P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/02-paquete-consumible/status.md then agentic_workflow_dispatch_relay(packet: ".agentic-workflow/relays/02-paquete-consumible", leg: "1") as the final action · legs: 5 = 4 phases + 1 coherence review · final duty (coherence-review leg): push the branch, open the PR with `Closes #<issue>` and the unit doc as verification record, post the `/review-change` receipt at the PR head, record `Review: receipt current at <40-hex>[ · pr <url>]`, and run `runner relay check 02-paquete-consumible` to PASS before writing `State: Complete`
+```
+
+Owner answer (2026-12-24): relay legs — "make it using relays". Design and plan run in the conductor before bootstrap (no Fused: line in this block → separated steps); legs = P1..P4 + coherence review.
+
+## Progress log
+
+- 2026-12-24 17:50 — unit doc created from issue #13 (pre-spec 2026-12-24-paquete-consumible, ROADMAP index row, forge-read route, risk tier standard from ceremony tier classify) — next: triage block paste, then fused design/plan pass.
+- 2026-12-24 18:20 — triage PASSED (research/design/plan/implement/tests/evidence/review/docs; release skipped, small scope); block pasted verbatim; owner chose relay legs — next: design step, plan step, then relay bootstrap + leg 1.
+
+## Next
+
+Run runner unit-route --triage 02-paquete-consumible and paste the block verbatim under Triaged steps.
+
+## References
+
+- Issue #13 (folds #3, #4, #5): https://github.com/gtrabanco/pi-provider-core/issues/13
+- docs/pre-spec/2026-12-24-paquete-consumible.md
+- docs/api-facts/ledger.md
+- .github/workflows/publish.yml
