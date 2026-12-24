@@ -214,7 +214,9 @@ export const USAGE_TIMEOUT_MS = 10_000;
 /** The endpoint rejects windows wider than 90 inclusive days with 400. */
 export const MAX_USAGE_WINDOW_DAYS = 90;
 
-const USAGE_LINE = `Usage: /${activeProfile().id.toLowerCase()}-usage [days] — days 1-90 (default: the current UTC month, matching the monthly caps). /${activeProfile().id.toLowerCase()}-usage help`;
+function usageLine(): string {
+  return `Usage: /${activeProfile().id.toLowerCase()}-usage [days] — days 1-90 (default: the current UTC month, matching the monthly caps). /${activeProfile().id.toLowerCase()}-usage help`;
+}
 
 // ── Time helpers ──────────────────────────────────────────────────────────
 
@@ -305,7 +307,7 @@ export function parseUsageArgs(
   }
   return {
     kind: "invalid",
-    message: `Unknown argument "${tokens.join(" ")}". ${USAGE_LINE}`,
+    message: `Unknown argument "${tokens.join(" ")}". ${usageLine()}`,
   };
 }
 
@@ -697,7 +699,7 @@ export function registerUsageCommand(
       const parsed = parseUsageArgs(tokens);
 
       if (parsed.kind === "help") {
-        ctx.ui.notify(USAGE_LINE, "info");
+        ctx.ui.notify(usageLine(), "info");
         return;
       }
       if (parsed.kind === "invalid") {

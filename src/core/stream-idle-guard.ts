@@ -209,8 +209,18 @@ function guardResponse(
           controller.error(error);
           return;
         }
+        const chunk = step.value;
+        if (chunk === undefined) {
+          const error = new TypeError(
+            "stream chunk is missing even though the read is not done",
+          );
+          settle();
+          cancelUnderlying(error);
+          controller.error(error);
+          return;
+        }
         arm();
-        controller.enqueue(step.value);
+        controller.enqueue(chunk);
       })();
     },
     cancel(reason) {
