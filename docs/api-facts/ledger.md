@@ -146,3 +146,28 @@ pi-ai-loader.ts` resolves the streaming factories from the host's instance —
   key resolved once per stream, not per chunk.
 - **Drop condition:** none — these are internal cost reductions, not
   workarounds for upstream behavior; the rows above keep owning their facts.
+
+# Consumable outside pi (issue #13, folding #3/#4/#5)
+
+- **Root import must not read the profile (verified 2026-12-24).** `activeProfile()`
+  throws when no profile is installed, so any module-level call would make
+  `import "pi-provider-core"` fail before the consumer can call
+  `activateProfile()`. `src/core/usage.ts` now renders the usage line through
+  `usageLine()` on demand; `DEBUG_USAGE_LINE` was already a literal.
+  Enforced by `test/root-import.test.ts` (fresh-env child process).
+  - **Drop condition:** none — this is our own invariant, not an upstream
+    workaround. Any future core module that reads `activeProfile()` at module
+    evaluation breaks the contract test.
+- **Publication is compiled JS + declarations (verified 2026-12-24).** Node
+  22/24/26 refuses `.ts` under `node_modules`; `main` and every `exports` key
+  point into `dist/` (`tsc -p tsconfig.build.json`, ESM, `.ts` import
+  specifiers rewritten to `.js`), and the publish workflow runs `bun run build`
+  before publishing. `files` is `dist/` + `README.md` only.
+  - **Drop condition:** if npm/Node ever support type stripping inside
+    `node_modules`, the emit could be dropped; not the case on Node 22/24/26.
+- **Consumer-strict enqueue guard (verified 2026-12-24).** A consumer with
+  `strict` + `noUncheckedIndexedAccess` types a `done:false` read chunk as
+  `Uint8Array | undefined`. `src/core/stream-idle-guard.ts` now fails the
+  stream closed on an undefined chunk instead of calling `enqueue(undefined)`.
+  Enforced by `test/stream-idle-guard.test.ts` and
+  `test/publication.test.ts` (consumer-strict `tsc` over the emitted `.d.ts`).

@@ -75,15 +75,19 @@ none — nothing deferred by the owner in issue #13.
 
 ## Tasks
 
-- P1 — RED guard test: strict-tsc shape suite over stream-idle-guard.ts (test/stream-idle-guard.test.ts), watch it fail; then guard step.value before enqueue, fail closed on undefined. (Implements: S3) (validator: `bun test test/stream-idle-guard.test.ts` exits 0)
-- P2 — dist build via tsc emit (scripts/build.ts calling tsc -p tsconfig.build.json with rewriteRelativeImportExtensions), repoint main/exports/files to dist/, publish.yml gains the build step before publishing; publication contract test (test/publication.test.ts: dist artifacts + exports resolve + real Node import probe). (Implements: S2) (validator: `bun test test/publication.test.ts` exits 0)
-- P3 — usage.ts lazy usage line (usageLine() helper, two call sites updated); root-import contract test importing the package self-path with fresh env. (Implements: S1) (validator: `bun test test/root-import.test.ts` exits 0)
-- P4 — Docs + changeset fragment + ledger note; review evidence; close-out. (validator: `bun run check` exits 0)
+- P1 — RED guard test: strict-tsc shape suite over stream-idle-guard.ts (test/stream-idle-guard.test.ts), watch it fail; then guard step.value before enqueue, fail closed on undefined. (Implements: S3) (validator: `bun test test/stream-idle-guard.test.ts` exits 0) — DONE, commit 9f19dab1
+- P2 — dist build via tsc emit (scripts/build.ts calling tsc -p tsconfig.build.json with rewriteRelativeImportExtensions), repoint main/exports/files to dist/, publish.yml gains the build step before publishing; publication contract test (test/publication.test.ts: dist artifacts + exports resolve + real Node import probe). (Implements: S2) (validator: `bun test test/publication.test.ts` exits 0) — DONE
+- P3 — usage.ts lazy usage line (usageLine() helper, two call sites updated); root-import contract test importing the package self-path with fresh env. (Implements: S1) (validator: `bun test test/root-import.test.ts` exits 0) — DONE
+- P4 — Docs + changeset fragment + ledger note; review evidence; close-out. (validator: `bun run check` exits 0) — README/changeset/ledger/evidence DONE; close-out ladder pending on the coherence leg
 
 ## Evidence
 
 | AC | What was run | Exit / digest | Output (≤2 lines) | Verified-by |
 |---|---|---|---|---|
+| AC1 | `bun test test/root-import.test.ts` — fresh child process, profile env cleared, imports `src/index.ts` | exit 0 | 2 pass / 0 fail; exports 367 | leg 1 |
+| AC2 | `bun test test/publication.test.ts` — `bun run build` then exports resolve + real Node 26.13.0 import probe + consumer-strict tsc over shipped `.d.ts` | exit 0 | 3 pass / 0 fail; `bunx npm pack --dry-run` = 121 files, dist/ only | leg 1 |
+| AC3 | `bun test test/stream-idle-guard.test.ts` — consumer `strict` + `noUncheckedIndexedAccess` tsc over the guard module | exit 0 | 1 pass / 0 fail; reproduce pre-fix: `TS2345` at 213,28 | leg 1 |
+| AC4 | `bun run check` (bun test + bun check) after the whole unit | exit 0 | 74 pass / 0 fail; typecheck `✓ No type errors` | leg 1 |
 
 Evidence is verified, not claimed — a reviewer re-runs it.
 
@@ -106,6 +110,7 @@ Owner answer (2026-12-24): relay legs — "make it using relays". Design and pla
 
 - 2026-12-24 17:50 — unit doc created from issue #13 (pre-spec 2026-12-24-paquete-consumible, ROADMAP index row, forge-read route, risk tier standard from ceremony tier classify) — next: triage block paste, then fused design/plan pass.
 - 2026-12-24 18:20 — triage PASSED (research/design/plan/implement/tests/evidence/review/docs; release skipped, small scope); block pasted verbatim; owner chose relay legs — next: design step, plan step, then relay bootstrap + leg 1.
+- 2026-12-24 (relay leg 1) — P1–P4 implemented and verified: `src/core/stream-idle-guard.ts` fails closed on an undefined chunk (test/stream-idle-guard.test.ts, RED→GREEN); `tsconfig.build.json` + `scripts/build.ts` emit `dist/` (tsc, ESM, `.ts`→`.js`), `package.json` main/exports/types/files repointed to dist, publish.yml builds before publishing (test/publication.test.ts: exports, real Node 26 import probe, consumer-strict tsc over shipped `.d.ts`); `src/core/usage.ts` renders the usage line via `usageLine()` so the root import no longer reads the profile (test/root-import.test.ts); README + ledger + one fix changeset fragment. `bun run check` exit 0 (74 pass, typecheck clean). Remaining: coherence review + close-out ladder (PR, receipt, relay check, State: Complete).
 
 ## Next
 
