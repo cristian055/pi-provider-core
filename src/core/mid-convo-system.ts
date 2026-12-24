@@ -52,15 +52,17 @@
  */
 
 import { join } from "node:path";
-import {
-  collapseSystemMessages,
-  createAssistantMessageEventStream,
-  type AssistantMessage,
-  type AssistantMessageEventStream,
-  type ProviderStreams,
-  type TranscriptContext,
+import type {
+  AssistantMessage,
+  AssistantMessageEvent,
+  AssistantMessageEventStream,
+  ProviderStreams,
+  TranscriptContext,
 } from "@earendil-works/pi-ai";
-import { getAgentDir } from "@earendil-works/pi-coding-agent";
+// The pi-ai value surface is resolved lazily (issue #14): these imports are
+// type-only on top, and the two runtime helpers come from a function-scoped
+// dynamic import so module evaluation never resolves the host package.
+import { getAgentDir } from "./host-lazy.ts";
 import { envFamilyName } from "./base-url.ts";
 import { activeProfile, resolveEnv } from "./profile.ts";
 import {
@@ -178,8 +180,8 @@ export interface MidConvoCollapseSink {
 }
 
 /** The sidecar path for the current pi agent dir. */
-export function defaultMidConvoCollapsePath(): string {
-  return join(getAgentDir(), MID_CONVO_SYSTEM_LOG_FILE);
+export async function defaultMidConvoCollapsePath(): Promise<string> {
+  return join(await getAgentDir(), MID_CONVO_SYSTEM_LOG_FILE);
 }
 
 /**
@@ -194,13 +196,51 @@ export function createMidConvoCollapseFileSink(
   options: { maxLines?: number } = {},
 ): MidConvoCollapseSink {
   return createBoundedJsonlSink({
-    resolvePath: () => filePath ?? defaultMidConvoCollapsePath(),
+    resolvePath: async () => filePath ?? defaultMidConvoCollapsePath(),
     maxLines: options.maxLines ?? MID_CONVO_SYSTEM_LOG_MAX_LINES,
     warn: (error) =>
       console.warn(
         `[${activeProfile().logTag}] could not persist the mid-conversation system-message repair (${error instanceof Error ? error.message : String(error)}); streams continue.`,
       ),
   });
+}
+
+/** Resolve the pi-ai value surface lazily (issue #14). */
+function loadPiAi(): Promise<typeof import("@earendil-works/pi-ai")> {
+  return import("@earendil-works/pi-ai");
+}
+
+/**
+ * A stream handle whose implementation lands when the lazy pi-ai factory
+ * resolves. Consumers iterate it immediately, so the proxy queues the read
+ * until the real stream exists (one microtask at most before buffering).
+ */
+function lazyStream(): AssistantMessageEventStream {
+  let real: AssistantMessageEventStream | undefined;
+  const pending: AssistantMessageEvent[] = [];
+  let ended = false;
+  const proxy: AssistantMessageEventStream = {
+    push(event: AssistantMessageEvent) {
+      if (real) real.push(event);
+      else pending.push(event);
+    },
+    end(result?: AssistantMessage) {
+      ended = true;
+      if (real) real.end(result);
+    },
+    [Symbol.asyncIterator]: async function* () {
+      while (real === undefined) await Promise.resolve();
+      for (const event of pending.splice(0)) yield event;
+      for await (const event of real) yield event;
+      if (ended && real === undefined) return;
+    },
+  } as unknown as AssistantMessageEventStream;
+  void loadPiAi().then(({ createAssistantMessageEventStream }) => {
+    real = createAssistantMessageEventStream();
+    for (const event of pending.splice(0)) real.push(event);
+    if (ended) real.end();
+  });
+  return proxy;
 }
 
 export interface MidConvoSystemGuardOptions {
@@ -283,8 +323,10 @@ export function withMidConvoSystemGuard(
     }
 
     const first = inner(model as never, context, streamOptions as never);
-    const output = createAssistantMessageEventStream();
-
+    // The repair path is the only branch that needs pi-ai's stream factory, so
+    // the host package resolves inside this call — never at module evaluation
+    // (issue #14). The output is buffered until the real stream exists.
+    const output: AssistantMessageEventStream = lazyStream();
     void (async () => {
       let receivedEvent = false;
       for await (const event of first) {
@@ -294,6 +336,7 @@ export function withMidConvoSystemGuard(
             midConvoRepairApplies(event.error, model, context)
           ) {
             try {
+              const { collapseSystemMessages } = await loadPiAi();
               const retried = inner(
                 model as never,
                 collapseSystemMessages(context),

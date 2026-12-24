@@ -57,8 +57,12 @@ export function sidecarCompactionPlan(maxLines: number): SidecarCompactionPlan {
 }
 
 export interface BoundedJsonlSinkOptions {
-  /** Resolved per record: the agent dir can move between calls (`--agent-dir`). */
-  resolvePath: () => string;
+  /**
+   * Resolved per record: the agent dir can move between calls (`--agent-dir`).
+   * Async because the host is resolved lazily (#14): the agent dir is read
+   * through a function-scoped import, never at module evaluation.
+   */
+  resolvePath: () => string | Promise<string>;
   /** Hard cap: the file never holds more than this many rows at rest. */
   maxLines: number;
   /** Called at most once, with the first write failure. */
@@ -99,31 +103,55 @@ export function createBoundedJsonlSink(
     }
   };
 
+  const appendResolved = (entry: unknown, path: string): void => {
+    try {
+      // The agent dir rarely moves within one process; one mkdir per sink
+      // instead of one per record. If the parent later vanishes (moved agent
+      // dir, `--agent-dir`), the append fails, this catch re-arms the mkdir
+      // and the next record recreates the parent — same best-effort contract.
+      if (!mkdirDone) {
+        mkdirSync(dirname(path), { recursive: true });
+        mkdirDone = true;
+      }
+      if (!counted) {
+        counted = true;
+        lines = existsSync(path) ? countLines(readFileSync(path, "utf8")) : 0;
+      }
+      appendFileSync(path, `${JSON.stringify(entry)}\n`);
+      lines += 1;
+      if (lines > compactAt) compact(path);
+    } catch (error) {
+      mkdirDone = false;
+      if (warned) return;
+      warned = true;
+      options.warn(error);
+    }
+  };
+
   return {
     record(entry) {
+      let resolved: string | Promise<string>;
       try {
-        const path = options.resolvePath();
-        // The agent dir rarely moves within one process; one mkdir per sink
-        // instead of one per record. If the parent later vanishes (moved agent
-        // dir, `--agent-dir`), the append fails, this catch re-arms the mkdir
-        // and the next record recreates the parent — same best-effort contract.
-        if (!mkdirDone) {
-          mkdirSync(dirname(path), { recursive: true });
-          mkdirDone = true;
-        }
-        if (!counted) {
-          counted = true;
-          lines = existsSync(path) ? countLines(readFileSync(path, "utf8")) : 0;
-        }
-        appendFileSync(path, `${JSON.stringify(entry)}\n`);
-        lines += 1;
-        if (lines > compactAt) compact(path);
+        resolved = options.resolvePath();
       } catch (error) {
-        mkdirDone = false;
-        if (warned) return;
-        warned = true;
-        options.warn(error);
+        if (!warned) {
+          warned = true;
+          options.warn(error);
+        }
+        return;
       }
+      if (typeof resolved === "string") {
+        appendResolved(entry, resolved);
+        return;
+      }
+      void resolved.then(
+        (path) => appendResolved(entry, path),
+        (error: unknown) => {
+          if (warned) return;
+          warned = true;
+          options.warn(error);
+        },
+      );
     },
   };
 }

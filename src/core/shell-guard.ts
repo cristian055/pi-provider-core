@@ -19,8 +19,8 @@ export function gpuShellBlockReason(): string {
   return `Blocked by the ${p}-settings command: direct \`${gpuCliBin()} gpu\` shell calls are disabled. Use the /${p}-gpu command (or re-enable with the settings command).`;
 }
 
-export function gpuShellBlocked(): boolean {
-  return readGpuShellBlocked() === true;
+export async function gpuShellBlocked(): Promise<boolean> {
+  return (await readGpuShellBlocked()) === true;
 }
 
 /** Split a shell string into simple-command segments, respecting quotes and escapes. */
@@ -296,8 +296,8 @@ export function isGpuShellInvocation(command: string, depth = 0): boolean {
 
 export function registerGpuShellGuard(pi: ExtensionAPI): void {
   if (typeof pi.on !== "function") return;
-  pi.on("tool_call", (event) => {
-    if (!gpuShellBlocked()) return;
+  pi.on("tool_call", async (event) => {
+    if (!(await gpuShellBlocked())) return;
     if (!event || typeof event !== "object") return;
     const toolName = String(
       (event as { toolName?: unknown }).toolName ?? "",

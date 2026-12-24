@@ -25,7 +25,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { getAgentDir } from "@earendil-works/pi-coding-agent";
+import { getAgentDir } from "./host-lazy.ts";
 
 import { envFamilyName } from "./base-url.ts";
 import { activeProfile } from "./profile.ts";
@@ -61,8 +61,8 @@ export type BridgeKey = keyof ProviderState;
 
 export type BridgeSource = "env" | "persisted" | "default";
 
-function stateFilePath(): string {
-  return join(getAgentDir(), stateFile());
+async function stateFilePath(): Promise<string> {
+  return join(await getAgentDir(), stateFile());
 }
 
 /**
@@ -106,8 +106,8 @@ function fileStamp(path: string): { stamp: number; size: number } | undefined {
  * Read the persisted state. Never throws: a missing or corrupted file yields
  * an empty state (defaults apply).
  */
-export function readState(): ProviderState {
-  const path = stateFilePath();
+export async function readState(): Promise<ProviderState> {
+  const path = await stateFilePath();
   const stamp = fileStamp(path);
   const fileExists = stamp !== undefined;
   if (!fileExists) {
@@ -150,10 +150,10 @@ export function readState(): ProviderState {
  * would otherwise re-enable tools the user disabled). The read-merge and
  * the fail-open read are untouched.
  */
-export function writeState(patch: Partial<ProviderState>): void {
-  const path = stateFilePath();
+export async function writeState(patch: Partial<ProviderState>): Promise<void> {
+  const path = await stateFilePath();
   mkdirSync(join(path, ".."), { recursive: true });
-  const merged = { ...readState(), ...patch };
+  const merged = { ...(await readState()), ...patch };
   const text = `${JSON.stringify(merged, null, "\t")}\n`;
   const temp = `${path}.${process.pid}.tmp`;
   writeFileSync(temp, text);
@@ -168,33 +168,40 @@ export function writeState(patch: Partial<ProviderState>): void {
 }
 
 /** Persisted value for the media surface; `undefined` = not persisted (default applies). */
-export function readBridgeState(bridge: BridgeKey): boolean | undefined {
-  const value = readState()[bridge];
+export async function readBridgeState(
+  bridge: BridgeKey,
+): Promise<boolean | undefined> {
+  const value = (await readState())[bridge];
   return typeof value === "boolean" ? value : undefined;
 }
 
-export function writeBridgeState(bridge: BridgeKey, enabled: boolean): void {
-  writeState({ [bridge]: enabled });
+export async function writeBridgeState(
+  bridge: BridgeKey,
+  enabled: boolean,
+): Promise<void> {
+  await writeState({ [bridge]: enabled });
 }
 
 /** Where the effective value comes from (for /nan-mcp status). */
-export function bridgeSource(
+export async function bridgeSource(
   bridge: BridgeKey,
   envExplicit: boolean,
-): BridgeSource {
+): Promise<BridgeSource> {
   if (envExplicit) return "env";
-  return readBridgeState(bridge) !== undefined ? "persisted" : "default";
+  return (await readBridgeState(bridge)) !== undefined
+    ? "persisted"
+    : "default";
 }
 
 /** Effective value: explicit env → persisted → default. */
-export function resolveBridgeEnabled(
+export async function resolveBridgeEnabled(
   bridge: BridgeKey,
   envExplicit: boolean,
   envTruthy: boolean,
   defaultValue: boolean,
-): boolean {
+): Promise<boolean> {
   if (envExplicit) return envTruthy;
-  return readBridgeState(bridge) ?? defaultValue;
+  return (await readBridgeState(bridge)) ?? defaultValue;
 }
 
 /** Env var making the reasoning-only circuit-breaker threshold tunable (issue #73). */
@@ -228,53 +235,53 @@ function parseReasoningBreakerThresholdToken(raw: unknown): number | undefined {
  * An explicitly set but invalid env value falls back to `defaultThreshold`
  * (never to persisted state); a blank/absent env falls through to persisted.
  */
-export function resolveReasoningBreakerThreshold(
+export async function resolveReasoningBreakerThreshold(
   defaultThreshold: number,
   env: Record<string, string | undefined> = process.env,
-): number {
+): Promise<number> {
   const envRaw = env[reasoningBreakerThresholdEnv()];
   if (typeof envRaw === "string" && envRaw.trim() !== "") {
     return parseReasoningBreakerThresholdToken(envRaw) ?? defaultThreshold;
   }
   const persisted = parseReasoningBreakerThresholdToken(
-    readState().reasoningBreakerThreshold,
+    (await readState()).reasoningBreakerThreshold,
   );
   return persisted ?? defaultThreshold;
 }
 
 /** Persisted feedback model setting; absent/blank means the default. */
-export function readFeedbackModelSetting(): string {
-  const value = readState().feedbackModel;
+export async function readFeedbackModelSetting(): Promise<string> {
+  const value = (await readState()).feedbackModel;
   return typeof value === "string" && value.trim() !== ""
     ? value.trim()
     : DEFAULT_FEEDBACK_MODEL();
 }
 
 /** Persist the feedback model setting (catalog id or `inherit`). */
-export function writeFeedbackModelSetting(value: string): void {
-  writeState({ feedbackModel: value });
+export async function writeFeedbackModelSetting(value: string): Promise<void> {
+  await writeState({ feedbackModel: value });
 }
 
 /** Persisted admission mode setting; absent/blank means the default applies. */
-export function readAdmissionModeSetting(): string | undefined {
-  const value = readState().admissionMode;
+export async function readAdmissionModeSetting(): Promise<string | undefined> {
+  const value = (await readState()).admissionMode;
   return typeof value === "string" && value.trim() !== ""
     ? value.trim()
     : undefined;
 }
 
 /** Persist the admission mode setting (off, shadow or enforce). */
-export function writeAdmissionModeSetting(value: string): void {
-  writeState({ admissionMode: value });
+export async function writeAdmissionModeSetting(value: string): Promise<void> {
+  await writeState({ admissionMode: value });
 }
 
 /** Persisted GPU shell-block setting; `undefined` means not persisted (default allow). */
-export function readGpuShellBlocked(): boolean | undefined {
-  const value = readState().gpuShellBlocked;
+export async function readGpuShellBlocked(): Promise<boolean | undefined> {
+  const value = (await readState()).gpuShellBlocked;
   return typeof value === "boolean" ? value : undefined;
 }
 
 /** Persist the GPU shell-block setting (issue #120). */
-export function writeGpuShellBlocked(blocked: boolean): void {
-  writeState({ gpuShellBlocked: blocked });
+export async function writeGpuShellBlocked(blocked: boolean): Promise<void> {
+  await writeState({ gpuShellBlocked: blocked });
 }

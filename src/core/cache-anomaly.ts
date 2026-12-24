@@ -49,7 +49,7 @@
 import { createHash } from "node:crypto";
 import { appendFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { getAgentDir } from "@earendil-works/pi-coding-agent";
+import { getAgentDir } from "./host-lazy.ts";
 import type { AssistantMessage, ProviderStreams } from "@earendil-works/pi-ai";
 import type { ResponseRaySink } from "./response-rays.ts";
 import { isObject } from "./value-utils.ts";
@@ -97,8 +97,8 @@ export interface CacheAnomalySink {
 }
 
 /** The anomaly file path for the current pi agent dir. */
-export function defaultCacheAnomalyPath(): string {
-  return join(getAgentDir(), cacheAnomalyFile());
+export async function defaultCacheAnomalyPath(): Promise<string> {
+  return join(await getAgentDir(), cacheAnomalyFile());
 }
 
 /**
@@ -110,19 +110,36 @@ export function createCacheAnomalyFileSink(
   filePath?: string,
 ): CacheAnomalySink {
   let warned = false;
+  const append = (record: CacheAnomalyRecord, target: string): void => {
+    try {
+      mkdirSync(dirname(target), { recursive: true });
+      appendFileSync(target, `${JSON.stringify(record)}\n`);
+    } catch (error) {
+      if (warned) return;
+      warned = true;
+      console.warn(
+        `[${activeProfile().logTag}] could not persist cache-anomaly evidence (${error instanceof Error ? error.message : String(error)}); streams continue.`,
+      );
+    }
+  };
   return {
     record(record) {
-      try {
-        const target = filePath ?? defaultCacheAnomalyPath();
-        mkdirSync(dirname(target), { recursive: true });
-        appendFileSync(target, `${JSON.stringify(record)}\n`);
-      } catch (error) {
-        if (warned) return;
-        warned = true;
-        console.warn(
-          `[${activeProfile().logTag}] could not persist cache-anomaly evidence (${error instanceof Error ? error.message : String(error)}); streams continue.`,
-        );
+      if (filePath !== undefined) {
+        append(record, filePath);
+        return;
       }
+      // The agent dir is resolved lazily (#14); the append is best-effort and
+      // asynchronous only for the default path.
+      void defaultCacheAnomalyPath().then(
+        (target) => append(record, target),
+        (error: unknown) => {
+          if (warned) return;
+          warned = true;
+          console.warn(
+            `[${activeProfile().logTag}] could not persist cache-anomaly evidence (${error instanceof Error ? error.message : String(error)}); streams continue.`,
+          );
+        },
+      );
     },
   };
 }

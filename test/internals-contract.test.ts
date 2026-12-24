@@ -62,43 +62,45 @@ afterEach(() => {
 });
 
 describe("provider-state contract", () => {
-  test("writeState persists and readState answers it (read-through)", () => {
+  test("writeState persists and readState answers it (read-through)", async () => {
     const file = join(process.env.PI_CODING_AGENT_DIR!, PROFILE.settingsFile);
-    writeState({ mediaMcp: false, feedbackModel: "glm5.3" });
-    expect(readState().mediaMcp).toBe(false);
-    expect(readState().feedbackModel).toBe("glm5.3");
+    await writeState({ mediaMcp: false, feedbackModel: "glm5.3" });
+    expect((await readState()).mediaMcp).toBe(false);
+    expect((await readState()).feedbackModel).toBe("glm5.3");
     expect(existsSync(file)).toBe(true);
   });
 
-  test("a file written by hand is answered verbatim (fresh read client)", () => {
+  test("a file written by hand is answered verbatim (fresh read client)", async () => {
     const file = join(process.env.PI_CODING_AGENT_DIR!, PROFILE.settingsFile);
     writeFileSync(
       file,
       JSON.stringify({ gpuTools: false, reasoningBreakerThreshold: 4 }),
     );
-    expect(readState().gpuTools).toBe(false);
-    expect(readState().reasoningBreakerThreshold).toBe(4);
+    expect((await readState()).gpuTools).toBe(false);
+    expect((await readState()).reasoningBreakerThreshold).toBe(4);
   });
 
-  test("readBridgeState answers the persisted boolean; absent is undefined", () => {
-    writeState({ gpuTools: true });
-    expect(readBridgeState("gpuTools")).toBe(true);
-    expect(readBridgeState("mediaMcp")).toBeUndefined();
-    expect(resolveBridgeEnabled("gpuTools", false, false, false)).toBe(true);
+  test("readBridgeState answers the persisted boolean; absent is undefined", async () => {
+    await writeState({ gpuTools: true });
+    expect(await readBridgeState("gpuTools")).toBe(true);
+    expect(await readBridgeState("mediaMcp")).toBeUndefined();
+    expect(await resolveBridgeEnabled("gpuTools", false, false, false)).toBe(
+      true,
+    );
   });
 
-  test("admission mode setting round-trips", () => {
-    expect(readAdmissionModeSetting()).toBeUndefined();
-    writeAdmissionModeSetting("enforce");
-    expect(readAdmissionModeSetting()).toBe("enforce");
+  test("admission mode setting round-trips", async () => {
+    expect(await readAdmissionModeSetting()).toBeUndefined();
+    await writeAdmissionModeSetting("enforce");
+    expect(await readAdmissionModeSetting()).toBe("enforce");
   });
 
-  test("mid-session file edit is picked up (no stale cache across writes)", () => {
-    writeState({ gpuTools: true });
-    expect(readBridgeState("gpuTools")).toBe(true);
+  test("mid-session file edit is picked up (no stale cache across writes)", async () => {
+    await writeState({ gpuTools: true });
+    expect(await readBridgeState("gpuTools")).toBe(true);
     const file = join(process.env.PI_CODING_AGENT_DIR!, PROFILE.settingsFile);
     writeFileSync(file, JSON.stringify({ gpuTools: false }));
-    expect(readBridgeState("gpuTools")).toBe(false);
+    expect(await readBridgeState("gpuTools")).toBe(false);
   });
 });
 

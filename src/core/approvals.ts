@@ -10,7 +10,7 @@
 
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { getAgentDir } from "@earendil-works/pi-coding-agent";
+import { getAgentDir } from "./host-lazy.ts";
 import {
   validateGpuQuote,
   type GpuApprovalRecord,
@@ -35,14 +35,14 @@ export interface CachedGpuQuote extends GpuQuote {
   cached_at: string;
 }
 
-function statePath(file: string, agentDir?: string): string {
-  return join(agentDir ?? getAgentDir(), file);
+async function statePath(file: string, agentDir?: string): Promise<string> {
+  return join(agentDir ?? (await getAgentDir()), file);
 }
 
-function readJsonArray<T>(file: string, agentDir?: string): T[] {
+async function readJsonArray<T>(file: string, agentDir?: string): Promise<T[]> {
   try {
     const parsed = JSON.parse(
-      readFileSync(statePath(file, agentDir), "utf8"),
+      readFileSync(await statePath(file, agentDir), "utf8"),
     ) as unknown;
     return Array.isArray(parsed) ? (parsed as T[]) : [];
   } catch {
@@ -50,12 +50,12 @@ function readJsonArray<T>(file: string, agentDir?: string): T[] {
   }
 }
 
-function writeJsonAtomic(
+async function writeJsonAtomic(
   file: string,
   value: unknown,
   agentDir?: string,
-): void {
-  const path = statePath(file, agentDir);
+): Promise<void> {
+  const path = await statePath(file, agentDir);
   mkdirSync(join(path, ".."), { recursive: true });
   const temp = `${path}.${process.pid}.tmp`;
   writeFileSync(temp, `${JSON.stringify(value, null, "\t")}\n`, {
@@ -64,12 +64,12 @@ function writeJsonAtomic(
   renameSync(temp, path);
 }
 
-export function cacheGpuQuotes(
+export async function cacheGpuQuotes(
   quotes: readonly GpuQuote[],
   options: { kind: GpuQuoteKind; now?: Date; agentDir?: string },
-): CachedGpuQuote[] {
+): Promise<CachedGpuQuote[]> {
   const now = options.now ?? new Date();
-  const existing = readCachedGpuQuotes(options.agentDir);
+  const existing = await readCachedGpuQuotes(options.agentDir);
   const byId = new Map<string, CachedGpuQuote>();
   for (const record of existing) byId.set(record.id, record);
   for (const raw of quotes) {
@@ -81,28 +81,36 @@ export function cacheGpuQuotes(
     });
   }
   const records = [...byId.values()].slice(-MAX_CACHED_RECORDS);
-  writeJsonAtomic(gpuQuotesFile(), records, options.agentDir);
+  await writeJsonAtomic(gpuQuotesFile(), records, options.agentDir);
   return records;
 }
 
-export function readCachedGpuQuotes(agentDir?: string): CachedGpuQuote[] {
-  return readJsonArray<CachedGpuQuote>(gpuQuotesFile(), agentDir).filter(
+export async function readCachedGpuQuotes(
+  agentDir?: string,
+): Promise<CachedGpuQuote[]> {
+  return (
+    await readJsonArray<CachedGpuQuote>(gpuQuotesFile(), agentDir)
+  ).filter(
     (record) =>
       record && typeof record === "object" && typeof record.id === "string",
   );
 }
 
-export function findCachedGpuQuote(
+export async function findCachedGpuQuote(
   quoteId: string,
   options: { agentDir?: string } = {},
-): CachedGpuQuote | undefined {
-  return readCachedGpuQuotes(options.agentDir).find(
+): Promise<CachedGpuQuote | undefined> {
+  return (await readCachedGpuQuotes(options.agentDir)).find(
     (quote) => quote.id === quoteId,
   );
 }
 
-export function readGpuApprovals(agentDir?: string): GpuApprovalRecord[] {
-  return readJsonArray<GpuApprovalRecord>(gpuApprovalsFile(), agentDir).filter(
+export async function readGpuApprovals(
+  agentDir?: string,
+): Promise<GpuApprovalRecord[]> {
+  return (
+    await readJsonArray<GpuApprovalRecord>(gpuApprovalsFile(), agentDir)
+  ).filter(
     (record) =>
       record &&
       typeof record === "object" &&
@@ -110,23 +118,23 @@ export function readGpuApprovals(agentDir?: string): GpuApprovalRecord[] {
   );
 }
 
-export function readGpuApproval(
+export async function readGpuApproval(
   quoteId: string,
   agentDir?: string,
-): GpuApprovalRecord | undefined {
-  return readGpuApprovals(agentDir).find(
+): Promise<GpuApprovalRecord | undefined> {
+  return (await readGpuApprovals(agentDir)).find(
     (record) => record.quote_id === quoteId,
   );
 }
 
-export function writeGpuApproval(
+export async function writeGpuApproval(
   record: GpuApprovalRecord,
   agentDir?: string,
-): GpuApprovalRecord {
-  const existing = readGpuApprovals(agentDir).filter(
+): Promise<GpuApprovalRecord> {
+  const existing = (await readGpuApprovals(agentDir)).filter(
     (entry) => entry.quote_id !== record.quote_id,
   );
   const records = [...existing, record].slice(-MAX_CACHED_RECORDS);
-  writeJsonAtomic(gpuApprovalsFile(), records, agentDir);
+  await writeJsonAtomic(gpuApprovalsFile(), records, agentDir);
   return record;
 }

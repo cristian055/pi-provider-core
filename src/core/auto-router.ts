@@ -58,7 +58,7 @@ import {
   QDIV0_CONFIG_FILE,
   type ResolvedRouterConfig,
 } from "./qdiv0-config.ts";
-import { getAgentDir } from "@earendil-works/pi-coding-agent";
+import { getAgentDir } from "./host-lazy.ts";
 import { isPiWebHost } from "./pi-web-host.ts";
 
 /** Provider id the virtual model is listed under (matches the physical catalog). */
@@ -120,10 +120,10 @@ export interface AutoRouterDeps {
  * virtual models (the short-id registration already warned once for that).
  * Returns the resolved config so the caller can report it.
  */
-export function registerQdiv0AutoRouter(
+export async function registerQdiv0AutoRouter(
   pi: ExtensionAPI,
   deps: AutoRouterDeps = {},
-): ResolvedRouterConfig | undefined {
+): Promise<ResolvedRouterConfig | undefined> {
   // PI WEB deliberately shadows registerVirtualModel (jmfederico/pi-web#549):
   // a registration here would throw at bind time. The short-id layer warns
   // and serves aliases instead; the router simply does not exist there.
@@ -131,7 +131,7 @@ export function registerQdiv0AutoRouter(
   if (typeof pi.registerVirtualModel !== "function") return undefined;
 
   const workspaceRoot = deps.workspaceRoot ?? process.cwd();
-  const agentDir = deps.agentDir ?? getAgentDir();
+  const agentDir = deps.agentDir ?? (await getAgentDir());
   const loaded = (deps.loadConfig ?? loadQdiv0Config)(workspaceRoot, agentDir);
   if (loaded.warning) console.warn(loaded.warning);
   const config = resolveRouterConfig(loaded.config);
