@@ -1,15 +1,16 @@
 /**
- * Root-import contract (S1, issue #3): importing the package root must not
- * evaluate the active profile.
+ * Entrypoint import contract (#13 slice 1): importing the package root or the
+ * `./pi` subpath must not require an active profile. A provider imports the
+ * package and then calls `activateProfile()` at extension load; a module-scope
+ * profile read makes that order impossible.
  *
  * Before the fix `src/core/usage.ts:217` called `activeProfile()` at module
  * scope, so `import "pi-provider-core"` threw `no provider profile active`
  * before any caller could reach `activateProfile()` — there was no valid
- * order. The contract runs in a fresh child process with the profile env
- * cleared, so a module-level read cannot pass by inheriting a warm process.
- * cleared, so a module-level read cannot pass by subscribing to a warm
- * process. Both entrypoints that re-export the core (`src/index.ts` and the
- * `./pi` subpath) are covered — the latter ships the same `usage.ts` re-export.
+ * order. Each entrypoint is imported in a fresh child process with the profile
+ * env families cleared, so a module-level read cannot pass by inheriting a
+ * warm process. Both core-reexporting entrypoints (`src/index.ts` and `./pi`)
+ * are covered because both ship the same `usage.ts` re-export.
  */
 
 import { describe, expect, test } from "bun:test";
