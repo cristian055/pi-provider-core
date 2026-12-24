@@ -9,6 +9,6 @@
 
 ## Fixes
 
-| #   | Unit                                                          | Status      | Notes                                                                                                                                         |
-| --- | ------------------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| 03  | [03-dependencias-host](features/03-dependencias-host/SPEC.md) | in-progress | [#14](https://github.com/gtrabanco/pi-provider-core/issues/14) — host-peer contract, typebox declared, `./pi-roam` server-safe (folds #8 #11) |
+| #   | Unit                                                          | Status                                                              | Notes                                                                                                                                         |
+| --- | ------------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| 03  | [03-dependencias-host](features/03-dependencias-host/SPEC.md) | done · [#18](https://github.com/gtrabanco/pi-provider-core/pull/18) | [#14](https://github.com/gtrabanco/pi-provider-core/issues/14) — host-peer contract, typebox declared, `./pi-roam` server-safe (folds #8 #11) |

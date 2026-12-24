@@ -19,3 +19,9 @@ Note: D1 supersedes the shape recorded in the pre-spec checklist (static +
 required); AC2 was re-cut in this plan repair accordingly (peers stay
 optional; the lazy invariant carries the fix). AC2's re-cut is a plan repair,
 not an AC move — hash recomputed.
+
+```text
+residual-promise@1
+surface | consumer | date | owner
+unit:docs/features/03-dependencias-host | unit:docs/features/03-dependencias-host | 2026-12-24 | owner
+```

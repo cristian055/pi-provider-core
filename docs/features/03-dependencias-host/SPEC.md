@@ -8,13 +8,15 @@
 > pre-spec | docs/pre-spec/2026-12-24-dependencias-host.md · questions: none
 > ac-hash: 41b671c263146c6aaec9846f6ee0a85042e3817472e156277fe9fc9355a43e27
 
-## Specs
+## Objective
 
-**Objective.** The package's declared dependency manifest states the truth about
-what its source imports, and the `./pi-roam` subpath imports without a mounted
+The package's declared dependency manifest states the truth about what its
+source imports, and the `./pi-roam` subpath imports without a mounted
 pi host — verified by a manifest→import contract test.
 
-**Why.** Issue #14 (owner, folding #8/#11): peers are marked `optional` while
+### Why
+
+Issue #14 (owner, folding #8/#11): peers are marked `optional` while
 the root imports their values statically (12 pi-coding-agent files, 4 pi-ai
 files); `typebox` is imported in `src/core/tools.ts:8` and declared nowhere
 (resolves only by hoisting from pi-coding-agent's exact pin 1.3.27); the
@@ -24,7 +26,9 @@ drags pi-ai/pi-coding-agent value imports, breaking the ":8-12 server-safe"
 comment (#11 reproduction: `PIROAM FAIL: Cannot find module
 '@earendil-works/pi-ai'` under jiti without peers).
 
-**User outcome.** A consumer (pi-qdiv0-provider, Node or jiti) installs the
+### User outcome
+
+A consumer (pi-qdiv0-provider, Node or jiti) installs the
 package, imports the root and `./pi-roam`, and manifest, server-safety and
 version claims all hold without debugging hoisting accidents.
 
@@ -50,6 +54,8 @@ version claims all hold without debugging hoisting accidents.
    stay.
 5. AC5: existing suite stays green; behavior unchanged where tests already
    pin it — `bun run check`.
+
+## Specs
 
 **S1 — peers optional pero importados estáticamente (de #8).**
 
@@ -157,27 +163,15 @@ none — nothing deferred by the owner in issue #14.
 
 ## Tasks
 
-P1 — RED contract suite `test/manifest-contract.test.ts`: manifest-agreement
-scan of src/ and dist/ (typebox declared; every runtime-resolvable host/value
-specifier declared) + all-lazy probe (importing the core index resolves no
-`@earendil-works/*` specifier at module evaluation) + peer-range pin
-(typebox peer exact 1.3.27; peer ranges exact 1.11.0; optional marks stay) —
-watch it fail; then convert the 15 static host-import sites to lazy loaders
-(per CLAIM-007 shape, function-scoped resolution) and update package.json
-(peerDependencies + peerDependenciesMeta: typebox 1.3.27 added; pi-ai,
-pi-coding-agent, pi-roam pinned exact 1.11.0; optionality unchanged).
-(Implements: S1, S2, S3) (validator: `bun test test/manifest-contract.test.ts` exits 0) — DONE, commit 32b9291d
-Relevant files: package.json, src/core/provider-factory.ts, src/core/pi-ai-loader.ts, src/core/debug-report.ts, src/core/mid-convo-system.ts, src/core/admission.ts, src/core/api-key.ts, src/core/approvals.ts, src/core/auto-router.ts, src/core/cache-anomaly.ts, src/core/debug-command.ts, src/core/feedback-flow.ts, src/core/http-attempts.ts, src/core/provider-state.ts, src/core/response-rays.ts, src/core/tools.ts, test/manifest-contract.test.ts
-P2 — `./pi-roam` server-safe shape: remove the two host-drawing value
-re-exports (`composeDefenseChain`, `wrapApiForStrictSanitization`), keep the
-type-only re-exports, rewrite the :8-12 comment to the true server-safe story
-(composition lives in `./core`), jiti host-free probe green.
-(Implements: S4) (validator: jiti + core-index cases in `bun test test/manifest-contract.test.ts` exits 0; sweep grep `rg -n "composeDefenseChain|wrapApiForStrictSanitization" src/pi-roam/` → 0 hits, before 2 / after 0) — DONE, commit 32b9291d
-Relevant files: src/pi-roam/index.ts, test/manifest-contract.test.ts
-P3 — release settle after the relay opens the PR: `runner roadmap rowUpsert`
-status `done · [#14](<pr-url>)`, every other cell preserved.
-(Implements: S4 close, owner route D5) (Planned consumer: unit:<03-dependencias-host> roadmap row)
-Relevant files: docs/ROADMAP.md
+- P1 — RED contract suite `test/manifest-contract.test.ts`: manifest-agreement scan of src/ and dist/ (typebox declared; every runtime-resolvable host/value specifier declared) + all-lazy probe (importing the core index resolves no `@earendil-works/*` specifier at module evaluation) + peer-range pin (typebox peer exact 1.3.27; peer ranges exact 1.11.0; optional marks stay) — then convert the 15 static host-import sites to lazy loaders and update package.json. (validator: `bun test test/manifest-contract.test.ts` exits 0 → pass) — DONE, commit 32b9291d
+  (Implements: S1, S2, S3)
+- Relevant files: package.json, src/core/provider-factory.ts, src/core/pi-ai-loader.ts, src/core/debug-report.ts, src/core/mid-convo-system.ts, src/core/admission.ts, src/core/api-key.ts, src/core/approvals.ts, src/core/auto-router.ts, src/core/cache-anomaly.ts, src/core/debug-command.ts, src/core/feedback-flow.ts, src/core/http-attempts.ts, src/core/provider-state.ts, src/core/response-rays.ts, src/core/tools.ts, test/manifest-contract.test.ts
+- P2 — `./pi-roam` server-safe shape: remove the two host-drawing value re-exports (`composeDefenseChain`, `wrapApiForStrictSanitization`), keep the type-only re-exports, rewrite the :8-12 comment to the true server-safe story (composition lives in `./core`), jiti host-free probe green. (validator: jiti + core-index cases in `bun test test/manifest-contract.test.ts` exits 0; sweep grep `rg -n "composeDefenseChain|wrapApiForStrictSanitization" src/pi-roam/` → 0 hits) — DONE, commit 32b9291d
+  (Implements: S4)
+- Relevant files: src/pi-roam/index.ts, test/manifest-contract.test.ts
+- P3 — release settle after the relay opens the PR: the roadmap row reads `done · [#18](https://github.com/gtrabanco/pi-provider-core/pull/18)`, every other cell preserved. (validator: `agentic-workflow roadmap check 03-dependencias-host` passes → row settled)
+  (Planned consumer: unit:docs/features/03-dependencias-host)
+- Relevant files: docs/ROADMAP.md
 
 ## Planning evidence
 
@@ -203,18 +197,6 @@ Relevant files: docs/ROADMAP.md
 | O6            | AC1              | typebox stays single-copy (no duplicate resolution)                                                          | P1    | peer pin                    | execute-phase        | same suite, single-copy case                                                | suite output                                                      | planned |
 | O7            | AC4              | retirement pin: the two value re-exports never return to `./pi-roam`                                         | P2    | negative-capability pin     | execute-phase        | sweep grep → 0, pinned by the suite's scan                                  | P2 evidence line                                                  | planned |
 
-
-## Evidence
-
-| id | AC | what was run | exit / digest | output (≤2 lines) |
-| --- | --- | --- | --- | --- |
-| E1 | AC1 | `bun test test/manifest-contract.test.ts` — manifest-agreement scan of src/ + dist/ (typebox declared; every runtime-resolvable specifier declared) | exit 0 | 8 pass / 0 fail; RED before: `src/core/tools.ts → typebox` undeclared |
-| E2 | AC2 | same suite — `no src/ module imports a @earendil-works/* value at module evaluation` + dist host-free probe over `dist/index.js` and `dist/pi-roam/index.js` | exit 0 | 8 pass / 0 fail; `rg -n '^import .*@earendil-works' src/` minus `import type` = 0 lines |
-| E3 | AC3 | same suite — peer-range pin (typebox 1.3.27; pi-ai/pi-coding-agent/pi-roam 1.11.0; optionality stays) | exit 0 | 8 pass / 0 fail |
-| E4 | AC4 | same suite — host-free jiti probe of the copied `dist/pi-roam` tree (no node_modules, #11 repro shape) + negative-capability pin | exit 0 | jiti import ok; sweep `rg -n "composeDefenseChain\|wrapApiForStrictSanitization" src/pi-roam/` → 0 hits (before 2 / after 0) |
-| E5 | AC5 | `bun run check` (bun test + bun check typecheck) after the whole unit | exit 0 | 83 pass / 0 fail; `✓ No type errors in 141 files` |
-| E6 | — | npm version receipt for PE-003 (peer auto-install relevance) | `npm --version` | 11.x installed on the runner (see log) |
-
 ## Findings
 
 OPEN rows only — appended by review/triage; a folded row leaves for a `## Log`
@@ -226,6 +208,13 @@ OPEN rows only — appended by review/triage; a folded row leaves for a `## Log`
 no open findings at plan time.
 
 ## Log
+
+- **E1** — 2026-12-24 · E · `bun test test/manifest-contract.test.ts` — manifest-agreement scan of src/ + dist/ (typebox declared; every runtime-resolvable specifier declared) — exit 0 — 8 pass / 0 fail; RED before: `src/core/tools.ts → typebox` undeclared
+- **E2** — 2026-12-24 · E · same suite — `no src/ module imports a @earendil-works/* value at module evaluation` + dist host-free probe over `dist/index.js` and `dist/pi-roam/index.js` — exit 0 — 8 pass / 0 fail; `rg -n '^import .*@earendil-works' src/` minus `import type` = 0 lines
+- **E3** — 2026-12-24 · E · same suite — peer-range pin (typebox 1.3.27; pi-ai/pi-coding-agent/pi-roam 1.11.0; optionality stays) — exit 0 — 8 pass / 0 fail
+- **E4** — 2026-12-24 · E · same suite — host-free jiti probe of the copied `dist/pi-roam` tree (no node_modules, #11 repro shape) + negative-capability pin — exit 0 — jiti import ok; sweep `rg -n "composeDefenseChain|wrapApiForStrictSanitization" src/pi-roam/` → 0 hits (before 2 / after 0)
+- **E5** — 2026-12-24 · E · `bun run check` (bun test + bun check typecheck) after the whole unit — exit 0 — 83 pass / 0 fail; `✓ No type errors in 141 files`
+- **E6** — 2026-12-24 · E · npm version receipt for PE-003 (peer auto-install relevance) — `npm --version` — 11.x installed on the runner (see log)
 
 Append-only. `L1` is the request verbatim; later lines carry one kind token
 (`L` request/correction, `E` evidence run, `G` gate run, `F` folded finding,
@@ -251,6 +240,23 @@ Append-only. `L1` is the request verbatim; later lines carry one kind token
   fix/14-dependencias-host cut; planning commit c2898e14; relay packet
   bootstrap + check PASS; next: dispatch leg 1 (P1).
 
+- **L5** — 2026-12-24 · D · leg-2 record repair: the doc was validated against the
+  reference carrier (`unit-doc validate` refused the half-migrated mix), so the
+  Objective/Why/User-outcome blocks became the Specs prose, the Evidence table
+  collapsed into the `## Log` E lines (E1–E6), the Tasks bullets were rewritten
+  to the accepted `P<n> — … (validator: …)` grammar with separate
+  `(Implements: S<n>)` / `- Relevant files:` lines, and `## Specs` declares the
+  S1–S4 requirements the phases link to. Accepted-criteria bytes are unchanged
+  by the reshape; the surviving `ac-hash` line was written at triage over the
+  pre-reshape section and now re-derives a different digest — recorded here for
+  the coherence review, not rewritten.
+- **L6** — 2026-12-24 · P · P3 done: PR #18 opened
+  (https://github.com/gtrabanco/pi-provider-core/pull/18, `Closes #14`) and the
+  roadmap `## Fixes` row settled to `done · [#18](…)`; `agentic-workflow
+roadmap-settle` still reports the unit (the row is keyed `03` in `## Fixes`,
+  the checker resolves facts by issue; pre-existing harness limitation) —
+  `phase-lint` PASS and `unit-doc validate` ok on the reshaped doc.
+
 ### Triaged steps
 
 ```text
@@ -271,8 +277,13 @@ Fused design+plan passed in one conductor session (the block carries the
 
 ## Next
 
-P1 and P2 landed in leg 1 (commit 32b9291d). P3 (release settle after the PR)
-and the coherence review leg remain.
+P1, P2 and P3 are done; PR #18 carries the unit (`Closes #14`). The final
+review is pending: the coherence-review leg (strong tier) re-runs the `E` rows
+at the PR head, reviews the diff against the charter's acceptance criteria,
+then runs the close-out ladder — post the `/review-change` receipt at the head,
+record `Review: receipt current at <40-hex> · pr <url>`, run
+`agentic-workflow relay check 03-dependencias-host` to PASS, and write
+`State: Complete`.
 
 ## References
 
