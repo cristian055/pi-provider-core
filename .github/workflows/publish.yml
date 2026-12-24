@@ -57,6 +57,11 @@ jobs:
       - name: Typecheck
         run: bun run typecheck # bun check --incremental
 
+      # Publication contract (#4): main/exports point at dist/ — the tarball
+      # must carry the emitted JS + .d.ts, never TS sources.
+      - name: Build dist
+        run: bun run build
+
       - name: Compute release arguments
         id: release_args
         env:
