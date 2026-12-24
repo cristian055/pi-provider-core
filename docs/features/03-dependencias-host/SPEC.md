@@ -203,8 +203,9 @@ none — nothing deferred by the owner in issue #14.
 OPEN rows only — appended by review/triage; a folded row leaves for a `## Log`
 `F` line.
 
-| id  | S# / file:line | axis | severity | impact | class | route |
-| --- | -------------- | ---- | -------- | ------ | ----- | ----- |
+| id  | S# / file:line                                        | axis   | severity | impact    | class  | route |
+| --- | ----------------------------------------------------- | ------ | -------- | --------- | ------ | ----- |
+| F5  | F4 · docs/features/03-dependencias-host/SPEC.md:65-66 | verify | WARNING  | docs-only | source | fold  |
 
 no open findings at plan time.
 
@@ -274,6 +275,9 @@ roadmap-settle` still reports the unit (the row is keyed `03` in `## Fixes`,
 - **F4** — FOLDED e8682791+23c8da3d in `docs/features/03-dependencias-host/SPEC.md` — fold of review finding F4 (`fold-findings`, relay leg 6) · E8's `bun fmt --check` claim corrected to the true cycle-2 run (exit 1 at the run's head SPEC.md — the mis-run cited check the reviewer's own rows V2/F2 name) · S1 verbatim quote repaired to the verbatim `>=1.11.0` form with canonical `> ` continuation markers — the two `swept:` lines are the F4 sweep pair (S1 quote-mangle orphan-line shape; E8's stale fmt claim form, nowhere left in the unit doc)
   swept: /^- \*\*E8\*\* [^`]*`bun fmt --check` clean/ → expected 0 in docs/features/03-dependencias-host/SPEC.md
 - **G3** — 2026-12-24 · G · GATE-RAN | HEAD 47f88f76ca258aa1fbafbce36238ec1a98f3d521 | bun run check | exit 0 — declared gate run directly over the fold batch's closing bytes (handshake gate absent, unit-02 record; no manifest slot); repair receipt emitted and posted at the same head
+- **R3** — 2026-12-24 · R · review-change cycle 3 (delta from 84a530c3 over the fold batch, escalated to FULL on width: 1 changed file outside the folded rows' cited union — the binary cache file tsconfig.bun-check.tsbuildinfo deleted by 1b457a78; size clean, 12+/14−/4 files) · HEAD b56a0f6c2dc95cdb248a39eb7164a871d95fabcb · axes code, security, verify, perf (isolated subagent passes, models resolved inline per resolve-passes@1) + classifier + debt · design/a11y/brand/seo skipped (library, no UI) · aligned rows re-verified first: F1 bytes untouched since 196a3d5b, F2 `bun fmt --check` exit 0 at head, F3 exactly one `issue: 14` fragment, F4 sweeps re-derive 0/0 · Decision: REVIEW-FAIL · gate exit 0 at head (this R3's G4 below) · finding F5 (regression of F4, docs-only), budget exhausted 3/3
+- **V4** — docs/features/03-dependencias-host/SPEC.md:63-67 (S1 block) · reviewer review-change · HEAD b56a0f6c2dc95cdb248a39eb7164a871d95fabcb · recheck direct byte read: the mangled `> > =1.11.0` orphan line persists byte-identically (md5 af8f92c6) from 84a530c3 through every fold commit into the head — 23c8da3d's reflow touched only the fmt wrap, and the F4 fold's nameclaim ("S1 verbatim quote repaired to the verbatim `>=1.11.0` form") was never delivered to these bytes; the second `swept:` pattern re-derives 0 for free (the mangle always parsed as `>=1.11.0`) · confirmed (regression of F4, admitted as F5 per the delta-mode dedupe)
+- **G4** — 2026-12-24 · G · GATE-RAN | HEAD b56a0f6c2dc95cdb248a39eb7164a871d95fabcb | bun run check | exit 0 — 85 pass / 0 fail, `✓ No type errors in 143 files`; `bun fmt --check` exit 0 (all 116 files) — declared gate run directly at the reviewed head (handshake gate absent, unit-02 record; `ceremony review cite` inventory-unreadable: docs/workflow/GATE_INVENTORY.md absent — same no-handshake degradation, carried)
 
 ### Triaged steps
 
