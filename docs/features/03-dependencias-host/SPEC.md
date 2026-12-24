@@ -273,6 +273,7 @@ roadmap-settle` still reports the unit (the row is keyed `03` in `## Fixes`,
 - **F3** — FOLDED e8682791 in `.changesets/2026-12-24-fix-0ec3aea9.md` — fold of review finding F3 (`fold-findings`, relay leg 6) · one merged issue-14 fragment replaces the two cycle-pair fragments (both deleted: `.changesets/2026-12-24-fix-a9dd3764.md`, `.changesets/2026-12-24-fix-f1lazy.md`; text fuses both bodies) — AGENTS.md one-fragment-per-PR rule
 - **F4** — FOLDED e8682791+23c8da3d in `docs/features/03-dependencias-host/SPEC.md` — fold of review finding F4 (`fold-findings`, relay leg 6) · E8's `bun fmt --check` claim corrected to the true cycle-2 run (exit 1 at the run's head SPEC.md — the mis-run cited check the reviewer's own rows V2/F2 name) · S1 verbatim quote repaired to the verbatim `>=1.11.0` form with canonical `> ` continuation markers — the two `swept:` lines are the F4 sweep pair (S1 quote-mangle orphan-line shape; E8's stale fmt claim form, nowhere left in the unit doc)
   swept: /^- \*\*E8\*\* [^`]*`bun fmt --check` clean/ → expected 0 in docs/features/03-dependencias-host/SPEC.md
+- **G3** — 2026-12-24 · G · GATE-RAN | HEAD 47f88f76ca258aa1fbafbce36238ec1a98f3d521 | bun run check | exit 0 — declared gate run directly over the fold batch's closing bytes (handshake gate absent, unit-02 record; no manifest slot); repair receipt emitted and posted at the same head
 
 ### Triaged steps
 
