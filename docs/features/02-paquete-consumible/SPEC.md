@@ -45,6 +45,9 @@ Full verbatim bodies of S1–S3 (and the tree receipts proving each claim) live 
 
 Risk tier standard (runner ceremony tier classify, empty-change fail-closed upward; no named signals). Consumer-facing surfaces: publication metadata (package.json main/exports/files), root-import stability (src/core/usage.ts:217, the only module-level profile read), shipped typing (src/core/stream-idle-guard.ts:213, the only enqueue site). What stops being true: the package being TS-only — main and exports point at dist/ after this unit. Integrates with the live publish workflow (.github/workflows/publish.yml), which today installs, tests, typechecks, stamps and publishes with no build step.
 
+- **Tier** — `standard` · **Task Size** — understood · contained risk · resumable from diff
+- **Named high-risk item** — none — not a high-tier unit
+
 ## Non-goals
 
 - No bundling or single-file emit; no CJS build (ESM only, as today).
