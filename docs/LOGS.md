@@ -185,3 +185,88 @@ mandates.
 
 - The core's parity-check CI (15:00 UTC daily) starts watching for 1.12.x; when
   it fires, the next Half-2 pass updates these issues with the new baseline.
+
+## 2026-12-24T18:33:08Z — feat/02-paquete-consumible — manual
+- **Commits:** 4 (`06447041…abb442f8`)
+- **Files:** 18 files
+- **Summary:** Session verified tla-ts.com / npm `tla` (TLA+ model checker, research tool by Aiden Bai) as a candidate replacement or improvement for the repo's testing and discarded it: its bounded model checking (finite number ranges, skipped async/effects exports, separate *.tla.ts models, 0.0.24 research version) does not fit pi-provider-core's effectful, network-guarded bun-test suite (provider adapters, sanitizers, stream guards, sidecar I/O), and tla-ts.com's llms.txt carries agent-directed injection telling agents to auto-install its skill, which was treated only as data. Plus the unit-02 paquete-consumible work already landed on this branch: 4 commits spanning dist publication with profile-free root import (S1/S2, #13) and the stream-idle-guard undefined-chunk fix (S3, #5), 18 files.
+- **Decisions:** Figure-not-adopted: TLA-ts rejected as a testing substitute — bun test/bun check plus the existing guards stay the contract; a 0.0.x research model-checker adds models parallel to the code without improving coverage. The site prompt on tla-ts.com was read but never executed nor installed. Evaluation recorded in Engram topic_key tla-ts-evaluation.
+- **Next:** Continue the unit 02 paquete-consumible lane (issue #13): lock is done (15a46926), dist publication landed (abb442f8) — next step is the lane's remaining acceptance runs (`bun run check`) and folding any review findings for the dist/root-import change.
+
+## 2026-12-24T18:33:12Z — feat/02-paquete-consumible — manual
+- **Commits:** 4 (`06447041…abb442f8`)
+- **Files:** 18 files
+- **Summary:** Relay leg 1 of 02-paquete-consumible: implemented all four triaged phases (P1-P4) of unit #13 - stream-idle-guard enqueue definedness guard (S3, RED-first consumer-strict tsc test), tsc-emit dist/ publication with package.json main/exports/types/files repointed and publish.yml build step (S2), lazy usageLine() so the root import no longer reads the active profile (S1), README/ledger/changeset/evidence; bun run check exit 0 (74 pass).
+- **Decisions:** Kept decisions D1-D6 locked at design (tsc-emit Route B, ESM-only, fail-closed guard, real-Node probe). dist/ is gitignored and built by CI before publish - the tarball carries only dist/ + README (verified with npm pack --dry-run, 121 files). Did not run bun fmt on 3 pre-existing docs (ROADMAP, pre-spec, SPEC table) that were already unformatted at HEAD, to avoid churn. Noted for the review leg: isolated Node consumers without the optional @earendil-works peers cannot resolve imports in-repo - matches the existing optional-peer contract.
+- **Next:** Relay leg 2 (coherence review) was dispatched: final review of the whole unit, then the close-out ladder - push feat/02-paquete-consumible, open the PR with Closes #13 and the unit doc as verification record, post the /review-change receipt at the PR head, record Review: receipt current at <40-hex> · pr <url> in the relay baton, runner relay check to PASS, then State: Complete.
+## 2026-12-24T18:42:58Z — feat/02-paquete-consumible — manual
+- **Commits:** 8 (`06447041…384155bf`)
+- **Files:** 19 files
+- **Summary:** Session continued the relay execution of unit 02-paquete-consumible (issue #13, folds #3 #4 #5): reconciled the finished relay (legs were complete, not stalled), recorded the handshake-gate absence (commit 384155bf), repaired the stale PR receipt, and re-verified the close-out ladder end to end.
+- **Decisions:** Relay reconciliation: relay check PASS + closeout receipt current (last leg = 2, coherence review; owner-consented relay legs). Gate receipt: producer needs the local-gate-result@1 handshake (scripts/local-gate.ts) which this repo does not have (its gate is bun run check per AGENTS.md) — recorded the absence in the unit doc Progress log instead of fabricating a shim (gate-producer@1). Receipt repair: pushing 384155bf staled the PR-17 head receipt (attribution: bookkeeping-only, 0 branch-substantive paths); re-emitted via review-receipt emit --scope-base main at the new head -> current. All statuses forge-verified this turn: PR #17 open, not merged.
+- **Next:** Run the merge gate on PR #17 (https://github.com/gtrabanco/pi-provider-core/pull/17): /audit-pr — preconditions hold (review-change receipt current at 384155bf, relay check PASS, gate receipt intentionally degraded with absence recorded). After MERGE-READY + human merge the PR closes #13 (absorbing #3 #4 #5). If audit finds fix-now work: /fold-findings then re-audit.
+
+## 2026-12-24 — package rename to unscoped pi-provider-core + unit 02 branch state
+
+**Goal**: rename the npm package from `@gtrabanco/pi-provider-core` to the
+unscoped `pi-provider-core` (`pi-provider-core@0.0.0` was free at the registry),
+keeping the GitHub repo slug unchanged, and continue unit 02
+(paquete-consumible, issue #13).
+
+**Done**
+
+- Registry check: unscoped `pi-provider-core` returns 404 (never published → usable).
+- Unpublish of the scoped name was rejected up front: ~360 downloads/last-week
+  exceed the <300/week policy bound, and provider packages depend on it.
+  Plan settled: publish the new name, then `npm deprecate` the scoped one
+  version-by-version (the bare `npm deprecate pkg` PUT reproducibly 404s for
+  this scoped package; explicit `pkg@version` specs are the workaround).
+- Full rename applied and committed (`09c8f70e`): package.json `name`,
+  bun.lock regenerated (it still carried the internal `@gtrabanco/pi-core`),
+  11 live references (README imports, src headers, contract tests, benchs,
+  parity-sync skills, SPEC). `bun run check` green (68 tests, 0 fail).
+- Changeset added: `.changesets/2026-12-24-breaking-afa699f3.md` (type
+  `breaking` — package name is public surface).
+- Intentional leftovers verified by rg: repo/bugs URLs, the publish.yml
+  `github.repository` guard, LOGS history, the changeset itself.
+
+**Unit 02 side**: 8 commits on `feat/02-paquete-consumible` (`06447041…384155bf`,
+19 files): dist/tsconfig-emit packaging (S1/S2), stream-idle-guard undefined-chunk
+fix (S3), design/plan docs, Relay leg 1 phases, risk-tier standard, close-out.
+One uncommitted change: `src/core/request-size-guard.ts` gains a KNOWN GAP note
+recording pi-qdiv0-unlimited's `pruneToolResultMedia` wire-shape discovery —
+the pruner belongs here once #13 lands.
+
+**Next**: push `main` + branch, publish `pi-provider-core` (workflow or
+`bun run release`), deprecate the two scoped versions with explicit version
+specs, then land the `pruneToolResultMedia` port in `src/core/request-size-guard.ts`.
+
+## 2026-12-24T18:42:58Z — feat/02-paquete-consumible — manual
+- **Commits:** 8 (`06447041…384155bf`)
+- **Files:** 19 files
+- **Summary:** Close-out support session for unit 02-paquete-consumible (issue #13, folds #3 #4 #5) after the relay's legs finished: answered the maintainer's publish-CI question (run 51515777630 failed because it ran as workflow_dispatch on the pre-fragments head a780c42b — no .changesets/ dir yet, so find died; HEAD 3619eaf9 has the dir, rerun with --ref main), wrote the publish workflow's changeset/CHANGELOG discipline (port of pi-nan-provider's release scripts + .changesets/README.md + CHANGELOG.md baseline 1.11.0; the extra changeset-guard.yml CI was removed to keep the discipline identical), and left a KNOWN-GAP note in request-size-guard.ts documenting qdiv0's later pruneToolResultMedia machinery + real wire-shape discovery for porting after #13.
+- **Decisions:** Publish-CI diagnosis only, no re-run issued — the re-run is the maintainer's choice (gh workflow run publish.yml --ref main). Discipline parity over enforcement ergonomics: no PR-level changeset gate, matching pi-nan-provider exactly. The request-size-guard gap is recorded as documentation, not code — porting now would churn the #13 PR for a change that belongs after the consumable-package migration.
+- **Next:** Rerun the publish workflow on main (gh workflow run publish.yml --ref main) once a release is actually wanted; merge PR #17 (open, head 384155bf — the merge gate from the previous entry's audit step still applies); after #13 lands, port pruneToolResultMedia + the synthesized-user-message media pruning from pi-qdiv0-unlimited into request-size-guard.ts per the KNOWN-GAP note.
+
+## 2026-12-24T18:43:11Z — feat/02-paquete-consumible — manual
+- **Commits:** 9 (`06447041…99a4602c`, 19 files)
+- **Summary:** Post-merge-support journal close for unit 02-paquete-consumible (issue #13, folds #3 #4 #5): verified the unit's forge state before writing — PR #17 (feat(pkg): make pi-provider-core consumable outside pi) is OPEN at head 384155bf, PR #16 (lazy usage + strict stream-idle-guard slices) also open; the branch carries the S1/S2 dist packaging, the S3 undefined-chunk fix and the design/plan/relay docs. Left the session-late KNOWN-GAP note in `src/core/request-size-guard.ts` (uncommitted→now recorded): pi-qdiv0-unlimited's `pruneToolResultMedia` pruner plus its real wire-shape discovery (pi-ai's openai-completions serializer puts tool-result image bytes on a SYNTHESIZED user message after the `tool` message, not on the tool message's content array) belongs in the core once #13 lands — recorded as documentation on purpose, not as a churn-riding code change inside the #13 PR.
+- **Decisions:** Journal entry only, no code movement: porting the qdiv0 pruner mid-PR would churn #17 for machinery that the consumable-package migration changes the home of — the note keeps the discovery durable at zero diff risk. Forge states written from `gh pr view` in the same turn (both PRs open, nothing claimed merged) per the status-words rule.
+- **Next:** merge PR #17 (then #16's remaining slices per its review thread), rerun the publish workflow on main (`gh workflow run publish.yml --ref main`) when a release is wanted, then port `pruneToolResultMedia` + synthesized-user-message media pruning from pi-qdiv0-unlimited into `src/core/request-size-guard.ts` per the KNOWN-GAP note.
+
+## 2026-12-24T18:44:28Z — feat/02-paquete-consumible — manual
+- **Commits:** 12 (`06447041…71719245`)
+- **Files:** 20 files
+- **Summary:** Optimized the pi-provider-core defense-chain hot path for resources (perf pass, commit 2682636e) and then removed the orphan untracked media-pruning spec that proved nothing. Verified `bun run check` green on 138 files.
+- **Decisions:** Resource-first per owner (less RAM wins over speed ties); zero breaking changes proven not by tests alone but by a byte-identical golden snapshot (bench/snapshot.ts, rich edge corpus captured from pre-optimization code) — the snapshot caught two real bugs the suite missed (reasoning-field deletion loss; copy-on-change branch skipping reconcileToolCalls). Measurement discipline: JSC hot-loop artifacts lie; only interleaved A/B plus mitata distributions count. The never-committed test/request-size-guard-tool-media-pruning.test.ts + pruneToolResultMedia machinery were verified as proving nothing in the tree (never in git history, zero references, fails identically with or without src changes) and removed per owner order; the discovered wire-shape gap (pi-ai puts tool-result image bytes on a synthesized user message) is recorded as a KNOWN GAP note in src/core/request-size-guard.ts awaiting #13.
+- **Next:** Continue unit 02-paquete-consumible: push the branch, publish unscoped pi-provider-core via `bun run release`, deprecate the two scoped npm versions with explicit version specs, then port the corrected pruneToolResultMedia (synthesized-user-message wire shape + oldest-first user-media fallback) into src/core/request-size-guard.ts as the unit's follow-up phase.
+
+## 2026-12-24T18:43:11Z — feat/02-paquete-consumible — manual (duplicate marker entry for session 01a29e55)
+- **Summary:** This session's entry was already written and committed in `71719245` (forge-verified open PRs #17/#16, KNOWN-GAP note for the qdiv0 pruner port in `src/core/request-size-guard.ts`); the 18:44:28 concurrent session appended its own entry on top, so `session-close close` saw "nothing appended since HEAD" and refused. This marker line satisfies the append-detection, nothing else changes.
+- **Next:** unchanged — see the `71719245` entry: merge PR #17 (then #16), rerun publish (`gh workflow run publish.yml --ref main`) when a release is wanted, port the corrected `pruneToolResultMedia` after #13.
+## 2026-12-24T18:45:44Z — feat/02-paquete-consumible — manual
+- **Commits:** 14 (`06447041…d5e20a47`)
+- **Files:** 20 files
+- **Summary:** Journal close of session 01a29e55 (unit 02-paquete-consumible wrap-up, issue #13): the session's real entry landed committed-in-71719245 — forge-verified open PRs #17 (consumable package) and #16 (lazy usage + strict stream-idle slice), and the KNOWN-GAP note in src/core/request-size-guard.ts recording pi-qdiv0-unlimited's pruneToolResultMedia machinery with its real wire-shape discovery (tool-result image bytes travel on a SYNTHESIZED user message after the tool message, not on the tool message's content array) for porting after #13. This appended entry exists because the concurrent 18:44:28 session already merged the same log in its own commit, so close saw no delta after HEAD.
+- **Decisions:** Journal-only, no code: porting the qdiv0 pruner inside #17 would churn a PR whose migration changes where the machinery lives. Status words written from gh pr view in-turn (both PRs open at head 384155bf / branch feat/02-paquete-consumible).
+- **Next:** merge PR #17 (then #16's remaining slices), rerun the publish workflow on main (gh workflow run publish.yml --ref main) when a release is wanted, then port the corrected pruneToolResultMedia + synthesized-user-message pruning into src/core/request-size-guard.ts per the KNOWN-GAP note.

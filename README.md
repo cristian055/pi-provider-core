@@ -92,6 +92,23 @@ provider adopts them:
 - guards beyond the default chain (`cold-jump-retry`, `stream-idle-guard`,
   `request-size-guard`, `context-ceiling-guard`)
 
+## Consuming it
+
+The published package ships compiled JavaScript plus declarations under
+`dist/` (`main` and every `exports` entry point), so plain Node 22/24/26 and
+strict TypeScript toolchains can import it with no loader:
+
+```bash
+npm i pi-provider-core
+```
+
+```ts
+import { activateProfile } from "pi-provider-core"; // importing never reads the profile
+```
+
+`bun run build` emits `dist/` from `src/` (`tsc -p tsconfig.build.json`, ESM
+only). The publish workflow runs it before publishing; `dist/` is not tracked.
+
 ## Version policy (identical to the providers')
 
 MAJOR and MINOR match the pi release line this release is verified against;
@@ -101,6 +118,7 @@ Verify with:
 
 ```bash
 bun run check   # bun test + bun check (typecheck)
+bun run build   # emit dist/ (JS + .d.ts) for publication
 bun fmt         # formatter before committing
 ```
 

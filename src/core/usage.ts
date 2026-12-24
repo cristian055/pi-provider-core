@@ -214,8 +214,14 @@ export const USAGE_TIMEOUT_MS = 10_000;
 /** The endpoint rejects windows wider than 90 inclusive days with 400. */
 export const MAX_USAGE_WINDOW_DAYS = 90;
 
-function usageLine(): string {
-  return `Usage: /${activeProfile().id.toLowerCase()}-usage [days] — days 1-90 (default: the current UTC month, matching the monthly caps). /${activeProfile().id.toLowerCase()}-usage help`;
+/**
+ * The usage line, rendered on demand. Reading the active profile here (not at
+ * module evaluation) keeps the package root importable before
+ * `activateProfile()` — a module-level read made every import throw (#3).
+ */
+export function usageLine(): string {
+  const command = `${activeProfile().id.toLowerCase()}-usage`;
+  return `Usage: /${command} [days] — days 1-90 (default: the current UTC month, matching the monthly caps). /${command} help`;
 }
 
 // ── Time helpers ──────────────────────────────────────────────────────────
