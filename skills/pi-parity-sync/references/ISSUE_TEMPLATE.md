@@ -2,7 +2,7 @@
 
 Fill the placeholders and post one issue per consumer repo after a core
 release. The issue talks about **pi** and **that repo** only — never about
-`@gtrabanco/pi-provider-core`, its exports, or any internal module path. A
+`pi-provider-core`, its exports, or any internal module path. A
 reader who has never heard of the shared core must find every line true and
 actionable.
 

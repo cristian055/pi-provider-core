@@ -1,6 +1,6 @@
 ---
 name: pi-parity-sync
-description: Re-verify @gtrabanco/pi-provider-core against a new pi/pi-ai release, port novelties into the core, and report to the provider repos (pi-nan-provider, pi-qdiv0-unlimited, pi-roam-nan-provider, pi-roam-qdiv0-provider — list grows) so they adopt on their next release. Use when a pi release lands, when bumping the pinned sdk devDeps, or when asked to sync providers with the core.
+description: Re-verify pi-provider-core against a new pi/pi-ai release, port novelties into the core, and report to the provider repos (pi-nan-provider, pi-qdiv0-unlimited, pi-roam-nan-provider, pi-roam-qdiv0-provider — list grows) so they adopt on their next release. Use when a pi release lands, when bumping the pinned sdk devDeps, or when asked to sync providers with the core.
 ---
 
 # pi parity sync (one pass per pi release, both directions)
@@ -91,7 +91,7 @@ grows — e.g. `pi-roam-qdiv0-provider`).
 
 **The report is provider-facing, never core-facing.** A downstream issue
 describes the pi release and what THAT repo can adopt — in the language of
-the pi ecosystem alone. It must NOT mention `@gtrabanco/pi-provider-core`,
+the pi ecosystem alone. It must NOT mention `pi-provider-core`,
 any core module path, or this repository: the reader may be a repo that does
 not consume the core yet, and the message stays true and useful either way
 (see `references/ISSUE_TEMPLATE.md` for the exact shape).

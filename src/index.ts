@@ -1,5 +1,5 @@
 /**
- * @gtrabanco/pi-provider-core — the common language for the provider packages.
+ * pi-provider-core — the common language for the provider packages.
  *
  * Namespaces (subpath exports):
  *   - "./core"     every host-agnostic module: defense chain, profile,
@@ -10,7 +10,7 @@
  *                  — dès que pi-roam-nan-provider lo consuma.
  *
  * The deliberate import rule for provider packages: a provider imports ONLY
- * "@gtrabanco/pi-provider-core" roots (never a pi/pi-ai subpath) and declares its own
+ * "pi-provider-core" roots (never a pi/pi-ai subpath) and declares its own
  * identity (profile + catalog access) at extension load.
  */
 

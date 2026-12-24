@@ -1,6 +1,6 @@
 # 01 — pi-provider-core foundation
 
-> One-line: establish `@gtrabanco/pi-provider-core` — profile/definition contract, the defensive chain parametrized per provider, evidence sidecars, and the internal skills that keep it in parity with pi.
+> One-line: establish `pi-provider-core` — profile/definition contract, the defensive chain parametrized per provider, evidence sidecars, and the internal skills that keep it in parity with pi.
 
 ```text
 path-protection-records@1

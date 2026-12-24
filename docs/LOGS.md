@@ -6,7 +6,7 @@ thread without re-reading git history.
 ## 2026-12-22 — foundation: profile + defense chain + skills
 
 **Goal**: convert the three duplicated provider repos into shared-engine
-consumers of `@gtrabanco/pi-provider-core` (pi + pi-roam namespaces), with the parity
+consumers of `pi-provider-core` (pi + pi-roam namespaces), with the parity
 and ledger skills that carry the method of work.
 
 **Done**
@@ -61,10 +61,10 @@ and ledger skills that carry the method of work.
 - Decide the final generic env prefix (`PI_CORE_*` is provisional) when the
   first provider adoption PR is open — aliasing makes a later rename cheap.
 
-## 2026-12-22 — rename to @gtrabanco/pi-provider-core + neutral upstream reports
+## 2026-12-22 — rename to pi-provider-core + neutral upstream reports
 
 **Goal**: owner decisions — (1) the package name settles as
-`@gtrabanco/pi-provider-core` (repo `gtrabanco/pi-provider-core`); (2) the
+`pi-provider-core` (repo `gtrabanco/pi-provider-core`); (2) the
 parity reports posted as issues in the consumer repos must be provider-facing
 and self-contained, never mentioning the shared core.
 

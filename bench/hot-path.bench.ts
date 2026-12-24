@@ -127,7 +127,7 @@ const PROFILE: CoreProfile = {
   sidecarPrefix: "nan",
   logTag: "[bench]",
   settingsFile: "nan-provider.json",
-  packageName: "@gtrabanco/pi-provider-core",
+  packageName: "pi-provider-core",
   defaultBaseUrl: "https://api.nan.builders/v1",
   signals: {
     genericBadRequest: LITELLM_GENERIC_BAD_REQUEST,
