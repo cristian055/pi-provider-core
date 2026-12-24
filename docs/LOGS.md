@@ -240,3 +240,10 @@ the pruner belongs here once #13 lands.
 **Next**: push `main` + branch, publish `pi-provider-core` (workflow or
 `bun run release`), deprecate the two scoped versions with explicit version
 specs, then land the `pruneToolResultMedia` port in `src/core/request-size-guard.ts`.
+
+## 2026-12-24T18:42:58Z — feat/02-paquete-consumible — manual
+- **Commits:** 8 (`06447041…384155bf`)
+- **Files:** 19 files
+- **Summary:** Close-out support session for unit 02-paquete-consumible (issue #13, folds #3 #4 #5) after the relay's legs finished: answered the maintainer's publish-CI question (run 51515777630 failed because it ran as workflow_dispatch on the pre-fragments head a780c42b — no .changesets/ dir yet, so find died; HEAD 3619eaf9 has the dir, rerun with --ref main), wrote the publish workflow's changeset/CHANGELOG discipline (port of pi-nan-provider's release scripts + .changesets/README.md + CHANGELOG.md baseline 1.11.0; the extra changeset-guard.yml CI was removed to keep the discipline identical), and left a KNOWN-GAP note in request-size-guard.ts documenting qdiv0's later pruneToolResultMedia machinery + real wire-shape discovery for porting after #13.
+- **Decisions:** Publish-CI diagnosis only, no re-run issued — the re-run is the maintainer's choice (gh workflow run publish.yml --ref main). Discipline parity over enforcement ergonomics: no PR-level changeset gate, matching pi-nan-provider exactly. The request-size-guard gap is recorded as documentation, not code — porting now would churn the #13 PR for a change that belongs after the consumable-package migration.
+- **Next:** Rerun the publish workflow on main (gh workflow run publish.yml --ref main) once a release is actually wanted; merge PR #17 (open, head 384155bf — the merge gate from the previous entry's audit step still applies); after #13 lands, port pruneToolResultMedia + the synthesized-user-message media pruning from pi-qdiv0-unlimited into request-size-guard.ts per the KNOWN-GAP note.
