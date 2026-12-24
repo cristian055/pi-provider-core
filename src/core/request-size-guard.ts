@@ -40,6 +40,18 @@
  * the same message reuses the file instead of growing the disk. Spilling is
  * best-effort — a failed spill only drops the path from the error, which
  * still fails fast.
+ *
+ * KNOWN GAP vs pi-qdiv0-unlimited's copy (sessions 01a2a8d1/01a2a8b0/01a2a920,
+ * 2026-12-24): qdiv0 later added `pruneToolResultMedia` — prune already-read
+ * tool-result media before throwing — and then discovered the pruning did not
+ * fire on the REAL wire shape: pi-ai's openai-completions serializer puts the
+ * image bytes on a SYNTHESIZED `user` message ("Attached image(s) from tool
+ * result:" + `image_url` parts) after a string-content `tool` message, not on
+ * the tool message's content array. That corrected pruner machinery, plus the
+ * progressive oldest-first user-media fallback, belongs HERE (generic pi-ai
+ * wire-shape machinery, provider-agnostic) once the consumable-package
+ * migration (#13) lands; the per-provider catalog `inputLimits.images.resize`
+ * limits that stop the pile-up at the source live in each provider's catalog.
  */
 
 import { createHash } from "node:crypto";
