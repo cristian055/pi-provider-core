@@ -204,7 +204,6 @@ OPEN rows only — appended by review/triage; a folded row leaves for a `## Log`
 
 | id  | S# / file:line                        | axis      | severity | impact   | class  | route |
 | --- | ------------------------------------- | --------- | -------- | -------- | ------ | ----- |
-| F1  | S1 · src/core/mid-convo-system.ts:232 | perf+code | WARNING  | blocking | source | fold  |
 
 no open findings at plan time.
 
@@ -261,6 +260,9 @@ roadmap-settle` still reports the unit (the row is keyed `03` in `## Fixes`,
 - **V1** — src/core/mid-convo-system.ts:232 · reviewer review-change · HEAD 527b223c33e60d9ffcc4e7bc73e51c728b7ed4ef · recheck red reproducer (host-free copied dist tree, repair path triggered, pi-ai import rejects → iterator `while (real === undefined) await Promise.resolve()` never yields; loop-starved watchdog never fired, script killed by external timeout) · confirmed
 - **L7** — 2026-12-24 · D · F1 persisted (findings-table@1 via `ceremony findings append`); workflow gate-staleness row stays review-authorized (fresh `gate-receipt run` at close-out, mark in the close-out `G` line); cache-anomaly warn-once duplication and E6 npm-version drift are report-notes (S10: no changed-bytes grounding for E6; baseline-advisory rule for the pre-existing semver transitive)
 - **G1** — 2026-12-24 · G · GATE-RAN | HEAD 527b223c33e60d9ffcc4e7bc73e51c728b7ed4ef | bun run check | exit 0 — declared gate run directly (handshake gate absent: `gate-receipt run` → verdict degraded, 0 checks / 1 skipped, pre-existing no-handshake record; no manifest slot)
+- **F1** — FOLDED 196a3d5b in `src/core/mid-convo-system.ts` — fold of review finding F1 (`fold-findings`, relay leg 4) · fix in lazyStream (src/core/mid-convo-system.ts:225-261): the spin condition now also checks the producer's `ended` flag (the repair loop's catch already buffers the gateway error and ends the handle on the host-free path), and the lazy import's rejection is swallowed locally so it can never surface unhandled — the consumer's `for await` terminates with the gateway's terminal error instead of spinning microtasks forever (reproducer: test/mid-convo-lazy-import.test.ts, RED at e501d9c5 with the fix stashed — run never settles, killed at the 20 s timeout — GREEN in ~3 ms with it)
+- **E7** — 2026-12-24 · E · `bun test test/mid-convo-lazy-import.test.ts test/mid-convo-lazy-success.test.ts` — F1 rejection path (proxy releases the consumer with the buffered gateway error; RED-first verified by stashing the fix) + success path (retried events forwarded through the proxy in order) — exit 0 — 2 pass / 0 fail
+- **E8** — 2026-12-24 · E · `bun run check` after the F1 fold — exit 0 — 85 pass / 0 fail (83 prior + 2 new tests, 0 errors), `✓ No type errors in 143 files`; `bun fmt --check` clean; changeset fragment `.changesets/2026-12-24-fix-f1lazy.md` (release-surface change in src/)
 
 ### Triaged steps
 

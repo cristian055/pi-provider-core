@@ -214,6 +214,13 @@ function loadPiAi(): Promise<typeof import("@earendil-works/pi-ai")> {
  * A stream handle whose implementation lands when the lazy pi-ai factory
  * resolves. Consumers iterate it immediately, so the proxy queues the read
  * until the real stream exists (one microtask at most before buffering).
+ *
+ * Host-free failure path (review finding F1): when the lazy pi-ai import
+ * rejects (a server-side consumer without the optional peers), the repair
+ * loop's own catch buffers the gateway's terminal error and ends this handle —
+ * the iterator's spin condition below checks `ended`, so the consumer is
+ * released with that error instead of spinning microtasks forever, and the
+ * rejection is swallowed here only to keep it unhandled-free.
  */
 function lazyStream(): AssistantMessageEventStream {
   let real: AssistantMessageEventStream | undefined;
@@ -226,20 +233,30 @@ function lazyStream(): AssistantMessageEventStream {
     },
     end(result?: AssistantMessage) {
       ended = true;
-      if (real) real.end(result);
+      real?.end(result);
     },
     [Symbol.asyncIterator]: async function* () {
-      while (real === undefined) await Promise.resolve();
+      // `ended` is producer-written after its final push, so exiting the spin
+      // on it can never miss a buffered event (F1: the spin used to ignore it
+      // and hang forever whenever the lazy import failed).
+      while (real === undefined && !ended) await Promise.resolve();
       for (const event of pending.splice(0)) yield event;
-      for await (const event of real) yield event;
-      if (ended && real === undefined) return;
+      if (real) {
+        for await (const event of real) yield event;
+      }
     },
   } as unknown as AssistantMessageEventStream;
-  void loadPiAi().then(({ createAssistantMessageEventStream }) => {
-    real = createAssistantMessageEventStream();
-    for (const event of pending.splice(0)) real.push(event);
-    if (ended) real.end();
-  });
+  loadPiAi()
+    .then(({ createAssistantMessageEventStream }) => {
+      real = createAssistantMessageEventStream();
+      for (const event of pending.splice(0)) real.push(event);
+      if (ended) real.end();
+    })
+    .catch(() => {
+      // pi-ai absent: the rejection is surfaced in-band by the repair loop
+      // (its catch buffers the gateway error and ends this handle). Swallowing
+      // here only prevents an unhandled rejection from hanging the loop.
+    });
   return proxy;
 }
 
