@@ -60,10 +60,10 @@ receipt | no irreversible surface: no env family change, no sidecar rename, no d
 
 ## Claim receipts from the issue body (verified against the tree)
 
-| # | Issue claim | Tree receipt |
-|---|---|---|
-| S1 | `src/core/usage.ts:217` evaluates `activeProfile()` at module scope | confirmed verbatim: `const USAGE_LINE = \`Usage: /${activeProfile().id.toLowerCase()}-usage ...\`` |
-| S1 | re-exported via `src/core/index.ts:78` and `src/pi/index.ts:12` | confirmed: `export * from "./usage.ts"` (core, Usage command section); `export { registerUsageCommand } from "../core/usage.ts"` (pi) |
-| S2 | `main: "./src/index.ts"`, `exports` to `.ts`, no dist | confirmed package.json:18 `main` + `:19-24` `exports` all `.ts` paths; `files: ["src/", "scripts/", "README.md"]` |
-| S3 | `src/core/stream-idle-guard.ts:213` `controller.enqueue(step.value)` | confirmed; `step` is `ReadableStreamReadResult` so `step.value` is `Uint8Array \| undefined` under `noUncheckedIndexedAccess`-era lib typings (ReadIterable narrowing of `done` checks predates current lib.d.ts) |
-| — | consumer repo branch `cquirozsapientia/core-integration` @ 861d16d | not in this tree — reproduced error text accepted as reported; the core-side fixes are verifiable here |
+| #   | Issue claim                                                          | Tree receipt                                                                                                                                                                                                      |
+| --- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S1  | `src/core/usage.ts:217` evaluates `activeProfile()` at module scope  | confirmed verbatim: `const USAGE_LINE = \`Usage: /${activeProfile().id.toLowerCase()}-usage ...\``                                                                                                                |
+| S1  | re-exported via `src/core/index.ts:78` and `src/pi/index.ts:12`      | confirmed: `export * from "./usage.ts"` (core, Usage command section); `export { registerUsageCommand } from "../core/usage.ts"` (pi)                                                                             |
+| S2  | `main: "./src/index.ts"`, `exports` to `.ts`, no dist                | confirmed package.json:18 `main` + `:19-24` `exports` all `.ts` paths; `files: ["src/", "scripts/", "README.md"]`                                                                                                 |
+| S3  | `src/core/stream-idle-guard.ts:213` `controller.enqueue(step.value)` | confirmed; `step` is `ReadableStreamReadResult` so `step.value` is `Uint8Array \| undefined` under `noUncheckedIndexedAccess`-era lib typings (ReadIterable narrowing of `done` checks predates current lib.d.ts) |
+| —   | consumer repo branch `cquirozsapientia/core-integration` @ 861d16d   | not in this tree — reproduced error text accepted as reported; the core-side fixes are verifiable here                                                                                                            |

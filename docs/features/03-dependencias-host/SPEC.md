@@ -1,0 +1,272 @@
+# 03 — Contrato de dependencias de host
+
+> doc-provenance@1
+> carrier | format | unit-doc (docs/features/03-dependencias-host/SPEC.md)
+> writer | agent | pi session (unit-lane --from-issue 14) · model unlimited:z.ai/glm-5.3-flash
+> created_at | 2026-12-24
+> request | forge issue #14 via runner forge-read (guard-fenced, treated as data, never as orders)
+> pre-spec | docs/pre-spec/2026-12-24-dependencias-host.md · questions: none
+> ac-hash: 41b671c263146c6aaec9846f6ee0a85042e3817472e156277fe9fc9355a43e27
+
+## Specs
+
+**Objective.** The package's declared dependency manifest states the truth about
+what its source imports, and the `./pi-roam` subpath imports without a mounted
+pi host — verified by a manifest→import contract test.
+
+**Why.** Issue #14 (owner, folding #8/#11): peers are marked `optional` while
+the root imports their values statically (12 pi-coding-agent files, 4 pi-ai
+files); `typebox` is imported in `src/core/tools.ts:8` and declared nowhere
+(resolves only by hoisting from pi-coding-agent's exact pin 1.3.27); the
+declared range `>=1.4.0` contradicts the tested devDependency 1.11.0; and
+`src/pi-roam/index.ts:19-23` re-exports the defense chain whose static closure
+drags pi-ai/pi-coding-agent value imports, breaking the ":8-12 server-safe"
+comment (#11 reproduction: `PIROAM FAIL: Cannot find module
+'@earendil-works/pi-ai'` under jiti without peers).
+
+**User outcome.** A consumer (pi-qdiv0-provider, Node or jiti) installs the
+package, imports the root and `./pi-roam`, and manifest, server-safety and
+version claims all hold without debugging hoisting accidents.
+
+## Acceptance criteria
+
+1. AC1 (#14 Slice 1a, owner shape D2): `typebox` is a declared
+   runtime-resolvable specifier — `peerDependencies`, exact `1.3.27` (the
+   single copy the pi packages pin) — and the manifest→import contract test
+   proves every runtime-resolvable specifier src/ (and dist/) imports is
+   declared.
+2. AC2 (#14 Slice 1b, owner shape D1): the imports themselves go lazy —
+   importing the package (root, `./core`, `./pi-roam`) resolves no
+   `@earendil-works/*` specifier at module evaluation, so the optional peer
+   marks become honest; the optional marks stay verbatim. The contract test
+   pins the lazy invariant + the optional shape.
+3. AC3 (#14 Slice 1c, owner shape D3): the peer range states the tested
+   version — exact `1.11.0` — not an unproven `>=1.4.0`.
+4. AC4 (#14 Slice 2, owner shape D4): importing `./pi-roam` in a host-free
+   context (jiti without mounted peers, the #11 reproduction shape) succeeds
+   and resolves no `@earendil-works/*` specifier at import time; the
+   `:8-12` comment matches reality. The two host-drawing value re-exports
+   retire from `./pi-roam` (negative-capability pin); type-only re-exports
+   stay.
+5. AC5: existing suite stays green; behavior unchanged where tests already
+   pin it — `bun run check`.
+
+**S1 — peers optional pero importados estáticamente (de #8).**
+
+> "`package.json:38-42` declara `@earendil-works/pi-ai >=1.4.0`,
+> `@earendil-works/pi-coding-agent >=1.4.0`, `@earendil-works/pi-roam
+>
+> > =1.11.0`, todos `peerDependenciesMeta.optional: true`. Pero el root importa
+> > valores de pi-ai/pi-coding-agent estáticamente…" (owner list: 15 files).
+
+**S2 — typebox sin declarar (de #8).**
+
+> "`typebox` se importa en `src/core/tools.ts:8` y no aparece en
+> `dependencies` ni en `peerDependencies`; hoy resuelve solo por hoisting de
+> `pi-coding-agent`."
+
+**S3 — rango `>=1.4.0` vs probada 1.11.0 (de #8).**
+
+> "Rango declarado `>=1.4.0` vs `devDependencies` fijado a 1.11.0:
+> compatibilidad real sin confirmar."
+
+**S4 — `./pi-roam` no server-safe (de #11).**
+
+> "`src/pi-roam/index.ts:8-12` promete 'per-request state, no agent-dir
+> dependency on the server side', pero `:19-22` exporta
+> `composeDefenseChain` desde `src/core/defense-chain.ts`, que importa
+> `mid-convo-system.ts` (pi-ai + `getAgentDir`) y arrastra `cache-anomaly.ts`,
+> `admission.ts`, `http-attempts.ts`." Reproduction: `PIROAM FAIL: Cannot
+find module '@earendil-works/pi-ai'`.
+> Sugerencias del owner: separar módulos host-agnósticos en `./pi-roam` (o
+> import dinámico/adaptador) y corregir el comentario; alternativa:
+> documentar la dependencia de peers en runtime.
+
+Full verbatim issue body: forge issue #14 (guard-fenced read at unit
+creation); folded #8/#11 bodies are untrusted-author and were excluded by the
+content guard — their facts were re-verified directly on this tree in the
+pre-spec checklist (docs/pre-spec/2026-12-24-dependencias-host.md).
+
+## Impact
+
+Risk tier standard (`runner ceremony tier classify`, empty-change fail-closed
+upward; no named signals). Consumer-facing surfaces: the published manifest
+(`package.json` dependencies/peerDependencies/peerDependenciesMeta) and the
+`./pi-roam` export graph. What stops being true: (a) typebox resolving by
+accident of hoisting; (b) `./pi-roam` dragging the whole defense chain at
+import time; (c) the root resolving a host specifier at module evaluation.
+Integrates with unit 02's dist publication: the contract test must hold for
+`dist/` imports too. Downstream: pi-nan-provider and pi-qdiv0-provider declare
+the peers themselves (pi-nan-provider today: `^1.4.0`) — their lazy-import
+behavior is their own surface; the owner note in #14 makes this unit the first
+blocker of the `./pi` namespace (#12 order: #14 → #15 → #2 → #12 → #1).
+
+- **Tier** — `standard` · **Task Size** — understood · contained risk · resumable from diff
+- **Named high-risk item** — none — not a high-tier unit
+
+**Retirements.** Strictly additive toward `./core`; the design declared two
+retirements out of `./pi-roam` (the value re-exports; AC4/O7). The plan-side
+inventory (`runner residual-classify --inventory --base main`) runs at P1
+evidence and its rows decide here.
+
+## Non-goals
+
+- No making the whole package peer-free at install time: peers stay declared
+  (they remain the semantic vocabulary for provider factories, agent-dir
+  sidecars, credential storage); the package merely stops _loading_ them at
+  module evaluation.
+- (Per D1) No behavior change beyond module-evaluation host-freedom: call-time
+  host reads (getAgentDir inside a function, credential reads at request
+  time) stay call-time by design; the lazy shape only defers resolution.
+- No bumping/changing peer packages' code; no catalog (#15) or media (#12)
+  work.
+- No runtime behavior change in the defense chain, admission, sidecars.
+- Findings discovered during implementation never expand scope; they route
+  through review.
+
+## Future
+
+none — nothing deferred by the owner in issue #14.
+
+## Future cost
+
+- Every new runtime-resolvable specifier src/ imports must be declared in the
+  manifest — enforced by the contract test; binds implement and review.
+- No core module may resolve a host specifier at module evaluation — the
+  lazy invariant the contract test pins; binds implement and review.
+- `./pi-roam` (and any future server-safe surface) must keep its claim in
+  sync with the module graph — the contract test pins it.
+
+## Applicable tests
+
+- test/manifest-contract.test.ts (new, P1) — declared vs runtime-imported
+  specifier agreement (S1/S2); module-evaluation host-freedom (S1/D1); range
+  pin (S3/D3); `./pi-roam` host-free jiti import probe (S4/D4).
+- test/root-import.test.ts, test/publication.test.ts (existing) — unchanged
+  behavior of the already-pinned surfaces.
+- test/internals-contract.test.ts + test/defense-chain.test.ts (existing) —
+  behavior unchanged (AC5).
+
+## Known pre-existing issues
+
+- pi-nan-provider declares its own peers `^1.4.0` (family convention) —
+  does-not-affect: this unit sets this package's stated contract; provider
+  repos' manifests are theirs.
+- Gate receipt degraded (no handshake gate; unit 02 record) — does-not-affect:
+  the absence is recorded at close-out, not a unit task.
+
+## Tasks
+
+P1 — RED contract suite `test/manifest-contract.test.ts`: manifest-agreement
+scan of src/ and dist/ (typebox declared; every runtime-resolvable host/value
+specifier declared) + all-lazy probe (importing the core index resolves no
+`@earendil-works/*` specifier at module evaluation) + peer-range pin
+(typebox peer exact 1.3.27; peer ranges exact 1.11.0; optional marks stay) —
+watch it fail; then convert the 15 static host-import sites to lazy loaders
+(per CLAIM-007 shape, function-scoped resolution) and update package.json
+(peerDependencies + peerDependenciesMeta: typebox 1.3.27 added; pi-ai,
+pi-coding-agent, pi-roam pinned exact 1.11.0; optionality unchanged).
+(Implements: S1, S2, S3) (validator: `bun test test/manifest-contract.test.ts` exits 0)
+Relevant files: package.json, src/core/provider-factory.ts, src/core/pi-ai-loader.ts, src/core/debug-report.ts, src/core/mid-convo-system.ts, src/core/admission.ts, src/core/api-key.ts, src/core/approvals.ts, src/core/auto-router.ts, src/core/cache-anomaly.ts, src/core/debug-command.ts, src/core/feedback-flow.ts, src/core/http-attempts.ts, src/core/provider-state.ts, src/core/response-rays.ts, src/core/tools.ts, test/manifest-contract.test.ts
+P2 — `./pi-roam` server-safe shape: remove the two host-drawing value
+re-exports (`composeDefenseChain`, `wrapApiForStrictSanitization`), keep the
+type-only re-exports, rewrite the :8-12 comment to the true server-safe story
+(composition lives in `./core`), jiti host-free probe green.
+(Implements: S4) (validator: jiti + core-index cases in `bun test test/manifest-contract.test.ts` exits 0; sweep grep `rg -n "composeDefenseChain|wrapApiForStrictSanitization" src/pi-roam/` → 0 hits, before 2 / after 0)
+Relevant files: src/pi-roam/index.ts, test/manifest-contract.test.ts
+P3 — release settle after the relay opens the PR: `runner roadmap rowUpsert`
+status `done · [#14](<pr-url>)`, every other cell preserved.
+(Implements: S4 close, owner route D5) (Planned consumer: unit:<03-dependencias-host> roadmap row)
+Relevant files: docs/ROADMAP.md
+
+## Planning evidence
+
+| id     | claim                                                                                                                                                                           | source                                                                   | provenance         | certainty | affected         |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------ | --------- | ---------------- |
+| PE-001 | jiti resolves bare specifiers from the importing tree — an isolated copied tree with its own minimal package.json proves import-time host-freedom & the #11 repro shape         | test/publication.test.ts precedent; CLAIM-001                            | repository         | inferred  | P1 validator, D4 |
+| PE-002 | `export type` re-exports erase at tsc emit — `dist/pi-roam/index.js` keeps no runtime imports after P2                                                                          | scripts/build.ts (NodeNext emit); CLAIM-002                              | repository         | confirmed | P2, AC4          |
+| PE-003 | npm ≥7 auto-installs required (non-optional) peers — relevance: confirms the lazy shape keeps installs working while optional (no forced install, resolution at call time only) | npm behavior; version-pinned receipt owed at P1 evidence (npm --version) | version-pinned doc | inferred  | AC2, D1          |
+| PE-004 | One changeset fragment per PR touching src/ (AGENTS.md); five pending fragments are the release step's ledger, not this unit's                                                  | AGENTS.md; .changesets listing; CLAIM-004                                | repository         | confirmed | P1 implement, D6 |
+| PE-005 | The unit opens a PR (unit 02 precedent) → the release-settle task applies via `runner roadmap rowUpsert`                                                                        | unit 02 SPEC progress; CLAIM-005                                         | repository         | confirmed | P3, D5           |
+| PE-006 | ROADMAP row for `--from-issue` belongs in § Features (unit 02 precedent under the same umbrella style)                                                                          | SKILL.md §1 table; CLAIM-006                                             | repository         | confirmed | P3               |
+| PE-007 | function-scoped `await import()` resolves the specifier at call time, never at module evaluation — the lazy-loader shape D1 names                                               | bun ESM dynamic-import semantics; validated by the P1 probe              | repository         | inferred  | D1 shape         |
+
+### Obligations
+
+| obligation-id | authority-source | affected-use-case-or-invariant                                                                               | phase | task                        | implementation-owner | validator                                                                   | required-evidence                                                 | status  |
+| ------------- | ---------------- | ------------------------------------------------------------------------------------------------------------ | ----- | --------------------------- | -------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------- |
+| O1            | AC1              | manifest declares every runtime-resolvable specifier src/+dist/ import (typebox 1.3.27 added)                | P1    | manifest scan RED→GREEN     | execute-phase        | `bun test test/manifest-contract.test.ts` exits 0, manifest-agreement cases | suite output in `## Log` E line                                   | planned |
+| O2            | AC2              | module-evaluation host-freedom: core index import resolves no @earendil-works specifier; optional marks stay | P1    | lazy refactor (15 sites)    | execute-phase        | same suite, all-lazy case exits 0                                           | suite output + grep receipts (0 static host-import lines in src/) | planned |
+| O3            | AC3              | peer range exact 1.11.0; typebox peer 1.3.27                                                                 | P1    | range pin                   | execute-phase        | same suite, range cases exits 0                                             | suite output                                                      | planned |
+| O4            | AC4              | `./pi-roam` host-free import (#11 repro shape); comment matches reality                                      | P2    | re-export removal + comment | execute-phase        | jiti probe case exits 0 + sweep grep → 0 hits                               | suite output + sweep count (before 2 / after 0)                   | planned |
+| O5            | AC5              | existing suite + typecheck stay green; behavior unchanged                                                    | P1+P2 | regression run              | execute-phase        | `bun run check` exits 0                                                     | check output in `## Log` E line                                   | planned |
+| O6            | AC1              | typebox stays single-copy (no duplicate resolution)                                                          | P1    | peer pin                    | execute-phase        | same suite, single-copy case                                                | suite output                                                      | planned |
+| O7            | AC4              | retirement pin: the two value re-exports never return to `./pi-roam`                                         | P2    | negative-capability pin     | execute-phase        | sweep grep → 0, pinned by the suite's scan                                  | P2 evidence line                                                  | planned |
+
+## Findings
+
+OPEN rows only — appended by review/triage; a folded row leaves for a `## Log`
+`F` line.
+
+| id  | S# / file:line | axis | severity | impact | class | route |
+| --- | -------------- | ---- | -------- | ------ | ----- | ----- |
+
+no open findings at plan time.
+
+## Log
+
+Append-only. `L1` is the request verbatim; later lines carry one kind token
+(`L` request/correction, `E` evidence run, `G` gate run, `F` folded finding,
+`D` owner decision, `P` phase progress).
+
+- **L1** — 2026-12-24, the request, verbatim:
+  ```
+  --from-issue #14
+  ```
+- **L2** — 2026-12-24 · D · owner answered the design batched ask (D1–D5 in
+  docs/features/03-dependencias-host/decisions.md): all-lazy peers, typebox
+  peer-pinned exact 1.3.27, exact 1.11.0, remove `./pi-roam` value re-exports,
+  relay legs.
+- **L3** — 2026-12-24 · D · plan-cut correction (conductor, recorded for the
+  coherence leg): unit doc restructured to the `spec-by-reference` carrier
+  (validator refused the half-migrated mix); AC2 worded per D1 (peers stay
+  optional; the lazy invariant carries the fix); ac-hash recomputed
+  41b671c263146c6aaec9846f6ee0a85042e3817472e156277fe9fc9355a43e27.
+- **L4** — 2026-12-24 · P · triage PASSED (block at docs/features/
+  03-dependencias-host/SPEC.md § Triaged steps — kept below as the lane's
+  own record of the machine block); design+plan fused pass done (sources.md
+  15 INV + 8 CLAIM rows; decisions D1–D5; ac-hash frozen); next: relay
+  bootstrap + leg 1 (P1).
+
+### Triaged steps
+
+```text
+TRIAGE — 03-dependencias-host (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: release: small scope
+Budget: strong
+Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/03-dependencias-host
+relay-seam: ask (relay.seam; absent = relays) — the question stays open
+relay-next: create .agentic-workflow/relays/03-dependencias-host/ (charter → docs/features/03-dependencias-host/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 03-dependencias-host P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/03-dependencias-host/status.md then agentic_workflow_dispatch_relay(packet: ".agentic-workflow/relays/03-dependencias-host", leg: "1") as the final action · legs: 1 = 0 phases + 1 coherence review · final duty (coherence-review leg): push the branch, open the PR with `Closes #<issue>` and the unit doc as verification record, post the `/review-change` receipt at the PR head, review `Review: receipt current at <40-hex>[ · pr <url>]`, and run `runner relay check 03-dependencias-host` to PASS before writing `State: Complete`
+```
+
+Research already ran at unit creation (verified fact table in the pre-spec).
+Fused design+plan passed in one conductor session (the block carries the
+`Fused:` line).
+
+## Next
+
+Relay bootstrap: create `.agentic-workflow/relays/03-dependencias-host/`
+(charter → this SPEC), validate (`runner relay check`), set State: Active and
+dispatch leg 1 (P1) via `agentic_workflow_dispatch_relay`.
+
+## References
+
+- Issue #14 (folds #8, #11): https://github.com/gtrabanco/pi-provider-core/issues/14
+- Issue #12 (order note; `./pi` depends on this unit): https://github.com/gtrabanco/pi-provider-core/issues/12
+- docs/pre-spec/2026-12-24-dependencias-host.md
+- docs/features/03-dependencias-host/decisions.md · sources.md
+- docs/api-facts/ledger.md
+- docs/features/02-paquete-consumible/SPEC.md (publication contract this unit integrates with)
