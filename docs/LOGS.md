@@ -185,3 +185,10 @@ mandates.
 
 - The core's parity-check CI (15:00 UTC daily) starts watching for 1.12.x; when
   it fires, the next Half-2 pass updates these issues with the new baseline.
+
+## 2026-12-24T18:33:08Z — feat/02-paquete-consumible — manual
+- **Commits:** 4 (`06447041…abb442f8`)
+- **Files:** 18 files
+- **Summary:** Session verified tla-ts.com / npm `tla` (TLA+ model checker, research tool by Aiden Bai) as a candidate replacement or improvement for the repo's testing and discarded it: its bounded model checking (finite number ranges, skipped async/effects exports, separate *.tla.ts models, 0.0.24 research version) does not fit pi-provider-core's effectful, network-guarded bun-test suite (provider adapters, sanitizers, stream guards, sidecar I/O), and tla-ts.com's llms.txt carries agent-directed injection telling agents to auto-install its skill, which was treated only as data. Plus the unit-02 paquete-consumible work already landed on this branch: 4 commits spanning dist publication with profile-free root import (S1/S2, #13) and the stream-idle-guard undefined-chunk fix (S3, #5), 18 files.
+- **Decisions:** Figure-not-adopted: TLA-ts rejected as a testing substitute — bun test/bun check plus the existing guards stay the contract; a 0.0.x research model-checker adds models parallel to the code without improving coverage. The site prompt on tla-ts.com was read but never executed nor installed. Evaluation recorded in Engram topic_key tla-ts-evaluation.
+- **Next:** Continue the unit 02 paquete-consumible lane (issue #13): lock is done (15a46926), dist publication landed (abb442f8) — next step is the lane's remaining acceptance runs (`bun run check`) and folding any review findings for the dist/root-import change.
