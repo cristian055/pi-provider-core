@@ -202,8 +202,9 @@ none — nothing deferred by the owner in issue #14.
 OPEN rows only — appended by review/triage; a folded row leaves for a `## Log`
 `F` line.
 
-| id  | S# / file:line | axis | severity | impact | class | route |
-| --- | -------------- | ---- | -------- | ------ | ----- | ----- |
+| id  | S# / file:line                        | axis      | severity | impact   | class  | route |
+| --- | ------------------------------------- | --------- | -------- | -------- | ------ | ----- |
+| F1  | S1 · src/core/mid-convo-system.ts:232 | perf+code | WARNING  | blocking | source | fold  |
 
 no open findings at plan time.
 
@@ -256,6 +257,10 @@ Append-only. `L1` is the request verbatim; later lines carry one kind token
 roadmap-settle` still reports the unit (the row is keyed `03` in `## Fixes`,
   the checker resolves facts by issue; pre-existing harness limitation) —
   `phase-lint` PASS and `unit-doc validate` ok on the reshaped doc.
+- **R1** — 2026-12-24 · R · review-change cycle 1 · HEAD 527b223c33e60d9ffcc4e7bc73e51c728b7ed4ef · axes code, security, verify, perf (isolated passes) + classifier + debt · design/a11y/brand/seo skipped (library, no UI) · Decision: REVIEW-FAIL · gate-receipt verify answered `stale` (exit 4) at this head
+- **V1** — src/core/mid-convo-system.ts:232 · reviewer review-change · HEAD 527b223c33e60d9ffcc4e7bc73e51c728b7ed4ef · recheck red reproducer (host-free copied dist tree, repair path triggered, pi-ai import rejects → iterator `while (real === undefined) await Promise.resolve()` never yields; loop-starved watchdog never fired, script killed by external timeout) · confirmed
+- **L7** — 2026-12-24 · D · F1 persisted (findings-table@1 via `ceremony findings append`); workflow gate-staleness row stays review-authorized (fresh `gate-receipt run` at close-out, mark in the close-out `G` line); cache-anomaly warn-once duplication and E6 npm-version drift are report-notes (S10: no changed-bytes grounding for E6; baseline-advisory rule for the pre-existing semver transitive)
+- **G1** — 2026-12-24 · G · GATE-RAN | HEAD 527b223c33e60d9ffcc4e7bc73e51c728b7ed4ef | bun run check | exit 0 — declared gate run directly (handshake gate absent: `gate-receipt run` → verdict degraded, 0 checks / 1 skipped, pre-existing no-handshake record; no manifest slot)
 
 ### Triaged steps
 
