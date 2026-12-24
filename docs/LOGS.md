@@ -205,3 +205,38 @@ mandates.
 - **Summary:** Session continued the relay execution of unit 02-paquete-consumible (issue #13, folds #3 #4 #5): reconciled the finished relay (legs were complete, not stalled), recorded the handshake-gate absence (commit 384155bf), repaired the stale PR receipt, and re-verified the close-out ladder end to end.
 - **Decisions:** Relay reconciliation: relay check PASS + closeout receipt current (last leg = 2, coherence review; owner-consented relay legs). Gate receipt: producer needs the local-gate-result@1 handshake (scripts/local-gate.ts) which this repo does not have (its gate is bun run check per AGENTS.md) — recorded the absence in the unit doc Progress log instead of fabricating a shim (gate-producer@1). Receipt repair: pushing 384155bf staled the PR-17 head receipt (attribution: bookkeeping-only, 0 branch-substantive paths); re-emitted via review-receipt emit --scope-base main at the new head -> current. All statuses forge-verified this turn: PR #17 open, not merged.
 - **Next:** Run the merge gate on PR #17 (https://github.com/gtrabanco/pi-provider-core/pull/17): /audit-pr — preconditions hold (review-change receipt current at 384155bf, relay check PASS, gate receipt intentionally degraded with absence recorded). After MERGE-READY + human merge the PR closes #13 (absorbing #3 #4 #5). If audit finds fix-now work: /fold-findings then re-audit.
+
+## 2026-12-24 — package rename to unscoped pi-provider-core + unit 02 branch state
+
+**Goal**: rename the npm package from `@gtrabanco/pi-provider-core` to the
+unscoped `pi-provider-core` (`pi-provider-core@0.0.0` was free at the registry),
+keeping the GitHub repo slug unchanged, and continue unit 02
+(paquete-consumible, issue #13).
+
+**Done**
+
+- Registry check: unscoped `pi-provider-core` returns 404 (never published → usable).
+- Unpublish of the scoped name was rejected up front: ~360 downloads/last-week
+  exceed the <300/week policy bound, and provider packages depend on it.
+  Plan settled: publish the new name, then `npm deprecate` the scoped one
+  version-by-version (the bare `npm deprecate pkg` PUT reproducibly 404s for
+  this scoped package; explicit `pkg@version` specs are the workaround).
+- Full rename applied and committed (`09c8f70e`): package.json `name`,
+  bun.lock regenerated (it still carried the internal `@gtrabanco/pi-core`),
+  11 live references (README imports, src headers, contract tests, benchs,
+  parity-sync skills, SPEC). `bun run check` green (68 tests, 0 fail).
+- Changeset added: `.changesets/2026-12-24-breaking-afa699f3.md` (type
+  `breaking` — package name is public surface).
+- Intentional leftovers verified by rg: repo/bugs URLs, the publish.yml
+  `github.repository` guard, LOGS history, the changeset itself.
+
+**Unit 02 side**: 8 commits on `feat/02-paquete-consumible` (`06447041…384155bf`,
+19 files): dist/tsconfig-emit packaging (S1/S2), stream-idle-guard undefined-chunk
+fix (S3), design/plan docs, Relay leg 1 phases, risk-tier standard, close-out.
+One uncommitted change: `src/core/request-size-guard.ts` gains a KNOWN GAP note
+recording pi-qdiv0-unlimited's `pruneToolResultMedia` wire-shape discovery —
+the pruner belongs here once #13 lands.
+
+**Next**: push `main` + branch, publish `pi-provider-core` (workflow or
+`bun run release`), deprecate the two scoped versions with explicit version
+specs, then land the `pruneToolResultMedia` port in `src/core/request-size-guard.ts`.
