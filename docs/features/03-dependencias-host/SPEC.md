@@ -202,8 +202,11 @@ none — nothing deferred by the owner in issue #14.
 OPEN rows only — appended by review/triage; a folded row leaves for a `## Log`
 `F` line.
 
-| id  | S# / file:line                        | axis      | severity | impact   | class  | route |
-| --- | ------------------------------------- | --------- | -------- | -------- | ------ | ----- |
+| id  | S# / file:line                                                                                                                                                                         | axis     | severity | impact    | class  | route |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------- | --------- | ------ | ----- |
+| F2  | F2 · docs/features/03-dependencias-host/SPEC.md:152 (bun fmt --check exits 1 at head: 1 file needs formatting)                                                                         | verify   | WARNING  | docs-only | source | fold  |
+| F3  | F3 · .changesets/2026-12-24-fix-f1lazy.md:1 (two fragments for one PR: 2026-12-24-fix-a9dd3764.md + this one)                                                                          | workflow | WARNING  | docs-only | source | fold  |
+| F4  | F4 · docs/features/03-dependencias-host/SPEC.md:161 (E8 records "bun fmt --check clean" but the head run exits 1; also S1 verbatim quote mangles ">=1.11.0" across blockquote markers) | verify   | WARNING  | docs-only | source | fold  |
 
 no open findings at plan time.
 
