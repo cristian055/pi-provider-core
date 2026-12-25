@@ -44,7 +44,11 @@ setCatalogAdapter({
   responsesTwinBaseId: (id) =>
     id.endsWith("-responses") ? id.replace(/-responses$/, "") : undefined,
   chatCompletionsToolPolicyFor: () => "keep",
-  nonChatModelIds: () => ["kokoro", "whisper", "rerank-v2"],
+  nonChatModelIds: () => ({
+    kokoro: "tts",
+    whisper: "stt",
+    "rerank-v2": "rerank",
+  }),
 });
 setCatalogAccess({
   generatedModels: [],

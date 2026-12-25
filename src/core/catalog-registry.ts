@@ -11,6 +11,8 @@
  * Tests install an in-memory adapter; nothing else changes.
  */
 
+import type { CatalogAccess } from "./catalog-access.ts";
+
 /** Does the gateway accept chat tools for this id on /v1/chat/completions? */
 export type ChatCompletionsToolPolicy =
   "keep" | "drop" | "drop-unless-effort-none";
@@ -24,11 +26,26 @@ export interface CatalogAdapter {
   /** The chat tool policy for the id (live row → catalog pin → keep). */
   chatCompletionsToolPolicyFor(modelId: string): ChatCompletionsToolPolicy;
   /** The ids the provider catalog classifies as non-chat (media/embed surfaces). */
-  nonChatModelIds?(): readonly string[];
+  nonChatModelIds?(): Readonly<Record<string, string>>;
 }
 
 /** The installed adapter. */
 let ADAPTER: CatalogAdapter | undefined;
+
+/**
+ * The access seam registers an adapter too (CatalogAccess extends
+ * CatalogAdapter), so the passthroughs resolve adapter → access: an explicit
+ * setCatalogAdapter wins over the installed access, and an access-only install
+ * still satisfies every read.
+ */
+let RESOLVE_ACCESS: (() => CatalogAccess | undefined) | undefined;
+
+/** Wired by catalog-access.ts at module evaluation (no runtime cycle). */
+export function registerAccessResolver(
+  resolver: () => CatalogAccess | undefined,
+): void {
+  RESOLVE_ACCESS = resolver;
+}
 
 /** Install the catalog adapter. Providers call this at extension load. */
 export function setCatalogAdapter(adapter: CatalogAdapter): void {
@@ -42,12 +59,13 @@ export function clearCatalogAdapter(): void {
 
 /** The active adapter, failing loudly when none is installed. */
 export function catalogAdapter(): CatalogAdapter {
-  if (!ADAPTER) {
+  const active = ADAPTER ?? RESOLVE_ACCESS?.();
+  if (!active) {
     throw new Error(
-      "[pi-provider-core] no catalog adapter installed: call setCatalogAdapter() from the provider package before requests run",
+      "[pi-provider-core] no catalog adapter installed: call setCatalogAdapter() or setCatalogAccess() from the provider package before requests run",
     );
   }
-  return ADAPTER;
+  return active;
 }
 
 /** Direct passthroughs so the chain's imports stay single-sourced. */

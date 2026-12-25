@@ -6,6 +6,7 @@
  */
 
 import type { CatalogAdapter } from "./catalog-registry.ts";
+import { registerAccessResolver } from "./catalog-registry.ts";
 
 export type { GeneratedModelEntry } from "./catalog-entry.ts";
 import type { GeneratedModelEntry } from "./catalog-entry.ts";
@@ -21,6 +22,10 @@ export interface CatalogAccess extends CatalogAdapter {
 }
 
 let ACCESS: CatalogAccess | undefined;
+
+// The registry passthroughs resolve adapter → access (unit 04 D1): they need
+// to see the installed access without importing this module at runtime.
+registerAccessResolver(() => ACCESS);
 
 /** Install (provider package, extension load). */
 export function setCatalogAccess(access: CatalogAccess): void {

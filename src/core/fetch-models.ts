@@ -120,6 +120,7 @@ export function isDedicatedModelId(id: string): boolean {
  */
 export function NON_CHAT_MODEL_IDS(): Readonly<Record<string, string>> {
   const fromAccess = catalogRegistry().nonChatModelIds;
+  if (typeof fromAccess === "function") return fromAccess();
   if (fromAccess && typeof fromAccess === "object")
     return fromAccess as Readonly<Record<string, string>>;
   return {};

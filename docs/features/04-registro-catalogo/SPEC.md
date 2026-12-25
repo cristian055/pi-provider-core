@@ -164,7 +164,7 @@ none — nothing deferred by the owner in issue #15.
 
 ## Tasks
 
-- P1 — RED contract suite `test/catalog-registration.test.ts`: AC1 (access-only install satisfies the three passthroughs), AC2 (dual-install precedence + clear-hook independence), AC3 (`fetchedAt` no-date and dated catalog render in the debug report), AC4 (access record shape consumed by `NON_CHAT_MODEL_IDS`) — then make GREEN per D1 (adapter resolution) and D2/D3 (meta shape) in catalog-registry.ts, catalog-access.ts, catalog-meta.ts and the debug-report render site; one changeset fragment. (validator: `bun test test/catalog-registration.test.ts` exits 0 → pass) — TODO
+- P1 — RED contract suite `test/catalog-registration.test.ts`: AC1 (access-only install satisfies the three passthroughs), AC2 (dual-install precedence + clear-hook independence), AC3 (`fetchedAt` no-date and dated catalog render in the debug report), AC4 (access record shape consumed by `NON_CHAT_MODEL_IDS`) — then make GREEN per D1 (adapter resolution) and D2/D3 (meta shape) in catalog-registry.ts, catalog-access.ts, catalog-meta.ts and the debug-report render site; one changeset fragment. (validator: `bun test test/catalog-registration.test.ts` exits 0 → pass) — DONE, commit P1
   (Implements: S1, S2, S3)
 - Relevant files: src/core/catalog-registry.ts, src/core/catalog-access.ts, src/core/catalog-meta.ts, src/core/debug-report.ts, src/core/fetch-models.ts, test/catalog-registration.test.ts, .changesets/*.md
 - P2 — regression settle: `bun run check` exit 0 with the full suite (AC5), `bun fmt` clean, phase-lint over the doc; re-verifies S1–S3 hold at the unit head. (validator: `bun run check` exits 0 → pass)
@@ -187,12 +187,12 @@ none — nothing deferred by the owner in issue #15.
 
 | obligation-id | authority-source | affected-use-case-or-invariant                                            | phase | task                        | implementation-owner | validator                                                  | required-evidence                                    | status |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | --------------------------- | -------------------- | ---------------------------------------------------------- | ----------------------------------------------------- | ------ |
-| O1            | AC1              | access-only install satisfies the passthroughs (S1 fixed per D1)           | P1    | RED→GREEN contract cases    | execute-phase        | `bun test test/catalog-registration.test.ts` exit 0, AC1 cases | suite output in `## Log` E line             | pending |
-| O2            | AC2              | dual-install precedence + independent clear hooks preserved                | P1    | contract cases              | execute-phase        | same suite, AC2 cases                                       | suite output                                          | pending |
-| O3            | AC3              | fetchedAt honest no-date + dated render (S2 fixed per D2)                  | P1    | meta shape + render         | execute-phase        | same suite, AC3 cases                                       | suite output                                          | pending |
-| O4            | AC4              | access record type/consumed shape agreement (S3 per D3)                    | P1    | type declaration + case     | execute-phase        | same suite, AC4 case + `bun check`                          | suite output                                          | pending |
-| O5            | AC5              | full suite + typecheck green; lazy invariant untouched                     | P2    | regression run              | execute-phase        | `bun run check` exit 0                                      | check output in `## Log` E line                       | pending |
-| O6            | Non-goals/Impact | public-API change recorded — one changeset fragment for the PR             | P1    | changeset fragment          | execute-phase        | fragment exists with `issue: 15`                            | file listing                                          | pending |
+| O1            | AC1              | access-only install satisfies the passthroughs (S1 fixed per D1)           | P1    | RED→GREEN contract cases    | execute-phase        | `bun test test/catalog-registration.test.ts` exit 0, AC1 cases | suite output in `## Log` E line             | verified |
+| O2            | AC2              | dual-install precedence + independent clear hooks preserved                | P1    | contract cases              | execute-phase        | same suite, AC2 cases                                       | suite output                                          | verified |
+| O3            | AC3              | fetchedAt honest no-date + dated render (S2 fixed per D2)                  | P1    | meta shape + render         | execute-phase        | same suite, AC3 cases                                       | suite output                                          | verified |
+| O4            | AC4              | access record type/consumed shape agreement (S3 per D3)                    | P1    | type declaration + case     | execute-phase        | same suite, AC4 case + `bun check`                          | suite output                                          | verified |
+| O5            | AC5              | full suite + typecheck green; lazy invariant untouched                     | P2    | regression run              | execute-phase        | `bun run check` exit 0                                      | check output in `## Log` E line                       | pending  |
+| O6            | Non-goals/Impact | public-API change recorded — one changeset fragment for the PR             | P1    | changeset fragment          | execute-phase        | fragment exists with `issue: 15`                            | file listing                                          | verified |
 
 ## Findings
 
@@ -215,6 +215,13 @@ Append-only. `L1` is the request verbatim; later lines carry one kind token
   --from-issue #15
   ```
 - **P1** — 2026-12-25 · P · triage PASSED (block above, verbatim); relay seam answered by owner D4 (relay legs); planning committed f35cd779; next: bootstrap packet + dispatch leg 1 (P1).
+- **E1** — 2026-12-25 · E · `bun test test/catalog-registration.test.ts` — AC1 access-only passthroughs (isDedicatedModelId, responsesTwinBaseId, chatCompletionsToolPolicyFor + no missing-adapter error) — exit 0 — 14 pass / 0 fail; RED before: 8 fail (`no catalog adapter installed`), GREEN after D1 (adapter → access resolution)
+- **E2** — 2026-12-25 · E · same suite — AC2 dual-install precedence (adapter answers adapter reads, access answers access reads) + `clearCatalogAdapter` / `clearCatalogAccess` independence + both-cleared loud error — exit 0 — 14 pass / 0 fail
+- **E3** — 2026-12-25 · E · same suite — AC3 `CatalogMeta.fetchedAt: string | null`, `catalogMeta().fetchedAt` null for a dateless snapshot, debug report `catalog.fetched_at` renders null (no date) and the verbatim string when dated — exit 0 — 14 pass / 0 fail
+- **E4** — 2026-12-25 · E · same suite — AC4 `nonChatModelIds` declared as `Readonly<Record<string, string>>` and `NON_CHAT_MODEL_IDS()` returns the installed record, classifying non-chat ids — exit 0 — 14 pass / 0 fail; declared-shape compile pin passes
+- **E5** — 2026-12-25 · E · `bun run check` (bun test + bun check typecheck) after the whole unit — exit 0 — 99 pass / 0 fail across 13 files; `✓ No type errors in 144 files`
+- **E6** — 2026-12-25 · E · `.changesets/2026-12-25-fix-15-registro-catalogo.md` — one changeset fragment (type fix, issue 15) present for the PR — exit 0 — file listing
+- **E7** — 2026-12-25 · E · `bun fmt --check` — 2 pre-existing docs files need formatting (docs/ROADMAP.md, docs/features/04-registro-catalogo/SPEC.md, untouched by P1; formatting them would dirty the unit doc) — non-blocking for P1, flagged for P2/coherence
 
 ### Triaged steps
 
@@ -237,7 +244,7 @@ line; decisions D1–D4, sources referenced in the pre-spec and planning evidenc
 
 ## Next
 
-Bootstrap the relay packet and dispatch leg 1 (P1) per D4.
+Bootstrap the relay packet and dispatch leg 1 (P1) per D4 — done; P1 implemented and evidenced (E1–E6); next: P2 (regression settle).
 ## References
 
 - Issue #15 (folds #9, #10): https://github.com/gtrabanco/pi-provider-core/issues/15
