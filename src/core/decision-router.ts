@@ -170,8 +170,10 @@ export const DECIDER_IMAGE_INPUT = "images" as const;
 export function deciderImageMaxPerRequest(
   model: ClassifierModel<"typesafe-system-one"> | undefined,
 ): number | undefined {
-  const limit = (model as { inputLimits?: { images?: { maxPerRequest?: unknown } } }
-    | undefined)?.inputLimits?.images?.maxPerRequest;
+  const limit = (
+    model as
+      { inputLimits?: { images?: { maxPerRequest?: unknown } } } | undefined
+  )?.inputLimits?.images?.maxPerRequest;
   return typeof limit === "number" && Number.isFinite(limit) && limit > 0
     ? limit
     : undefined;
@@ -254,8 +256,7 @@ export function resolveDecider(
   availableProviders: readonly string[],
 ): ResolvedDecider | undefined {
   const pin = deciderProviderPin();
-  const wantedProvider =
-    config.deciderProvider === pin ? pin : undefined;
+  const wantedProvider = config.deciderProvider === pin ? pin : undefined;
   const wantedModel = config.deciderModel;
   const order = wantedProvider
     ? [wantedProvider]

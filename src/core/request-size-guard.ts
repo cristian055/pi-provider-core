@@ -331,7 +331,10 @@ export function pruneToolResultMedia(
     }
     if (role === "user" && Array.isArray(content) && index > 0) {
       const previous = (payload.messages as unknown[])[index - 1];
-      if (!isObject(previous) || (previous as { role?: unknown }).role !== "tool")
+      if (
+        !isObject(previous) ||
+        (previous as { role?: unknown }).role !== "tool"
+      )
         return message;
       const lead = content[0];
       if (!isObject(lead) || (lead as { type?: unknown }).type !== "text")
@@ -371,20 +374,28 @@ export function pruneToolResultMedia(
  * the newest user media. Pure: never mutates the input and returns the
  * original reference when nothing was pruned or it already fits.
  */
-export function pruneOldestUserMedia(payload: unknown, limitBytes: number): unknown {
+export function pruneOldestUserMedia(
+  payload: unknown,
+  limitBytes: number,
+): unknown {
   if (!isObject(payload) || !Array.isArray(payload.messages)) return payload;
   const measured = measurePayloadBytes(payload);
   if (measured === null || measured <= limitBytes) return payload;
   let working = payload;
   let workingBytes = measured;
-  const allMessages = (working as { messages: unknown[] }).messages as unknown[];
+  const allMessages = (working as { messages: unknown[] })
+    .messages as unknown[];
   const userMessageIndexes: number[] = [];
   for (let i = 0; i < allMessages.length; i++) {
     const message = allMessages[i];
     if (!isObject(message) || (message as { role?: unknown }).role !== "user")
       continue;
     if (!Array.isArray((message as { content?: unknown }).content)) continue;
-    if (((message as { content: unknown[] }).content as unknown[]).some(isImagePart))
+    if (
+      ((message as { content: unknown[] }).content as unknown[]).some(
+        isImagePart,
+      )
+    )
       userMessageIndexes.push(i);
   }
   for (const index of userMessageIndexes) {
@@ -548,10 +559,6 @@ export function withRequestSizeGuard(
     stream: (model, context, streamOptions) =>
       api.stream(model, context, guardPayload(streamOptions, context)),
     streamSimple: (model, context, streamOptions) =>
-      api.streamSimple(
-        model,
-        context,
-        guardPayload(streamOptions, context),
-      ),
+      api.streamSimple(model, context, guardPayload(streamOptions, context)),
   };
 }

@@ -80,10 +80,7 @@ export function isColdJump400Message(
 ): boolean {
   if (!message || message.stopReason !== "error") return false;
   const text = message.errorMessage;
-  if (
-    typeof text !== "string" ||
-    !text.includes(NO_PUBLIC_DIAGNOSTIC_SIGNAL)
-  )
+  if (typeof text !== "string" || !text.includes(NO_PUBLIC_DIAGNOSTIC_SIGNAL))
     return false;
   const usage = message.usage;
   // A real inference ran when any token was counted; the cold reject reports

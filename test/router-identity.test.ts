@@ -143,9 +143,7 @@ describe("router error texts carry the profile's log tag and vocabulary", () => 
     expect(pinnedDeciderWarnMessage("acme", "public:clef-2")).not.toContain(
       "qdiv0",
     );
-    expect(pinnedDeciderWarnMessage("acme", "public:clef-2")).toContain(
-      "acme",
-    );
+    expect(pinnedDeciderWarnMessage("acme", "public:clef-2")).toContain("acme");
   });
 
   test("explicit routing-target failure names the profile's config file and catalog", () => {
@@ -199,9 +197,14 @@ describe("the router registers under the active profile's provider id", () => {
 
   test("registerQdiv0AutoRouter uses the profile id and its config file", async () => {
     activateProfile(ACME);
-    const registered: Array<{ provider: string; id: string; name: string }> = [];
+    const registered: Array<{ provider: string; id: string; name: string }> =
+      [];
     const fakePi = {
-      registerVirtualModel: (model: { provider: string; id: string; name: string }) => {
+      registerVirtualModel: (model: {
+        provider: string;
+        id: string;
+        name: string;
+      }) => {
         registered.push(model);
       },
       unregisterVirtualModel: () => undefined,

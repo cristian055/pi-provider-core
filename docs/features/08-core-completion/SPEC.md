@@ -67,7 +67,7 @@ measured state (per-model clef image limits 32/4, measured 2026-12-22).
    `registerUsageCommand`/`registerDebugCommand` pattern; contract test pins
    the export and the read-modify-write semantics — RED-first.
 3. **AC3 (Carencia 3, issue Criterio 3)** — `rg -n "qdiv0|QDivZero" src/core
-   -g '*.ts'` at unit close matches only the documented seams: `profile.ts`,
+-g '*.ts'` at unit close matches only the documented seams: `profile.ts`,
    `index.ts` (as doc) and the owner-decided defaults seam (qdiv0-config
    module name per plan decision); every named hard mark is gone:
    `ROUTER_PROVIDER_ID = "qdiv0"` (auto-router.ts:65),
@@ -192,10 +192,13 @@ One row per acceptance criterion: what was run, exit status/digest, observed out
 
 > Evidence is verified, not claimed — a reviewer re-runs it.
 
-| AC | What was run | Exit / digest | Output (≤2 lines) | Verified-by |
-|---|---|---|---|---|
-| AC1 | `bun test test/idle-watchdog.test.ts` then `bun run check` (commit 357d6e44) | 25 pass / 0 fail · 149 pass / 0 fail · typecheck clean | `Ran 25 tests across 1 file`; `Ran 149 tests across 15 files`; `rg -n "qdiv0\|QDivZero" src/core/idle-watchdog.ts` → exit 1 | leg 1 (P1+P2) |
-| AC2 | `bun test test/settings-command.test.ts` then `bun run check` (commit 345102b1) | 14 pass / 0 fail · 163 pass / 0 fail · typecheck clean | `Ran 14 tests across 1 file`; `Ran 163 tests across 16 files`; `./pi` export `registerSettingsCommand` pinned by the suite | leg 2 (P3+P4) |
+| AC  | What was run                                                                                                                          | Exit / digest                                                                        | Output (≤2 lines)                                                                                                                                                                                                                                                                                                                                                 | Verified-by   |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| AC1 | `bun test test/idle-watchdog.test.ts` then `bun run check` (commit 357d6e44)                                                          | 25 pass / 0 fail · 149 pass / 0 fail · typecheck clean                               | `Ran 25 tests across 1 file`; `Ran 149 tests across 15 files`; `rg -n "qdiv0\|QDivZero" src/core/idle-watchdog.ts` → exit 1                                                                                                                                                                                                                                       | leg 1 (P1+P2) |
+| AC2 | `bun test test/settings-command.test.ts` then `bun run check` (commit 345102b1)                                                       | 14 pass / 0 fail · 163 pass / 0 fail · typecheck clean                               | `Ran 14 tests across 1 file`; `Ran 163 tests across 16 files`; `./pi` export `registerSettingsCommand` pinned by the suite                                                                                                                                                                                                                                        | leg 2 (P3+P4) |
+| AC3 | `bun test test/core-vendor-marks.test.ts` + `bun test test/router-identity.test.ts` then `bun run check` (commits 05cb587e, 353cff11) | 4 pass / 0 fail · 15 pass / 0 fail · 182 pass / 0 fail · typecheck clean (153 files) | sweep over `src/core` reports zero hard marks outside the documented seams; `rg -n "qdiv0\|QDivZero" src/core` leaves only `profile.ts`/`index.ts`, the `qdiv0-config.ts` module name + its exported symbol names, its import path and one provenance URL; router identity resolves from `activeProfile()` (`routerProviderId()` / `deciderProviderPrecedence()`) | leg 3 (P5+P6) |
+| AC4 | `bun test test/router-identity.test.ts` (clef cap block) · header/vocabulary diff vs the package copy (commit 03eadd75)               | 3 pass / 0 fail in the clef block; 182 pass / 0 fail overall                         | `deciderImageMaxPerRequest` answers 32 for `public:clef-2`, 4 for `subscription:cloudflare/clef-flash`, undefined when undeclared; the fetch-models header documents the `capabilities` array and "live wins over the committed snapshot"; qdiv0-config accepts any provider id in `router.decider.provider` while keeping `configFileName()`                     | leg 3 (P7)    |
+| AC5 | `bun run check` (commit 03eadd75) + `.changesets/` listing                                                                            | 182 pass / 0 fail · typecheck 153 files clean                                        | `Ran 182 tests across 18 files`; exactly one unit fragment `2026-12-25-feature-core-completion.md` (the two earlier leg fragments merged into it; the unrelated `2026-12-25-feature-dce42a5d.md` belongs to issue #21)                                                                                                                                            | leg 3 (P8)    |
 
 ### Triaged steps
 
@@ -242,6 +245,25 @@ One entry per step taken. Format exactly:
   namespace; read-modify-write with parse-failure protection; changeset
   fragment `2026-12-25-feature-settings-command.md` — commit 345102b1 —
   next: P5 (profile-driven identity refactor, auto-router + decision-router).
+- 2026-12-25 23:10 — P5+P6: RED suite `test/router-identity.test.ts` (module
+  exports absent), then the profile-driven identity refactor —
+  `routerProviderId()`, `deciderProviderPrecedence()`, `deciderProviderPin()`
+  and the three router text helpers replace `ROUTER_PROVIDER_ID = "qdiv0"`,
+  `DECIDER_PROVIDER_PRECEDENCE = ["qdiv0"]`, the config-pin literal and the
+  `[pi-qdiv0-unlimited]` marks; the router registers under the profile's id
+  with an `Auto (<name> decision router)` name. P6 swept the remaining guards:
+  stream-idle-guard (profile message + `resolveEnv` family), request-size-guard
+  (profile marker, `<envPrefix>_MAX_REQUEST_BYTES` family, `.<id>/spill/`
+  path, plus the package's media-pruning machinery and the opt-in oldest-first
+  user-media pass), cold-jump-retry (`NO_PUBLIC_DIAGNOSTIC_SIGNAL`),
+  context-ceiling-guard (env family + neutral names), platform-features,
+  defense-chain, attachment-stage. AC4 sync merged: the decider image cap is
+  derived per model (`deciderImageMaxPerRequest`, 32/4 measured 2026-12-22),
+  fetch-models header documents `capabilities` and live-wins-over-snapshot,
+  qdiv0-config accepts any provider id while keeping `configFileName()`. AC5:
+  one fragment `.changesets/2026-12-25-feature-core-completion.md` (both earlier
+  leg fragments merged) — commits 05cb587e, 353cff11, 03eadd75 — next: P8
+  (`bun fmt`, final `bun run check`) then the coherence-review leg.
 
 ## Next
 

@@ -67,9 +67,7 @@ import {
 } from "./qdiv0-config.ts";
 import { getAgentDir } from "./host-lazy.ts";
 import { isPiWebHost } from "./pi-web-host.ts";
-import {
-  activeProfile,
-} from "./profile.ts";
+import { activeProfile } from "./profile.ts";
 
 /**
  * Virtual model id: selectable as `<provider>/auto`.
