@@ -60,11 +60,9 @@ version claims all hold without debugging hoisting accidents.
 **S1 — peers optional pero importados estáticamente (de #8).**
 
 > "`package.json:38-42` declara `@earendil-works/pi-ai >=1.4.0`,
-> `@earendil-works/pi-coding-agent >=1.4.0`, `@earendil-works/pi-roam
->
-> > =1.11.0`, todos
-`peerDependenciesMeta.optional: true`. Pero el root importa
-> > valores de pi-ai/pi-coding-agent estáticamente…" (owner list: 15 files).
+> `@earendil-works/pi-coding-agent >=1.4.0`, `@earendil-works/pi-roam >=1.11.0`,
+> todos `peerDependenciesMeta.optional: true`. Pero el root importa
+> valores de pi-ai/pi-coding-agent estáticamente…" (owner list: 15 files).
 
 **S2 — typebox sin declarar (de #8).**
 
@@ -203,9 +201,8 @@ none — nothing deferred by the owner in issue #14.
 OPEN rows only — appended by review/triage; a folded row leaves for a `## Log`
 `F` line.
 
-| id  | S# / file:line                                        | axis   | severity | impact    | class  | route |
-| --- | ----------------------------------------------------- | ------ | -------- | --------- | ------ | ----- |
-| F5  | F4 · docs/features/03-dependencias-host/SPEC.md:65-66 | verify | WARNING  | docs-only | source | fold  |
+| id  | S# / file:line | axis | severity | impact | class | route |
+| --- | -------------- | ---- | -------- | ------ | ----- | ----- |
 
 no open findings at plan time.
 
@@ -278,6 +275,9 @@ roadmap-settle` still reports the unit (the row is keyed `03` in `## Fixes`,
 - **R3** — 2026-12-24 · R · review-change cycle 3 (delta from 84a530c3 over the fold batch, escalated to FULL on width: 1 changed file outside the folded rows' cited union — the binary cache file tsconfig.bun-check.tsbuildinfo deleted by 1b457a78; size clean, 12+/14−/4 files) · HEAD b56a0f6c2dc95cdb248a39eb7164a871d95fabcb · axes code, security, verify, perf (isolated subagent passes, models resolved inline per resolve-passes@1) + classifier + debt · design/a11y/brand/seo skipped (library, no UI) · aligned rows re-verified first: F1 bytes untouched since 196a3d5b, F2 `bun fmt --check` exit 0 at head, F3 exactly one `issue: 14` fragment, F4 sweeps re-derive 0/0 · Decision: REVIEW-FAIL · gate exit 0 at head (this R3's G4 below) · finding F5 (regression of F4, docs-only), budget exhausted 3/3
 - **V4** — docs/features/03-dependencias-host/SPEC.md:63-67 (S1 block) · reviewer review-change · HEAD b56a0f6c2dc95cdb248a39eb7164a871d95fabcb · recheck direct byte read: the mangled `> > =1.11.0` orphan line persists byte-identically (md5 af8f92c6) from 84a530c3 through every fold commit into the head — 23c8da3d's reflow touched only the fmt wrap, and the F4 fold's nameclaim ("S1 verbatim quote repaired to the verbatim `>=1.11.0` form") was never delivered to these bytes; the second `swept:` pattern re-derives 0 for free (the mangle always parsed as `>=1.11.0`) · confirmed (regression of F4, admitted as F5 per the delta-mode dedupe)
 - **G4** — 2026-12-24 · G · GATE-RAN | HEAD b56a0f6c2dc95cdb248a39eb7164a871d95fabcb | bun run check | exit 0 — 85 pass / 0 fail, `✓ No type errors in 143 files`; `bun fmt --check` exit 0 (all 116 files) — declared gate run directly at the reviewed head (handshake gate absent, unit-02 record; `ceremony review cite` inventory-unreadable: docs/workflow/GATE_INVENTORY.md absent — same no-handshake degradation, carried)
+- **L8** — 2026-12-25 · D · owner decision on the cycle-3 stall (route a): authorize one repair fold for F5 and ONE owner-authorized re-review (cycle 4) as an explicit exception to the 3/3 review budget — relay leg 7 ask
+- **F5** — 2026-12-25 · F · FOLDED in `docs/features/03-dependencias-host/SPEC.md` — fold of review finding F5 (`fold-findings`, relay leg 7 owner-authorized cycle-4 exception) · S1 quote un-mangled by hand: the `> > =1.11.0` orphan line and its detached continuation removed — the quote is a canonical `> ` blockquote with `>=1.11.0` inside its backticked span (F4's nameclaim now true of the bytes)
+  swept: /^> > =1\.11\.0/ → expected 0 in docs/features/03-dependencias-host/SPEC.md
 
 ### Triaged steps
 
