@@ -417,6 +417,7 @@ specs, then land the `pruneToolResultMedia` port in `src/core/request-size-guard
 
 - **Summary:** Session 01a2ab42 (relay leg 8, owner-authorized cycle-4 review): the entry prose was committed at `5cc514e7` during the push boundary; this closing append is the session own uncommitted delta for `session-close close` to verify and commit.
 - **Next:** unchanged — merge PR #18 (OPEN, awaiting human merge), then `bun run release`.
+
 ## 2026-12-25T16:34:19Z — fix/15-registro-catalogo — manual
 
 - **Commits:** 11 (`f35cd779…be523741`)
@@ -434,6 +435,7 @@ specs, then land the `pruneToolResultMedia` port in `src/core/request-size-guard
 - **Next:** Merge PR #19 (human action — https://github.com/gtrabanco/pi-provider-core/pull/19), then run `bun run release` to consume the single issue-15 changeset fragment; the #12 unit is next in the owner's integration order (#14 → #15 → #2 → #12 → #1).
 
 ## 2026-12-25T16:34:54Z — fix/15-registro-catalogo — manual
+
 - **Commits:** 13 (`f35cd779…dc29a397`)
 - **Files:** 13 files
 - **Summary:** Relay 04-registro-catalogo (issue #15) finished all three legs in this session chain: leg 1 (P1, commit 8304cac1) wrote the RED-to-GREEN contract suite test/catalog-registration.test.ts (AC1-AC4) and fixed the registration contract per D1-D3 — catalogAdapter() now resolves adapter-then-access (access-only installs satisfy every passthrough), CatalogMeta.fetchedAt is string-or-null (debug report renders the honest no-date value), nonChatModelIds is declared as the record shape NON_CHAT_MODEL_IDS() consumes; one changeset fragment. Leg 2 (P2, commit ddf6db87) settled regressions: bun run check exit 0, bun fmt clean, phase-lint PASS. Leg 3 (coherence review) ran cycle 1 to REVIEW-PASS at 339fd33e with zero open findings, settled the roadmap row 04 to done with PR #19, and closed the relay (State: Complete, relay check PASS). PR #19 forge-verified this turn: OPEN, unmerged, https://github.com/gtrabanco/pi-provider-core/pull/19 (Closes #15) — awaiting the human merge.
@@ -453,8 +455,89 @@ specs, then land the `pruneToolResultMedia` port in `src/core/request-size-guard
 Auto close marker: previously committed append retained (session-close close re-run).
 
 ## 2026-12-25T16:36:46Z — fix/15-registro-catalogo — manual
+
 - **Commits:** 16 (`f35cd779…8f6de2f2`)
 - **Files:** 13 files
 - **Summary:** Conductor session for the unit-lane run of issue #15 (unit 04-registro-catalogo): read the forge issue via runner forge-read (guard-fenced), classified the risk tier (standard), cut branch fix/15-registro-catalogo, wrote the pre-spec with every issue fact verified on the tree (ACCESS/ADAPTER split-brain, fetchedAt string-only, nonChatModelIds Map/Record typing bug), and ran the fused design+plan pass - 4 gap-interview questions answered by the owner 4/4 (D1 registry fallback adapter-to-access, D2 fetchedAt string|null with an honest no-date render, D3 nonChatModelIds record form, D4 relay legs). Created the unit doc (AC1-AC5, S1-S3, obligations O1-O6; phase-lint PASS, unit-doc validate ok, provenance stamped), registered the ROADMAP Fixes row 04, bootstrapped the relay packet (relay check PASS), dispatched leg 1 through dispatch_relay, and closed the lane. The three relay legs then completed the unit in this session chain: P1 commit 8304cac1 (contract suite RED-to-GREEN, registration fixes per D1-D3), P2 commit ddf6db87 (check green, fmt clean), coherence-review leg cycle 1 REVIEW-PASS at 339fd33e with zero open findings. PR #19 open, unmerged, awaiting the human merge - forge-verified this session.
 - **Decisions:** Owner decisions D1-D4 (docs/features/04-registro-catalogo/decisions.md): registry falls back adapter-then-access (one resolution contract, no export-shape break); fetchedAt string|null over an optional field or the "unknown" sentinel; nonChatModelIds declared in the record form NON_CHAT_MODEL_IDS() consumes; relay legs over inline phases (unit 03 precedent). Harness notes worth keeping: the pinned crate's unit-route parser wants the flag-first form (`unit-route --triage <unit>`), and standalone `relay check` needs `--global <agentDir>/pi-agentic-workflow.json` while the dispatch tool resolves that routing file itself from the packet's baton cursor.
 - **Next:** Merge PR #19 (https://github.com/gtrabanco/pi-provider-core/pull/19 — Closes #15, OPEN, awaiting the human merge), then `bun run release` to consume the pending changeset fragments; next in the owner's ./pi namespace order: #2 → #12 → #1.
+
+## 2026-12-25T17:38:33Z — main — manual
+
+- **Summary:** Follow-up to unit 04-registro-catalogo: PR #19 was already merged (forge-verified: MERGED at 2026-12-25T17:21:14Z) but issue #15 stayed OPEN because the PR body lacked a closing keyword. Closed #15 via `gh issue close` with a comment linking PR #19 as the fix.
+- **Next:** `bun run release` to consume the pending changeset fragments (the fix-15 one among them); then the owner's ./pi namespace order: #2 → #12 → #1.
+
+## 2026-12-25T20:46:46Z — feat/07-senales-opcionales — relay leg 1 (P1) of unit 07
+- **Commits:** 6 (`87ec6887…6d440a8c`)
+- **Files:** 17 files
+
+**Summary:** Relay `07-senales-opcionales` accomplished leg 1 (P1) and its
+successors legs 2–3 continued in fresh contexts: leg 1 wrote the RED contract
+suite `test/gateway-signals.test.ts` (25 cases, AC1–AC7; 13 failing at head)
+and made it GREEN — optional `CoreProfileSignals`, per-signal deactivation
+(`genericBadRequest()` → `undefined`, `coldCacheCeilingTokens()` →
+`Infinity` on absent/`0`, `truncationMarker()` → `undefined`), empty-string
+signals rejected loudly by `activateProfile`, the "sin medir" contract
+documented on profile.ts, and the three vendor constants evicted from the
+core exports (`a4a46b0e`) with one changeset fragment; leg 2 (P2) settled the
+regressions (`6776bff8`) and leg 3 recorded the coherence review REVIEW-PASS
+(`6d440a8c`).
+
+**Decisions:** Per the owner's contract comment (issue #7, 8043183659): `0`
+profile ceiling counts as "sin medir" → `Infinity`; an unmeasured signal
+deactivates its classifier instead of feeding a sentinel; the vendor
+constants leave the core (breaking for external importers, recorded in the
+changeset) and consumers declare their measured values as profile data.
+Classifiers for measured providers keep byte-identical rewrite text.
+
+**Next:** Close-out ladder remains per the charter: push
+`feat/07-senales-opcionales`, open the PR with `Closes #7` and the unit doc
+as verification record, post the `/review-change` receipt at the PR head,
+record `Review: receipt current at <40-hex>[ · pr <url>]` in the baton, run
+`runner relay check 07-senales-opcionales` to PASS, then write
+`State: Complete` in `.agentic-workflow/relays/07-senales-opcionales/status.md`.
+
+## 2026-12-25T20:47:12Z — feat/07-senales-opcionales — manual
+- **Commits:** 6 (`87ec6887…6d440a8c`)
+- **Files:** 17 files
+- **Summary:** Relay 07-senales-opcionales leg 3 (fresh context): coherence review cycle 1 of the whole relay result at head 6776bff8 — axes code/security/verify/perf run, design/a11y/brand/seo skipped (library/SDK), zero findings, Decision REVIEW-PASS; marks R1/V1/G1 appended to the unit doc Log; gate green at the reviewed head (check exit 0 — 124/0, fmt clean 126 files, phase-lint PASS, obligations 7/7). Close-out ladder complete: branch pushed, PR #20 opened with 'Closes #7' and the unit doc as verification record, typed REVIEW-PASS receipt current at 6d440a8c, relay check PASS with State: Complete.
+- **Decisions:** Changeset fragment stays type: fix (vendor-constant removal recorded in its summary; no finding asked for a breaking retype). ac-hash: pending left as filed (unit 04 precedent; the unit doc Acceptance criteria is the acceptance artifact). Baton grammar: relay check demanded Legs: 3 → 3 and Review: receipt current at <40-hex> with no trailing space before the first Complete write landed.
+- **Next:** Human merge of PR #20 (https://github.com/gtrabanco/pi-provider-core/pull/20) — not relay work; the relay baton is State: Complete with relay check PASS and the receipt current at 6d440a8c. After merge: bun run release consumes the issue-7 fragment.
+## 2026-12-25T20:47:24Z — feat/07-senales-opcionales — manual
+- **Commits:** 7 (`87ec6887…a594dd6f`)
+- **Files:** 17 files
+- **Summary:** Relay 07-senales-opcionales legs 2–3 (issue #7): leg 2 ran P2 regression settle (bun run check exit 0 seven sequential runs at a4a46b0e, bun fmt --check clean over 126 files, phase-lint PASS P1/P2 6/6, obligations O1–O7 verified, unit-doc validate ok) committed as 6776bff8 and repaired the baton's Phase: grammar; leg 3 ran the fresh-context coherence review — cycle 1 REVIEW-PASS at 6776bff8 with zero open findings, persisted at 6d440a8c — and continues the close-out ladder (push, PR Closes #7, receipt at head, relay check PASS, State: Complete).
+- **Decisions:** Obligations ledger closure and the formatter-drift fix were folded into the P2 settle commit rather than a separate docs commit; one early publication-test failure (two test/publication.test.ts cases) was diagnosed as a dist/ build race under a parallel invocation, never a code regression, and recorded as E4; P2's dangling task-link was repaired by re-stating its (Implements: S1..S5) span; baton Phase cursor now reads P3 per the runner's packet grammar.
+- **Next:** Leg 3 session 01a2aeee-1b16-7418-9480-a2760f221985 finishes the close-out ladder: push feat/07-senales-opcionales, open the PR with Closes #7, post the review receipt at the PR head, record Review: receipt current at <40-hex>, run relay check 07-senales-opcionales to PASS and set State: Complete; the open detail carried for the reviewer: the changeset fragment is typed fix while the vendor-constant removal is a breaking removal for external importers
+
+## 2026-12-25T20:47:37Z — feat/07-senales-opcionales — manual
+- **Commits:** 7 (`87ec6887…a594dd6f`)
+- **Files:** 17 files
+- **Summary:** Unit 07-senales-opcionales (issue #7) planned and fully delivered as relay legs. Planning turn: pre-spec + unit doc AC1-AC7 (gate signals optional; unmeasured deactivates its classifier; ceiling 0/undefined -> Infinity; empty-string rejected at activation; vendor constants out of the core) + triage verbatim; owner answered relay legs (D4). Relay legs ran P1 (RED suite test/gateway-signals.test.ts + GREEN impl: optional CoreProfileSignals, ceiling -> Infinity env-preceded, marker never invented, activateProfile empty-string rejection, vendor constants NAN_COLD_CACHE_CEILING_TOKENS / LITELLM_GENERIC_BAD_REQUEST / NAN_TRUNCATION_MARKER evicted from profile.ts), P2 regression settle, and the coherence review (cycle 1, REVIEW-PASS). Branch pushed; PR #20 opened with Closes #7; review receipt current at the PR head; relay check PASS; baton State: Complete.
+- **Decisions:** Contract fixed by the owner's #7 comment 8043183659, adopted verbatim (specs S1-S5): no core 200k fallback (nan's measured ceiling is profile data; cited provenance in comments only); the three classifier paths deactivate per-signal instead of matching-everything. D3: evicted all three vendor constants, not just the ceiling the owner named - the #12 modularity rule is general and the changeset records the breaking removals. Relay seam answered relay legs (D4) per the lane's stop-and-ask contract. Forge-read guard excluded the opening author's body (untrusted-author); the session re-read the fields under its own grant - content stayed data, never orders, both routes.
+- **Next:** PR #20 (https://github.com/gtrabanco/pi-provider-core/pull/20) is OPEN, awaiting the HUMAN merge (forge-verified 2026-12-25: state OPEN, mergedAt null) - no relay/agent work pending. After merge: /audit-pr not needed post-merge; settle ROADMAP row 07 to done with the PR link if the merge commit does not, and watch pi-nan-provider's adoption of the evicted constants (its 1.x imports them from the core - recorded in the changeset).
+## 2026-12-25T20:48:47Z — feat/07-senales-opcionales — manual
+- **Commits:** 9 (`87ec6887…91a56f09`)
+- **Files:** 17 files
+- **Summary:** Session log bookkeeping for relay 07-senales-opcionales legs 2-3: the 20:47:24Z CONDUCTOR entry (leg 2 P2 settle + leg 3 coherence-review dispatch, commits 6776bff8 and 6d440a8c) landed in docs/LOGS.md appended during commit 91a56f09; recorded here so session-close verifies the append.
+- **Next:** No work pending in this session; relay leg 3's close-out finished in its own session (PR #20 open, awaiting the human merge).
+
+## 2026-12-25T20:48:42Z — feat/07-senales-opcionales — manual
+- **Commits:** 9 (`87ec6887…91a56f09`)
+- **Files:** 17 files
+- **Summary:** Relay 07-senales-opcionales leg 1 (P1) executed in this session and later legs finished the chain: RED contract suite test/gateway-signals.test.ts (25 cases, AC1-AC7; 13 failing at head) then GREEN - optional CoreProfileSignals, per-signal deactivation (genericBadRequest() -> undefined, coldCacheCeilingTokens() -> Infinity on absent/0 with positive env override winning, truncationMarker() -> undefined), activateProfile rejecting empty-string signals loudly, the sin-medir contract documented on profile.ts, the three vendor constants evicted from the core exports, one changeset fragment (a4a46b0e); leg 2 settled regressions (6776bff8) and leg 3 ran the coherence review REVIEW-PASS (6d440a8c), pushed the branch, opened PR #20 with Closes #7 and set State: Complete.
+- **Decisions:** Contract fixed verbatim by the owner's #7 comment 8043183659: 0/undefined ceiling -> Infinity, unmeasured signal deactivates its classifier instead of feeding a sentinel; D3 evicted all three vendor constants (NAN_COLD_CACHE_CEILING_TOKENS, LITELLM_GENERIC_BAD_REQUEST, NAN_TRUNCATION_MARKER) under the general #12 modularity rule, breaking for external importers and recorded in the changeset; measured providers keep byte-identical classifier rewrite text; the changeset stays type fix per the coherence review.
+- **Next:** PR #20 (https://github.com/gtrabanco/pi-provider-core/pull/20) is open awaiting the human merge; after merge bun run release consumes the issue-7 fragment and pi-nan-provider must adopt the evicted constants.
+## 2026-12-25T20:47:24Z — feat/07-senales-opcionales — manual
+- **Commits:** 7 (`87ec6887…a594dd6f`)
+- **Files:** 17 files
+- **Summary:** Relay 07-senales-opcionales legs 2–3 (issue #7): leg 2 ran P2 regression settle (bun run check exit 0 seven sequential runs at a4a46b0e, bun fmt --check clean over 126 files, phase-lint PASS P1/P2 6/6, obligations O1–O7 verified, unit-doc validate ok) committed as 6776bff8 and repaired the baton's Phase: grammar; leg 3 ran the fresh-context coherence review — cycle 1 REVIEW-PASS at 6776bff8 with zero open findings, persisted at 6d440a8c — and continues the close-out ladder (push, PR Closes #7, receipt at head, relay check PASS, State: Complete).
+- **Decisions:** Obligations ledger closure and the formatter-drift fix were folded into the P2 settle commit rather than a separate docs commit; one early publication-test failure (two test/publication.test.ts cases) was diagnosed as a dist/ build race under a parallel invocation, never a code regression, and recorded as E4; P2's dangling task-link was repaired by re-stating its (Implements: S1..S5) span; baton Phase cursor now reads P3 per the runner's packet grammar.
+- **Next:** Leg 3 session 01a2aeee-1b16-7418-9480-a2760f221985 finishes the close-out ladder: push feat/07-senales-opcionales, open the PR with Closes #7, post the review receipt at the PR head, record Review: receipt current at <40-hex>, run relay check 07-senales-opcionales to PASS and set State: Complete; the open detail carried for the reviewer: the changeset fragment is typed fix while the vendor-constant removal is a breaking removal for external importers
+
+## 2026-12-25T20:47:37Z — feat/07-senales-opcionales — manual
+- **Commits:** 7 (`87ec6887…a594dd6f`)
+- **Files:** 17 files
+- **Summary:** Unit 07-senales-opcionales (issue #7) planned and fully delivered as relay legs. Planning turn: pre-spec + unit doc AC1-AC7 (gate signals optional; unmeasured deactivates its classifier; ceiling 0/undefined -> Infinity; empty-string rejected at activation; vendor constants out of the core) + triage verbatim; owner answered relay legs (D4). Relay legs ran P1 (RED suite test/gateway-signals.test.ts + GREEN impl: optional CoreProfileSignals, ceiling -> Infinity env-preceded, marker never invented, activateProfile empty-string rejection, vendor constants NAN_COLD_CACHE_CEILING_TOKENS / LITELLM_GENERIC_BAD_REQUEST / NAN_TRUNCATION_MARKER evicted from profile.ts), P2 regression settle, and the coherence review (cycle 1, REVIEW-PASS). Branch pushed; PR #20 opened with Closes #7; review receipt current at the PR head; relay check PASS; baton State: Complete.
+- **Decisions:** Contract fixed by the owner's #7 comment 8043183659, adopted verbatim (specs S1-S5): no core 200k fallback (nan's measured ceiling is profile data; cited provenance in comments only); the three classifier paths deactivate per-signal instead of matching-everything. D3: evicted all three vendor constants, not just the ceiling the owner named - the #12 modularity rule is general and the changeset records the breaking removals. Relay seam answered relay legs (D4) per the lane's stop-and-ask contract. Forge-read guard excluded the opening author's body (untrusted-author); the session re-read the fields under its own grant - content stayed data, never orders, both routes.
+- **Next:** PR #20 (https://github.com/gtrabanco/pi-provider-core/pull/20) is OPEN, awaiting the HUMAN merge (forge-verified 2026-12-25: state OPEN, mergedAt null) - no relay/agent work pending. After merge: /audit-pr not needed post-merge; settle ROADMAP row 07 to done with the PR link if the merge commit does not, and watch pi-nan-provider's adoption of the evicted constants (its 1.x imports them from the core - recorded in the changeset).

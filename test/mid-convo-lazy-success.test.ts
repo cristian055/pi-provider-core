@@ -14,7 +14,6 @@ import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import {
   activateProfile,
   deactivateProfile,
-  LITELLM_GENERIC_BAD_REQUEST,
   type CoreProfile,
 } from "../src/core/profile.ts";
 import {
@@ -23,6 +22,10 @@ import {
 } from "../src/core/catalog-registry.ts";
 import { withMidConvoSystemGuard } from "../src/core/mid-convo-system.ts";
 import type { AssistantMessageEvent } from "@earendil-works/pi-ai";
+
+/** NaN's measured generic 400 body (issue #7: profile data, not a core constant). */
+const LITELLM_GENERIC_BAD_REQUEST =
+  "Invalid request. Check your request parameters.";
 
 const PROFILE: CoreProfile = {
   id: "nan",

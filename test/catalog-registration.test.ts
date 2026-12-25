@@ -43,8 +43,11 @@ import {
   deactivateProfile,
   type CoreProfile,
 } from "../src/core/profile.ts";
-import { LITELLM_GENERIC_BAD_REQUEST } from "../src/core/profile.ts";
 import { buildDebugReport } from "../src/core/debug-report.ts";
+
+/** NaN's measured generic 400 body (issue #7: profile data, not a core constant). */
+const LITELLM_GENERIC_BAD_REQUEST =
+  "Invalid request. Check your request parameters.";
 
 const PROFILE: CoreProfile = {
   id: "nan",
