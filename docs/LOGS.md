@@ -466,3 +466,33 @@ Auto close marker: previously committed append retained (session-close close re-
 
 - **Summary:** Follow-up to unit 04-registro-catalogo: PR #19 was already merged (forge-verified: MERGED at 2026-12-25T17:21:14Z) but issue #15 stayed OPEN because the PR body lacked a closing keyword. Closed #15 via `gh issue close` with a comment linking PR #19 as the fix.
 - **Next:** `bun run release` to consume the pending changeset fragments (the fix-15 one among them); then the owner's ./pi namespace order: #2 → #12 → #1.
+
+## 2026-12-25T20:46:46Z — feat/07-senales-opcionales — relay leg 1 (P1) of unit 07
+- **Commits:** 6 (`87ec6887…6d440a8c`)
+- **Files:** 17 files
+
+**Summary:** Relay `07-senales-opcionales` accomplished leg 1 (P1) and its
+successors legs 2–3 continued in fresh contexts: leg 1 wrote the RED contract
+suite `test/gateway-signals.test.ts` (25 cases, AC1–AC7; 13 failing at head)
+and made it GREEN — optional `CoreProfileSignals`, per-signal deactivation
+(`genericBadRequest()` → `undefined`, `coldCacheCeilingTokens()` →
+`Infinity` on absent/`0`, `truncationMarker()` → `undefined`), empty-string
+signals rejected loudly by `activateProfile`, the "sin medir" contract
+documented on profile.ts, and the three vendor constants evicted from the
+core exports (`a4a46b0e`) with one changeset fragment; leg 2 (P2) settled the
+regressions (`6776bff8`) and leg 3 recorded the coherence review REVIEW-PASS
+(`6d440a8c`).
+
+**Decisions:** Per the owner's contract comment (issue #7, 8043183659): `0`
+profile ceiling counts as "sin medir" → `Infinity`; an unmeasured signal
+deactivates its classifier instead of feeding a sentinel; the vendor
+constants leave the core (breaking for external importers, recorded in the
+changeset) and consumers declare their measured values as profile data.
+Classifiers for measured providers keep byte-identical rewrite text.
+
+**Next:** Close-out ladder remains per the charter: push
+`feat/07-senales-opcionales`, open the PR with `Closes #7` and the unit doc
+as verification record, post the `/review-change` receipt at the PR head,
+record `Review: receipt current at <40-hex>[ · pr <url>]` in the baton, run
+`runner relay check 07-senales-opcionales` to PASS, then write
+`State: Complete` in `.agentic-workflow/relays/07-senales-opcionales/status.md`.
