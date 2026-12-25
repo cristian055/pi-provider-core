@@ -7,7 +7,8 @@
 
 export interface CatalogMeta {
   source: string;
-  fetchedAt: string;
+  /** ISO timestamp of the snapshot fetch, or null when the snapshot carries no date. */
+  fetchedAt: string | null;
   modelCount: number;
 }
 
