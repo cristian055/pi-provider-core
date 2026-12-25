@@ -10,6 +10,10 @@ export {
   type DebugCommandDeps,
 } from "../core/debug-command.ts";
 export { registerUsageCommand } from "../core/usage.ts";
+export {
+  registerSettingsCommand,
+  type SettingsCommandOptions,
+} from "../core/settings-command.ts";
 export { registerGpuCommand } from "../core/command.ts";
 export { registerGpuShellGuard } from "../core/shell-guard.ts";
 export {

@@ -78,6 +78,9 @@ export * from "./images.ts";
 // Usage command
 export * from "./usage.ts";
 
+// Settings command (profile-parametrized platform/admission toggles)
+export * from "./settings-command.ts";
+
 // Optional guards (proven on qdiv0, engine-ready for every provider)
 export * from "./cold-jump-retry.ts";
 export * from "./stream-idle-guard.ts";
