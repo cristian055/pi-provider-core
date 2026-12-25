@@ -76,7 +76,7 @@ snapshot has no fetch date.
 > `src/core/catalog-registry.ts:44-56` leen una variable `ADAPTER` aparte
 > instalada solo por `setCatalogAdapter`. Un provider que llame solo a
 > `setCatalogAccess` compila y falla en request time con `no catalog adapter
-> installed`."
+installed`."
 >
 > Dónde: `src/core/catalog-access.ts:26`, `src/core/catalog-registry.ts:34,44-56,47-48`.
 
@@ -167,32 +167,32 @@ none — nothing deferred by the owner in issue #15.
 - P1 — RED contract suite `test/catalog-registration.test.ts`: AC1 (access-only install satisfies the three passthroughs), AC2 (dual-install precedence + clear-hook independence), AC3 (`fetchedAt` no-date and dated catalog render in the debug report), AC4 (access record shape consumed by `NON_CHAT_MODEL_IDS`) — then make GREEN per D1 (adapter resolution) and D2/D3 (meta shape) in catalog-registry.ts, catalog-access.ts, catalog-meta.ts and the debug-report render site; one changeset fragment. (validator: `bun test test/catalog-registration.test.ts` exits 0 → pass) — DONE, commit P1
   (Implements: S1, S2, S3)
 - Relevant files: src/core/catalog-registry.ts, src/core/catalog-access.ts, src/core/catalog-meta.ts, src/core/debug-report.ts, src/core/fetch-models.ts, test/catalog-registration.test.ts, .changesets/*.md
-- P2 — regression settle: `bun run check` exit 0 with the full suite (AC5), `bun fmt` clean, phase-lint over the doc; re-verifies S1–S3 hold at the unit head. (validator: `bun run check` exits 0 → pass)
+- P2 — regression settle: `bun run check` exit 0 with the full suite (AC5), `bun fmt` clean, phase-lint over the doc; re-verifies S1–S3 hold at the unit head. (validator: `bun run check` exits 0 → pass) — DONE, head 8304cac1
   (Implements: S1, S2, S3)
 - Relevant files: test/catalog-registration.test.ts
 
 ## Planning evidence
 
-| id     | claim                                                                                                                                                                 | source                                        | provenance | certainty | affected      |
-| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ---------- | --------- | ------------- |
-| PE-001 | `catalogAdapter()` is the single passthrough pivot: three chain-level reads resolve through it (catalog-registry.ts:54-65)                                             | repository (pre-spec §1)                      | repository | confirmed | AC1, D1       |
+| id     | claim                                                                                                                                                                   | source                                        | provenance | certainty | affected      |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ---------- | --------- | ------------- |
+| PE-001 | `catalogAdapter()` is the single passthrough pivot: three chain-level reads resolve through it (catalog-registry.ts:54-65)                                              | repository (pre-spec §1)                      | repository | confirmed | AC1, D1       |
 | PE-002 | ACCESS and ADAPTER are independent module variables today; no src/ or test/ caller installs ACCESS                                                                      | repository (pre-spec §1, §3)                  | repository | confirmed | AC1, AC2      |
 | PE-003 | `CatalogAccess extends CatalogAdapter`, so an installed access object already satisfies the adapter interfaceINE — a structural cast/fallback needs no new wrapper type | repository (catalog-access.ts:12)             | repository | confirmed | D1 option (a) |
-| PE-004 | type-only import direction (catalog-access → catalog-registry) leaves the runtime graph cycle-free if catalog-registry reads the access getter, per D1 (a)             | repository (catalog-access.ts:5)              | repository | inferred  | D1 option (a) |
-| PE-005 | debug report renders `fetched_at` verbatim in one place (debug-report.ts:1590); real consumer snapshots carry a timestamp today                                       | repository + pi-nan-provider models.generated | repository | confirmed | AC3, D2       |
-| PE-006 | `NON_CHAT_MODEL_IDS()` returns a record and the accessor duck-checks before casting — the record is the shape installers already speak                                 | repository (fetch-models.ts:118-127)          | repository | confirmed | AC4, D3       |
-| PE-007 | unit 03's manifest-contract suite pins module-evaluation laziness for every core module — new wrapper code must add no static host import                              | repository (test/manifest-contract.test.ts)   | repository | confirmed | AC5           |
+| PE-004 | type-only import direction (catalog-access → catalog-registry) leaves the runtime graph cycle-free if catalog-registry reads the access getter, per D1 (a)              | repository (catalog-access.ts:5)              | repository | inferred  | D1 option (a) |
+| PE-005 | debug report renders `fetched_at` verbatim in one place (debug-report.ts:1590); real consumer snapshots carry a timestamp today                                         | repository + pi-nan-provider models.generated | repository | confirmed | AC3, D2       |
+| PE-006 | `NON_CHAT_MODEL_IDS()` returns a record and the accessor duck-checks before casting — the record is the shape installers already speak                                  | repository (fetch-models.ts:118-127)          | repository | confirmed | AC4, D3       |
+| PE-007 | unit 03's manifest-contract suite pins module-evaluation laziness for every core module — new wrapper code must add no static host import                               | repository (test/manifest-contract.test.ts)   | repository | confirmed | AC5           |
 
 ### Obligations
 
-| obligation-id | authority-source | affected-use-case-or-invariant                                            | phase | task                        | implementation-owner | validator                                                  | required-evidence                                    | status |
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | --------------------------- | -------------------- | ---------------------------------------------------------- | ----------------------------------------------------- | ------ |
-| O1            | AC1              | access-only install satisfies the passthroughs (S1 fixed per D1)           | P1    | RED→GREEN contract cases    | execute-phase        | `bun test test/catalog-registration.test.ts` exit 0, AC1 cases | suite output in `## Log` E line             | verified |
-| O2            | AC2              | dual-install precedence + independent clear hooks preserved                | P1    | contract cases              | execute-phase        | same suite, AC2 cases                                       | suite output                                          | verified |
-| O3            | AC3              | fetchedAt honest no-date + dated render (S2 fixed per D2)                  | P1    | meta shape + render         | execute-phase        | same suite, AC3 cases                                       | suite output                                          | verified |
-| O4            | AC4              | access record type/consumed shape agreement (S3 per D3)                    | P1    | type declaration + case     | execute-phase        | same suite, AC4 case + `bun check`                          | suite output                                          | verified |
-| O5            | AC5              | full suite + typecheck green; lazy invariant untouched                     | P2    | regression run              | execute-phase        | `bun run check` exit 0                                      | check output in `## Log` E line                       | pending  |
-| O6            | Non-goals/Impact | public-API change recorded — one changeset fragment for the PR             | P1    | changeset fragment          | execute-phase        | fragment exists with `issue: 15`                            | file listing                                          | verified |
+| O1 | AC1 | access-only install satisfies the passthroughs (S1 fixed per D1) | P1 | RED→GREEN contract cases | execute-phase | `bun test test/catalog-registration.test.ts` exit 0, AC1 cases | suite output in `## Log` E line | verified |
+| O2 | AC2 | dual-install precedence + independent clear hooks preserved | P1 | contract cases | execute-phase | same suite, AC2 cases | suite output | verified |
+| O3 | AC3 | fetchedAt honest no-date + dated render (S2 fixed per D2) | P1 | meta shape + render | execute-phase | same suite, AC3 cases | suite output | verified |
+| O4 | AC4 | access record type/consumed shape agreement (S3 per D3) | P1 | type declaration + case | execute-phase | same suite, AC4 case + `bun check` | suite output | verified |
+| O5 | AC5 | full suite + typecheck green; lazy invariant untouched | P2 | regression run | execute-phase | `bun run check` exit 0 | check output in `## Log` E line | verified |
+| O6 | Non-goals/Impact | public-API change recorded — one changeset fragment for the PR | P1 | changeset fragment | execute-phase | fragment exists with `issue: 15` | file listing | verified |
 
 ## Findings
 
@@ -222,6 +222,11 @@ Append-only. `L1` is the request verbatim; later lines carry one kind token
 - **E5** — 2026-12-25 · E · `bun run check` (bun test + bun check typecheck) after the whole unit — exit 0 — 99 pass / 0 fail across 13 files; `✓ No type errors in 144 files`
 - **E6** — 2026-12-25 · E · `.changesets/2026-12-25-fix-15-registro-catalogo.md` — one changeset fragment (type fix, issue 15) present for the PR — exit 0 — file listing
 - **E7** — 2026-12-25 · E · `bun fmt --check` — 2 pre-existing docs files need formatting (docs/ROADMAP.md, docs/features/04-registro-catalogo/SPEC.md, untouched by P1; formatting them would dirty the unit doc) — non-blocking for P1, flagged for P2/coherence
+- **P2** — 2026-12-25 · P · P2 regression settle completed at head 8304cac1 (no code change): `bun run check` green (E8), `bun fmt --check` clean (E9), `phase-lint` PASS (E10), `unit-doc validate` ok (E11); next: coherence review (fresh leg) + close-out ladder.
+- **E8** — 2026-12-25 · E · `bun run check` (bun test + bun check typecheck) at the unit head — exit 0 — 99 pass / 0 fail across 13 files; `✓ No type errors in 144 files`; AC5 holds and unit 03's manifest-contract suite (lazy invariant) passes unchanged
+- **E9** — 2026-12-25 · E · `bun fmt --check` — exit 0 — `All 121 files are formatted.`; the two flagged pre-existing docs files were formatted (docs/ROADMAP.md and this doc, table alignment only — no content change)
+- **E10** — 2026-12-25 · E · `phase-lint docs/features/04-registro-catalogo/SPEC.md` — exit 0 — P1 PASS (6/6), P2 PASS (6/6); verdict PASS
+- **E11** — 2026-12-25 · E · `unit-doc 04-registro-catalogo validate` — exit 0 — `{"ok": true, "violations": []}`
 
 ### Triaged steps
 
@@ -244,7 +249,8 @@ line; decisions D1–D4, sources referenced in the pre-spec and planning evidenc
 
 ## Next
 
-Bootstrap the relay packet and dispatch leg 1 (P1) per D4 — done; P1 implemented and evidenced (E1–E6); next: P2 (regression settle).
+P1 (implement) and P2 (regression settle) are done and evidenced; unit head 8304cac1 with the settle commit. Next: coherence review (fresh leg) + the close-out ladder.
+
 ## References
 
 - Issue #15 (folds #9, #10): https://github.com/gtrabanco/pi-provider-core/issues/15
