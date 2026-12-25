@@ -21,6 +21,7 @@ import {
   DECIDER_PROVIDER_PRECEDENCE,
   deciderProviderPrecedence,
   deciderProviderPin,
+  deciderImageMaxPerRequest,
   routerProviderId,
   routingTargetErrorMessage,
   pinnedDeciderWarnMessage,
@@ -234,5 +235,54 @@ describe("the router registers under the active profile's provider id", () => {
     });
     expect(registered[0]?.provider).toBe("qdiv0");
     expect(registered[0]?.name).toContain("QDivZero");
+  });
+});
+
+describe("the decider's image cap derives from the per-model catalog limit", () => {
+  const clef2 = {
+    id: "public:clef-2",
+    api: "typesafe-system-one",
+    inputLimits: { images: { maxPerRequest: 32 } },
+  };
+  const clefFlash = {
+    id: "subscription:cloudflare/clef-flash",
+    api: "typesafe-system-one",
+    inputLimits: { images: { maxPerRequest: 4 } },
+  };
+
+  test("clef-2 answers 32 and clef-flash 4 (measured 2026-12-22)", () => {
+    expect(deciderImageMaxPerRequest(clef2 as never)).toBe(32);
+    expect(deciderImageMaxPerRequest(clefFlash as never)).toBe(4);
+  });
+
+  test("a decider with no declared limit answers undefined, never a guess", () => {
+    expect(deciderImageMaxPerRequest(undefined)).toBeUndefined();
+    expect(
+      deciderImageMaxPerRequest({
+        id: "public:other",
+        api: "typesafe-system-one",
+      } as never),
+    ).toBeUndefined();
+    expect(
+      deciderImageMaxPerRequest({
+        id: "public:zero",
+        api: "typesafe-system-one",
+        inputLimits: { images: { maxPerRequest: 0 } },
+      } as never),
+    ).toBeUndefined();
+  });
+
+  test("resolveDecider surfaces the model carrying its declared limit", () => {
+    activateProfile(QDIV0);
+    const registry = {
+      findOfType: (type: string, provider: string, id: string) =>
+        type === "classifier" && provider === "qdiv0" && id === "public:clef-2"
+          ? clef2
+          : undefined,
+      getProviderAuthStatus: () => ({ configured: true }),
+    };
+    const resolved = resolveDecider(registry as never, routerConfig(), []);
+    expect(resolved?.model.id).toBe("public:clef-2");
+    expect(deciderImageMaxPerRequest(resolved?.model)).toBe(32);
   });
 });
