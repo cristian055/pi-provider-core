@@ -409,3 +409,8 @@ specs, then land the `pruneToolResultMedia` port in `src/core/request-size-guard
 
 - **Summary:** Session 01a2ab42 append-detection marker: the leg-8 entry (cycle-4 REVIEW-PASS, relay Complete) was committed in `5cc514e7` before `session-close close` ran, so close's uncommitted-append check has nothing to verify. Nothing else changes.
 - **Next:** unchanged — merge PR #18, then `bun run release`.
+
+## 2026-12-25T15:31:04Z — fix/14-dependencias-host — auto (session-close append)
+
+- **Summary:** Session 01a2ab42 (relay leg 8, owner-authorized cycle-4 review): the entry prose was committed at `5cc514e7` during the push boundary; this closing append is the session own uncommitted delta for `session-close close` to verify and commit.
+- **Next:** unchanged — merge PR #18 (OPEN, awaiting human merge), then `bun run release`.
