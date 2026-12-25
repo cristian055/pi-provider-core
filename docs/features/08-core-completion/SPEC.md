@@ -209,6 +209,10 @@ relay-next: create .agentic-workflow/relays/08-core-completion/ (charter → doc
 ```
 
 No `Fused:` line — design and plan run separated, one turn-commit each.
+Owner route answer (2026-12-25, chat, decisions.md D3 + asks trace
+`c6e25889`): **relay legs** — leg plan revised in the packet charter to 5 legs
+(P1+P2, P3+P4, P5, P6+P7+P8, coherence review + close-out); phases stay
+one-leg-one-boundary, execution never inline.
 
 ## Progress log
 
