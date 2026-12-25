@@ -64,7 +64,7 @@ import type {
 // dynamic import so module evaluation never resolves the host package.
 import { getAgentDir } from "./host-lazy.ts";
 import { envFamilyName } from "./base-url.ts";
-import { activeProfile, resolveEnv } from "./profile.ts";
+import { activeProfile, resolveEnv, sidecarFile } from "./profile.ts";
 import {
   memoizedRequestTokens,
   isGenericNanBadRequest,
@@ -74,8 +74,17 @@ import { createBoundedJsonlSink } from "./jsonl-sink.ts";
 /** Read-time kill-switch: `0`/`false`/`no` disables, `1`/`true`/`on` forces. */
 export const MIDCONVO_SYSTEM_SUFFIX = "MIDCONVO_SYSTEM";
 
-/** Sidecar file name inside pi's agent dir, next to the other NaN artifacts. */
-export const MID_CONVO_SYSTEM_LOG_FILE = "nan-mid-convo-system.jsonl";
+/** The sidecar name of the mid-conversation repair evidence, per profile. */
+export const MID_CONVO_SYSTEM_SIDECAR = "mid-convo-system";
+
+/**
+ * Sidecar file name for the active profile:
+ * `<sidecarPrefix>-mid-convo-system.jsonl`. Resolved per read so a second
+ * provider keeps its own on-disk history instead of writing another's.
+ */
+export function midConvoSystemLogFile(): string {
+  return sidecarFile(MID_CONVO_SYSTEM_SIDECAR);
+}
 
 /** Rows kept after a compact: newest first-in, oldest dropped. */
 export const MID_CONVO_SYSTEM_LOG_MAX_LINES = 5_000;
@@ -181,7 +190,7 @@ export interface MidConvoCollapseSink {
 
 /** The sidecar path for the current pi agent dir. */
 export async function defaultMidConvoCollapsePath(): Promise<string> {
-  return join(await getAgentDir(), MID_CONVO_SYSTEM_LOG_FILE);
+  return join(await getAgentDir(), midConvoSystemLogFile());
 }
 
 /**

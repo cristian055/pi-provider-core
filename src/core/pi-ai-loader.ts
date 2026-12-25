@@ -70,6 +70,7 @@
 import type { ProviderStreams } from "@earendil-works/pi-ai";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
+import { activeProfile } from "./profile.ts";
 
 /** The only pi-ai specifier this package may import. */
 export const PI_AI_PACKAGE_SPECIFIER = "@earendil-works/pi-ai";
@@ -264,7 +265,7 @@ export function resolvePiAiSpecifier(
 
   const warn = options.warn ?? ((message: string) => console.log(message));
   warn(
-    `[nan-provider] No host entrypoint anchor is available (process.argv[1] is unset or unusable), so "${specifier}" is resolved relative to this extension. If that tree holds a stale copy, pi can crash before a request is sent (issues #8/#90).`,
+    `${activeProfile().logTag} No host entrypoint anchor is available (process.argv[1] is unset or unusable), so "${specifier}" is resolved relative to this extension. If that tree holds a stale copy, pi can crash before a request is sent (issues #8/#90).`,
   );
   if (resolve !== undefined) {
     try {

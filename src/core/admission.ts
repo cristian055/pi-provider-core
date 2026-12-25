@@ -29,6 +29,7 @@ import { getAgentDir } from "./host-lazy.ts";
 import type { ProviderStreams } from "@earendil-works/pi-ai";
 import { envFamilyName } from "./base-url.ts";
 import { createBoundedJsonlSink } from "./jsonl-sink.ts";
+import { activeProfile } from "./profile.ts";
 import { readAdmissionModeSetting } from "./provider-state.ts";
 import { isObject } from "./value-utils.ts";
 
@@ -504,7 +505,7 @@ export function createAdmissionShadowFileSink(
     maxLines: options.maxLines ?? ADMISSION_SHADOW_MAX_LINES,
     warn: (error) =>
       console.warn(
-        `[pi-nan-provider] could not persist admission shadow evidence (${error instanceof Error ? error.message : String(error)}); streams continue.`,
+        `${activeProfile().logTag} could not persist admission shadow evidence (${error instanceof Error ? error.message : String(error)}); streams continue.`,
       ),
   });
 }
@@ -582,7 +583,7 @@ export interface AdmissionAttemptState {
 
 /** Per-stream state shared with the #49 HTTP attempt tap. */
 export const ADMISSION_ATTEMPT_STATE = Symbol.for(
-  "pi-nan-provider.admission-attempt-state",
+  "pi-provider-core.admission-attempt-state",
 );
 
 interface PendingWaiter {

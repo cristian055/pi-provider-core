@@ -106,4 +106,25 @@ describe("vendor-mark sweep over src/core", () => {
     expect(guard).toContain("defaultSpillDir");
     expect(guard).toMatch(/\.\$\{activeProfile\(\)\.id\.toLowerCase\(\)\}/);
   });
+
+  test("no module logs under a vendor's own tag", () => {
+    const offenders: string[] = [];
+    for (const file of coreSourceFiles()) {
+      if (SEAM_FILES.has(file)) continue;
+      const lines = readCore(file).split("\n");
+      lines.forEach((line, index) => {
+        if (/\[(nan|qdiv0|pi-nan|pi-qdiv0)-provider\]/.test(line)) {
+          offenders.push(`${file}:${index + 1}: ${line.trim()}`);
+        }
+      });
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  test("the mid-conversation sidecar name is not a vendor literal", () => {
+    expect(readCore("mid-convo-system.ts")).not.toContain(
+      '"nan-mid-convo-system.jsonl"',
+    );
+    expect(readCore("mid-convo-system.ts")).toContain("sidecarFile(");
+  });
 });
