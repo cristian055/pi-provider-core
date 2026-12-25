@@ -326,6 +326,45 @@ formatted.` The four flagged files (docs/LOGS.md, docs/ROADMAP.md, this doc,
 - **E7** — 2026-12-25, `unit-doc 07-senales-opcionales validate` → `{ok: true,
 violations: []}`.
 
+- **R1** — 2026-12-25 · R · review-change cycle 1 · HEAD
+  6776bff847979bb15421fede11d423f3025d3170 (branch `feat/07-senales-opcionales`; base `origin/main` @ 9bcf24a9) ·
+  axes code, security, verify, perf (four context-clean passes per the
+  `review-topology@1` receipt `mode: isolated`, degraded `assessment.input:
+risk-tier missing`; every pass row `spawn: "inline"` at the orchestrator
+  model per the `resolve-passes@1` floor, source recorded) + classifier +
+  debt transform · design/a11y/brand/seo skipped (library/SDK, no UI surface) ·
+  Workflow precondition met: worktree clean at pass time · acceptance artifact:
+  the unit doc's `## Acceptance criteria` (AC1–AC7) recomputed against the
+  bytes · Findings table after verification, classification and debt
+  transform: empty (0 BLOCKER / 0 CRITICAL / 0 WARNING / 0 SUGGESTION
+  persisted) · Decision: REVIEW-PASS
+- **V1** — 2026-12-25 · V · FINDING-VERIFY at HEAD 6776bff847979bb15421fede11d423f3025d3170 · candidates →
+  confirmed: 0, refuted: 0 raised · counter-evidence checks as walks: AC1
+  (unmeasured profile — `truncationMarker()` returns undefined before any key
+  read at reasoning-only-stream-guard.ts:159-161, `isGenericNanBadRequest`
+  short-circuits false at context-overflow-classifier.ts:224-225,
+  `coldCacheCeilingTokens()` answers Infinity at :118-124 so the 524 branch
+  `inputTokens > ceiling` cannot fire); AC2 (measured 400 rewrite byte-text
+  from the measured body, `badRequestBody` captured once at :311); AC3 (env
+  override checked before the measured read, `0`/absent → Infinity); AC4
+  (memoized marker key is `null`-sentinel keyed on the frozen profile object,
+  per-chunk hook skips detection when unmeasured at :673); AC5 (empty-string
+  rejection at activation names the signal and leaves no profile installed);
+  AC6 (no vendor constant in src/core exports; local declarations in the 7
+  test/bench profiles); AC7 (contract comment on `CoreProfileSignals`, the old
+  200k claim gone). Reproducer-on-baseline: the contract suite is the RED
+  proof recorded at E1 (13 failing pre-change). Suite green at the reviewed
+  head (25/25); full suite 124/124 and typecheck clean (see G1).
+- **G1** — 2026-12-25 · G · GATE-RAN | HEAD 6776bff847979bb15421fede11d423f3025d3170 | bun run check | exit 0 —
+  124 pass / 0 fail across 14 files (263 expect() calls);
+  `✓ No type errors in 145 files`; `bun fmt --check` exit 0 — `All 126 files
+are formatted.`; `phase-lint docs/features/07-senales-opcionales/SPEC.md`
+  exit 0 — P1 PASS (6/6), P2 PASS (6/6); `unit-doc validate` ok. Declared gate
+  run directly at the reviewed head (handshake gate absent — `gate-receipt
+run` verdict degraded, `unrecognized-gate-output`: the pinned runner install
+  does not carry `scripts/local-gate.ts` as a service; unit 02/03/04 precedent,
+  absence recorded not fabricated).
+
 ### Triaged steps
 
 ```text
