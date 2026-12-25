@@ -63,29 +63,57 @@ export interface CoreProfileDefaults {
   readonly gpuCliBin?: string;
 }
 
-/** The measured gateway signals the core's classifiers key on, per provider. */
+/**
+ * The measured gateway signals the core's classifiers key on, per provider.
+ *
+ * Every signal is optional and each one is a measurement of the provider's own
+ * gateway: the core ships no vendor default, so a provider that has measured
+ * nothing activates `signals: {}`. An absent signal is "sin medir" (unmeasured)
+ * and deactivates its classifier — no fabricated sentinel is ever fed into a
+ * match:
+ *
+ *   - `genericBadRequest` — the gateway's generic HTTP 400 body. Unmeasured,
+ *     `isGenericNanBadRequest` answers false and the 400 overflow branch never
+ *     rewrites (never `.includes("")`, which would match every error).
+ *   - `coldCacheCeilingTokens` — the cold-cache ceiling in tokens. Unmeasured
+ *     (absent, or a `0` profile value) `coldCacheCeilingTokens()` answers
+ *     `Infinity`, so the 524 branch never fires; a positive
+ *     `<family>_COLD_CACHE_CEILING_TOKENS` env value still wins.
+ *   - `truncationMarker` — the top-level truncation marker key the gateway
+ *     injects on cut streams. Unmeasured, `truncationMarker()` answers
+ *     `undefined` and marker detection stays off (no invented key is read).
+ *
+ * An unmeasured signal never throws: only an empty string is rejected, loudly,
+ * by `activateProfile`.
+ */
 export interface CoreProfileSignals {
-  /** The gateway's generic HTTP 400 body (the over-context signal family). */
-  readonly genericBadRequest: string;
-  /** The cold-cache ceiling tokens (0/undefined = the env or 200k default). */
-  readonly coldCacheCeilingTokens: number;
-  /** The top-level truncation marker key the gateway injects on cut streams. */
-  readonly truncationMarker: string;
+  /** The gateway's generic HTTP 400 body (measured; unset = no 400 rewrite). */
+  readonly genericBadRequest?: string;
+  /** The cold-cache ceiling tokens (measured; 0 or unset = `Infinity`). */
+  readonly coldCacheCeilingTokens?: number;
+  /** The top-level truncation marker key (measured; unset = detection off). */
+  readonly truncationMarker?: string;
 }
-
-/** Sentinel 400 body shared by LiteLLM-style gateways (NaN measured). */
-export const LITELLM_GENERIC_BAD_REQUEST =
-  "Invalid request. Check your request parameters.";
-/** NaN's measured cold-cache ceiling (issue #18: below the last-working 208k). */
-export const NAN_COLD_CACHE_CEILING_TOKENS = 200_000;
-/** The nan_truncation marker the NaN gateway injects (issue #21). */
-export const NAN_TRUNCATION_MARKER = "nan_truncation";
 
 /** The installed profile. Modules read it through `activeProfile()`. */
 let ACTIVE: CoreProfile | undefined;
 
-/** Install the profile for this process. Providers call this at extension load. */
+/** Signal names whose empty string would make a classifier match everything. */
+const STRING_SIGNALS = ["genericBadRequest", "truncationMarker"] as const;
+
+/**
+ * Install the profile for this process. Providers call this at extension load.
+ * An empty string is a measurement mistake, not an unmeasured signal, so it is
+ * rejected here — at activation, never at first classifier use.
+ */
 export function activateProfile(profile: CoreProfile): void {
+  for (const name of STRING_SIGNALS) {
+    if (profile.signals[name] === "") {
+      throw new Error(
+        `[pi-provider-core] profile "${profile.id}" declares an empty ${name} signal: an empty string matches everything; omit the signal instead (sin medir = classifier off)`,
+      );
+    }
+  }
   ACTIVE = Object.freeze(profile);
 }
 

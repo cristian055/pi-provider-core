@@ -12,7 +12,6 @@
 
 import { writeFileSync } from "node:fs";
 import { activateProfile, type CoreProfile } from "../src/core/profile.ts";
-import { LITELLM_GENERIC_BAD_REQUEST } from "../src/core/profile.ts";
 import { setCatalogAdapter } from "../src/core/catalog-registry.ts";
 import { setCatalogAccess } from "../src/core/catalog-access.ts";
 import { sanitizeOpenAICompatPayload } from "../src/core/openai-compat-sanitizer.ts";
@@ -22,6 +21,10 @@ import {
 } from "../src/core/reasoning-only-stream-guard.ts";
 import { classifyAdmission429 } from "../src/core/admission.ts";
 import { makeSnapshotTranscript } from "./fixture.ts";
+
+/** NaN's measured generic 400 body (issue #7: profile data, not a core constant). */
+const LITELLM_GENERIC_BAD_REQUEST =
+  "Invalid request. Check your request parameters.";
 
 const PROFILE: CoreProfile = {
   id: "nan",

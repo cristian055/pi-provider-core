@@ -29,8 +29,9 @@
  *    rewritten. A 400 may be caused by other schema violations, so the rewrite
  *    conservatively requires the request to be over the window.
  *
- * 2. **HTTP 524 branch** — keys on a **fixed cold-cache ceiling**
- *    (`NAN_COLD_CACHE_CEILING_TOKENS`, 200,000). Cloudflare's 524
+ * 2. **HTTP 524 branch** — keys on the provider's **measured cold-cache
+ *    ceiling** (`signals.coldCacheCeilingTokens`; unmeasured → `Infinity`, so
+ *    the branch stays inert). Cloudflare's 524
  *    origin_response_timeout fires when a large cold prompt hangs past the 120s
  *    proxy read timeout. A 524 on an over-ceiling request is an overflow
  *    masquerading as a timeout; a 524 under the ceiling is a genuine transient
@@ -55,7 +56,7 @@
  * → 524 at ~126 s. pi-ai classifies 524 as RETRYABLE (retrying an identical cold
  * payload always fails) and its `isContextOverflow()` matches nothing, so the
  * session wedges. When the error is a 524 AND the estimated input tokens exceed
- * `NAN_COLD_CACHE_CEILING_TOKENS`, the error is rewritten into a pi-recognizable
+ * the profile's measured cold-cache ceiling, the error is rewritten into a pi-recognizable
  * overflow message so pi compacts and retries instead of wedging. The original
  * provider text is preserved. A 524 on a small request (under the ceiling) is
  * left untouched — it is a genuine transient timeout.
@@ -87,8 +88,12 @@ import type {
 /** The env suffix for the cold-cache ceiling family. */
 export const COLD_CACHE_CEILING_SUFFIX = "COLD_CACHE_CEILING_TOKENS";
 
-/** The gateway's generic 400 body, from the active profile's measured signal. */
-export function genericBadRequest(): string {
+/**
+ * The gateway's generic 400 body, from the active profile's measured signal,
+ * or `undefined` when the provider has not measured it (sin medir = the
+ * classifier stays off — an empty string would match every error).
+ */
+export function genericBadRequest(): string | undefined {
   return activeProfile().signals.genericBadRequest;
 }
 
@@ -103,13 +108,21 @@ export function genericBadRequest(): string {
  * timeout vs cold prompt prefill), NOT a model capability — contextWindow in
  * the catalog must NOT change.
  */
-/** The cold-cache ceiling for the active provider (env-overridable). */
+/**
+ * The cold-cache ceiling for the active provider (env-overridable).
+ *
+ * An unmeasured ceiling — the signal is absent or `0` (sin medir) — answers
+ * `Infinity`: no estimated token count ever exceeds it, so the 524 branch
+ * cannot fire. A positive env override always wins, measured or not.
+ */
 export function coldCacheCeilingTokens(): number {
   const raw = resolveEnv(COLD_CACHE_CEILING_SUFFIX);
   const parsed = raw === undefined ? Number.NaN : Number.parseInt(raw, 10);
-  return Number.isFinite(parsed) && parsed > 0
-    ? parsed
-    : activeProfile().signals.coldCacheCeilingTokens;
+  if (Number.isFinite(parsed) && parsed > 0) return parsed;
+  const measured = activeProfile().signals.coldCacheCeilingTokens;
+  return typeof measured === "number" && measured > 0
+    ? measured
+    : Number.POSITIVE_INFINITY;
 }
 
 /**
@@ -208,9 +221,11 @@ export function memoizedRequestTokens(
 export function isGenericNanBadRequest(
   message: Pick<AssistantMessage, "errorMessage"> | undefined,
 ): boolean {
+  const marker = genericBadRequest();
+  if (marker === undefined) return false;
   return (
     typeof message?.errorMessage === "string" &&
-    message.errorMessage.includes(genericBadRequest())
+    message.errorMessage.includes(marker)
   );
 }
 
@@ -293,13 +308,18 @@ export function classifyContextOverflowError<T extends AssistantMessage>(
   const estimated = onceResolved(estimatedInputTokens);
 
   // --- 400 branch: keys on the model's context window ---
-  if (isGenericNanBadRequest(message) && hasValidWindow) {
+  const badRequestBody = genericBadRequest();
+  if (
+    badRequestBody !== undefined &&
+    isGenericNanBadRequest(message) &&
+    hasValidWindow
+  ) {
     const inputTokens = estimated();
     if (Number.isFinite(inputTokens) && inputTokens > contextWindow!) {
       message.errorMessage =
         `Requested token count exceeds the model's maximum context length of ${contextWindow!} tokens ` +
         `(estimated ${Math.ceil(inputTokens)} input tokens). ` +
-        `The provider's gateway answered HTTP 400 "${genericBadRequest()}" instead of naming the overflow, ` +
+        `The provider's gateway answered HTTP 400 "${badRequestBody}" instead of naming the overflow, ` +
         `so the context must be compacted before retrying.`;
       return message;
     }
@@ -311,15 +331,13 @@ export function classifyContextOverflowError<T extends AssistantMessage>(
   // transient error. Small-requests that hit 524 are genuine timeouts.
   if (isCloudflare524(message)) {
     const inputTokens = estimated();
-    if (
-      Number.isFinite(inputTokens) &&
-      inputTokens > coldCacheCeilingTokens()
-    ) {
+    const ceiling = coldCacheCeilingTokens();
+    if (Number.isFinite(inputTokens) && inputTokens > ceiling) {
       const windowClause = hasValidWindow
         ? ` (declared model window: ${contextWindow!} tokens)`
         : "";
       message.errorMessage =
-        `Requested token count exceeds the maximum context length of ${coldCacheCeilingTokens()} tokens ` +
+        `Requested token count exceeds the maximum context length of ${ceiling} tokens ` +
         `servable with a cold prompt cache through NaN's endpoint` +
         windowClause +
         `, so the context must be compacted before retrying. ` +

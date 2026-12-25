@@ -101,19 +101,27 @@ import type {
  * only when the profile actually changes — a module-invalidation-free memo.
  */
 let memoMarkerProfile: CoreProfileStatic | undefined;
-let memoMarkerKey: string | undefined;
+let memoMarkerKey: string | undefined | null;
 
 /** The active profile identity (frozen object), for change detection. */
 interface CoreProfileStatic {
-  readonly signals: { readonly truncationMarker: string };
+  readonly signals: { readonly truncationMarker?: string };
 }
 
-/** The truncation-marker key the gateway injects, from the active profile. */
-export function truncationMarker(): string {
+/**
+ * The truncation-marker key the gateway injects, from the active profile, or
+ * `undefined` when the signal is unmeasured (detection stays off — never read
+ * an invented key).
+ */
+export function truncationMarker(): string | undefined {
   const profile = activeProfile() as unknown as CoreProfileStatic;
-  if (memoMarkerProfile !== profile || memoMarkerKey === undefined) {
+  if (memoMarkerProfile !== profile || memoMarkerKey === null) {
     memoMarkerProfile = profile;
-    memoMarkerKey = profile.signals.truncationMarker;
+    const measured = profile.signals.truncationMarker;
+    memoMarkerKey =
+      typeof measured === "string" && measured.length > 0
+        ? measured
+        : undefined;
   }
   return memoMarkerKey;
 }
@@ -122,7 +130,7 @@ export function truncationMarker(): string {
  * The active profile's marker key, resolved per wrap call in `guardedCall`
  * (one profile read per stream, not one per chunk).
  */
-function truncationMarkerName(): string {
+function truncationMarkerName(): string | undefined {
   return truncationMarker();
 }
 
@@ -149,8 +157,9 @@ export function isResponsesStreamWithoutTerminalEventError(
 
 export function isReasoningOnlyStreamChunk(chunk: unknown): boolean {
   if (typeof chunk !== "object" || chunk === null) return false;
-  const obj = chunk as Record<string, unknown>;
   const marker = truncationMarker();
+  if (marker === undefined) return false;
+  const obj = chunk as Record<string, unknown>;
   const top = obj[marker];
   if (
     typeof top === "object" &&
@@ -647,7 +656,8 @@ function guardedCall(
 
   const userOnStreamEvent = withGuardedOptions.onProviderStreamEvent;
   // The marker key is read once per wrapped call (one profile read), not per
-  // chunk: a session streams thousands of chunks against the same profile.
+  // chunk: a session streams thousands of chunks against the same profile. An
+  // unmeasured profile leaves marker detection off entirely.
   const markerKey = truncationMarkerName();
   withGuardedOptions.onProviderStreamEvent = (
     chunk: unknown,
@@ -660,16 +670,18 @@ function guardedCall(
     // is still awaited through its async call below.
     if (typeof chunk === "object" && chunk !== null) {
       const obj = chunk as Record<string, unknown>;
-      if (obj[markerKey] !== undefined) {
-        observedMarker = true;
-      } else {
-        const response = obj.response;
-        if (
-          typeof response === "object" &&
-          response !== null &&
-          (response as Record<string, unknown>)[markerKey] !== undefined
-        ) {
+      if (markerKey !== undefined && !observedMarker) {
+        if (obj[markerKey] !== undefined) {
           observedMarker = true;
+        } else {
+          const response = obj.response;
+          if (
+            typeof response === "object" &&
+            response !== null &&
+            (response as Record<string, unknown>)[markerKey] !== undefined
+          ) {
+            observedMarker = true;
+          }
         }
       }
       const responseRecord = obj.response as

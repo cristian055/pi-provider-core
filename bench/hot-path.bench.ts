@@ -12,7 +12,6 @@
 
 import { bench, run, summary } from "mitata";
 import { activateProfile, type CoreProfile } from "../src/core/profile.ts";
-import { LITELLM_GENERIC_BAD_REQUEST } from "../src/core/profile.ts";
 import { setCatalogAdapter } from "../src/core/catalog-registry.ts";
 import { setCatalogAccess } from "../src/core/catalog-access.ts";
 import { sanitizeOpenAICompatPayload } from "../src/core/openai-compat-sanitizer.ts";
@@ -39,6 +38,10 @@ import { pickResponseHeaders } from "../src/core/http-attempts.ts";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+
+/** NaN's measured generic 400 body (issue #7: profile data, not a core constant). */
+const LITELLM_GENERIC_BAD_REQUEST =
+  "Invalid request. Check your request parameters.";
 
 // ── Fixture: a realistic replay transcript (assistant + tool calls + results) ─
 

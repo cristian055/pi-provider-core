@@ -275,6 +275,28 @@ Append-only. `L1` is the request verbatim; later lines carry one kind token
   --from-issue #7
   ```
 
+- **P1** — 2026-12-25, leg 1 (relay `07-senales-opcionales`): RED contract suite
+  `test/gateway-signals.test.ts` (25 cases, AC1–AC7) written first — 13 failing
+  at the pre-change head (missing optionality, no Infinity fallback, no
+  empty-string rejection, vendor constants still exported, no `sin medir`
+  contract comment); then GREEN: optional `CoreProfileSignals` +
+  `activateProfile` empty-string rejection + the `sin medir` contract comment
+  in `src/core/profile.ts`; `genericBadRequest()` → `undefined` and
+  `coldCacheCeilingTokens()` → `Infinity` per-signal deactivation in
+  `src/core/context-overflow-classifier.ts`; `truncationMarker()` → `undefined`
+  and marker detection off in `src/core/reasoning-only-stream-guard.ts`; the
+  three vendor constants evicted from the core exports and the nan measured
+  400 body declared locally in the 7 test/bench profiles that used it.
+  Changeset fragment `.changesets/2026-12-25-fix-903918aa.md` (type fix,
+  issue 7).
+
+- **E1** — 2026-12-25, `bun test test/gateway-signals.test.ts` → 25 pass, 0
+  fail, 54 expect() calls (AC1–AC7 pins).
+- **E2** — 2026-12-25, `bun run check` → 124 pass, 0 fail across 14 files
+  (263 expect() calls) and `bun check --incremental` → no type errors in 145
+  files. `bun fmt --check` clean over the changed files (the four pre-existing
+  docs/features/formatted-out docs are the only remaining fmt drift).
+
 ### Triaged steps
 
 ```text
