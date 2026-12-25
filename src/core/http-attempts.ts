@@ -42,7 +42,7 @@ import { Buffer } from "node:buffer";
 import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { getAgentDir } from "@earendil-works/pi-coding-agent";
+import { getAgentDir } from "./host-lazy.ts";
 import { createBoundedJsonlSink } from "./jsonl-sink.ts";
 import {
   ADMISSION_ATTEMPT_STATE,
@@ -170,8 +170,8 @@ export interface HttpAttemptSink {
 }
 
 /** The attempts file path for the current pi agent dir. */
-export function defaultHttpAttemptPath(): string {
-  return join(getAgentDir(), httpAttemptsFile());
+export async function defaultHttpAttemptPath(): Promise<string> {
+  return join(await getAgentDir(), httpAttemptsFile());
 }
 
 /**
@@ -185,7 +185,7 @@ export function createHttpAttemptFileSink(
   options: { maxLines?: number } = {},
 ): HttpAttemptSink {
   return createBoundedJsonlSink({
-    resolvePath: () => filePath ?? defaultHttpAttemptPath(),
+    resolvePath: async () => filePath ?? defaultHttpAttemptPath(),
     maxLines: options.maxLines ?? HTTP_ATTEMPTS_MAX_LINES,
     warn: (error) =>
       console.warn(
@@ -228,10 +228,12 @@ function isResponseRecord(
  * Read the sidecar. Malformed lines, unknown record kinds and structurally
  * incomplete rows are skipped; a missing file yields an empty list.
  */
-export function readHttpAttempts(filePath?: string): HttpAttemptEntry[] {
+export async function readHttpAttempts(
+  filePath?: string,
+): Promise<HttpAttemptEntry[]> {
   const entries: HttpAttemptEntry[] = [];
   try {
-    const path = filePath ?? defaultHttpAttemptPath();
+    const path = filePath ?? (await defaultHttpAttemptPath());
     if (!existsSync(path)) return entries;
     for (const line of readFileSync(path, "utf8").split("\n")) {
       if (line.trim().length === 0) continue;

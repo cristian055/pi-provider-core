@@ -25,7 +25,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { getAgentDir } from "@earendil-works/pi-coding-agent";
+import { getAgentDir } from "./host-lazy.ts";
 import type { ProviderStreams } from "@earendil-works/pi-ai";
 import { envFamilyName } from "./base-url.ts";
 import { createBoundedJsonlSink } from "./jsonl-sink.ts";
@@ -123,16 +123,22 @@ function envValue(
  * Resolve admission configuration: explicit env → persisted `admissionMode` →
  * defaults. Invalid values throw loudly before a request is spent.
  */
-export function resolveAdmissionConfig(
+export async function resolveAdmissionConfig(
   env: Record<string, string | undefined> = process.env,
-  persistedMode: string | undefined = readAdmissionModeSetting(),
-): AdmissionConfig {
+  persistedMode?: string,
+): Promise<AdmissionConfig> {
   const envMode = envValue(env, envFamilyName(ADMISSION_MODE_SUFFIX));
+  // The persisted mode lives in the host's agent-dir state file, read lazily
+  // (issue #14): only when no env override pins the mode.
+  const storedMode =
+    persistedMode === undefined && envMode === undefined
+      ? await readAdmissionModeSetting()
+      : persistedMode;
   const mode =
     envMode !== undefined
       ? parseMode(envMode, envFamilyName(ADMISSION_MODE_SUFFIX))
-      : persistedMode !== undefined && persistedMode.trim() !== ""
-        ? parseMode(persistedMode, "persisted admissionMode")
+      : storedMode !== undefined && storedMode.trim() !== ""
+        ? parseMode(storedMode, "persisted admissionMode")
         : DEFAULT_ADMISSION_MODE;
 
   const rpmRaw = envValue(env, envFamilyName(ADMISSION_RPM_SUFFIX));
@@ -484,8 +490,8 @@ export interface AdmissionSink {
   record(entry: AdmissionShadowRecord): void;
 }
 
-export function defaultAdmissionShadowPath(): string {
-  return join(getAgentDir(), ADMISSION_SHADOW_FILE);
+export async function defaultAdmissionShadowPath(): Promise<string> {
+  return join(await getAgentDir(), ADMISSION_SHADOW_FILE);
 }
 
 /** Bounded best-effort shadow sidecar (reuses the issue #77 writer). */
@@ -494,7 +500,7 @@ export function createAdmissionShadowFileSink(
   options: { maxLines?: number } = {},
 ): AdmissionSink {
   return createBoundedJsonlSink({
-    resolvePath: () => filePath ?? defaultAdmissionShadowPath(),
+    resolvePath: async () => filePath ?? defaultAdmissionShadowPath(),
     maxLines: options.maxLines ?? ADMISSION_SHADOW_MAX_LINES,
     warn: (error) =>
       console.warn(
@@ -504,12 +510,12 @@ export function createAdmissionShadowFileSink(
 }
 
 /** Read the shadow sidecar; malformed/incomplete lines are skipped. */
-export function readAdmissionShadow(
+export async function readAdmissionShadow(
   filePath?: string,
-): AdmissionShadowRecord[] {
+): Promise<AdmissionShadowRecord[]> {
   const rows: AdmissionShadowRecord[] = [];
   try {
-    const path = filePath ?? defaultAdmissionShadowPath();
+    const path = filePath ?? (await defaultAdmissionShadowPath());
     if (!existsSync(path)) return rows;
     for (const line of readFileSync(path, "utf8").split("\n")) {
       if (line.trim().length === 0) continue;
@@ -903,7 +909,7 @@ export function withAdmissionLayer(
       init?: Parameters<typeof fetch>[1],
     ) => {
       if (state) state.admissionWaitMs = 0;
-      const config = options.config ?? resolveAdmissionConfig();
+      const config = options.config ?? (await resolveAdmissionConfig());
       if (config.mode === "off") return baseFetch(input, init);
 
       let outcome: AdmissionOutcome;

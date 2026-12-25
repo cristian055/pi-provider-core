@@ -318,7 +318,11 @@ export async function quoteGpu(
       "The CLI returned no quotes (capacity/constraints unavailable); do not substitute silently.",
     );
   }
-  cacheGpuQuotes(quotes, { kind, now: nowOf(deps), agentDir: deps.agentDir });
+  await cacheGpuQuotes(quotes, {
+    kind,
+    now: nowOf(deps),
+    agentDir: deps.agentDir,
+  });
   return { kind, quotes, raw };
 }
 
@@ -329,11 +333,11 @@ export interface ApproveGpuRequest {
   acceptRestricted: boolean;
 }
 
-export function approveGpu(
+export async function approveGpu(
   request: ApproveGpuRequest,
   deps: GpuOperationDeps = {},
-): GpuApprovalRecord {
-  const cached = findCachedGpuQuote(request.quoteId, {
+): Promise<GpuApprovalRecord> {
+  const cached = await findCachedGpuQuote(request.quoteId, {
     agentDir: deps.agentDir,
   });
   if (!cached) {
@@ -352,7 +356,7 @@ export function approveGpu(
     now: nowOf(deps),
     kind,
   });
-  writeGpuApproval(record, deps.agentDir);
+  await writeGpuApproval(record, deps.agentDir);
   return record;
 }
 
@@ -374,7 +378,7 @@ export async function launchGpu(
   request: LaunchGpuRequest,
   deps: GpuOperationDeps = {},
 ): Promise<LaunchGpuResult> {
-  const cached = findCachedGpuQuote(request.quoteId, {
+  const cached = await findCachedGpuQuote(request.quoteId, {
     agentDir: deps.agentDir,
   });
   if (!cached) {
@@ -384,7 +388,7 @@ export async function launchGpu(
     );
   }
   const quote = validateGpuQuote(cached);
-  const approval = readGpuApproval(request.quoteId, deps.agentDir);
+  const approval = await readGpuApproval(request.quoteId, deps.agentDir);
   const validated = validateGpuLaunchApproval({
     quote,
     approval,
@@ -809,8 +813,8 @@ export function formatGpuError(error: unknown): string {
 }
 
 /** Used by tests/consumers that need the cached quotes without another CLI call. */
-export function cachedQuotes(agentDir?: string): GpuQuote[] {
-  return readCachedGpuQuotes(agentDir).map((record) =>
+export async function cachedQuotes(agentDir?: string): Promise<GpuQuote[]> {
+  return (await readCachedGpuQuotes(agentDir)).map((record) =>
     validateGpuQuote(record),
   );
 }

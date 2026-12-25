@@ -5,19 +5,15 @@
  * already exported from "./core"; this namespace adds the roam-specific
  * composition as pi-roam-nan-provider migrates.
  *
- * Key core pieces a roam worker composes (all under "./core"):
- *   - composeDefenseChain / wrapApiForStrictSanitization
- *   - openai-compat-sanitizer, reasoning-only-stream-guard,
- *     context-overflow-classifier (per-request state, no agent-dir dependency
- *     on the server side)
+ * This surface is server-safe: importing it resolves no `@earendil-works/*`
+ * specifier at module evaluation, so a host-free worker — jiti without a
+ * mounted pi host, issue #11 — can import it. Composition lives in "./core",
+ * which owns the defense chain; the namespace re-exports only the catalog
+ * contract types.
  */
 
 export type {
   CatalogAdapter,
   ChatCompletionsToolPolicy,
 } from "../core/catalog-registry.ts";
-export {
-  composeDefenseChain,
-  wrapApiForStrictSanitization,
-} from "../core/defense-chain.ts";
 export type { DefenseChainOptions } from "../core/defense-chain.ts";

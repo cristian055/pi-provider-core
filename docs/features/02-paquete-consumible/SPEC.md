@@ -31,13 +31,16 @@ A provider maintainer runs "npm i pi-provider-core" and, in a plain Node process
 ## Specs
 
 **S1 — Root import fails before activateProfile() (from #3).**
+
 > "`src/core/usage.ts:217` evalúa `activeProfile()` a nivel de módulo para construir `USAGE_LINE` … `activateProfile` solo se exporta por el paquete raíz, así que no hay orden posible: importar lanza antes de poder llamar a `activateProfile()`."
 
 **S2 — Publishes only TypeScript; Node 22/24/26 rejects the import from node_modules (from #4).**
+
 > "`main: "./src/index.ts"`, `exports` a `.ts`, no hay `dist/` ni `.js`/`.d.ts` … publicar `dist/` JS + `.d.ts` (o decidir contrato "solo jiti/Bun" y documentarlo)."
 
 **S3 — strict-tsc error at stream-idle-guard.ts:213 (from #5).**
-> "Con `strict` + `noUncheckedIndexedAccess` del consumidor: `src/core/stream-idle-guard.ts(213,28): error TS2345: Argument of type 'Uint8Array<ArrayBufferLike> | undefined' is not assignable to parameter of type 'Uint8Array<ArrayBufferLike>' … comprobar `step.value` antes de `enqueue`."
+
+> "Con `strict` + `noUncheckedIndexedAccess` del consumidor: `src/core/stream-idle-guard.ts(213,28): error TS2345: Argument of type 'Uint8Array<ArrayBufferLike> | undefined' is not assignable to parameter of type 'Uint8Array<ArrayBufferLike>' … comprobar `step.value`antes de`enqueue`."
 
 Full verbatim bodies of S1–S3 (and the tree receipts proving each claim) live in docs/pre-spec/2026-12-24-paquete-consumible.md, committed alongside this doc.
 
@@ -85,12 +88,12 @@ none — nothing deferred by the owner in issue #13.
 
 ## Evidence
 
-| AC | What was run | Exit / digest | Output (≤2 lines) | Verified-by |
-|---|---|---|---|---|
-| AC1 | `bun test test/root-import.test.ts` — fresh child process, profile env cleared, imports `src/index.ts` | exit 0 | 2 pass / 0 fail; exports 367 | leg 1 |
-| AC2 | `bun test test/publication.test.ts` — `bun run build` then exports resolve + real Node 26.13.0 import probe + consumer-strict tsc over shipped `.d.ts` | exit 0 | 3 pass / 0 fail; `bunx npm pack --dry-run` = 121 files, dist/ only | leg 1 |
-| AC3 | `bun test test/stream-idle-guard.test.ts` — consumer `strict` + `noUncheckedIndexedAccess` tsc over the guard module | exit 0 | 1 pass / 0 fail; reproduce pre-fix: `TS2345` at 213,28 | leg 1 |
-| AC4 | `bun run check` (bun test + bun check) after the whole unit | exit 0 | 74 pass / 0 fail; typecheck `✓ No type errors` | leg 1 |
+| AC  | What was run                                                                                                                                           | Exit / digest | Output (≤2 lines)                                                  | Verified-by |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- | ------------------------------------------------------------------ | ----------- |
+| AC1 | `bun test test/root-import.test.ts` — fresh child process, profile env cleared, imports `src/index.ts`                                                 | exit 0        | 2 pass / 0 fail; exports 367                                       | leg 1       |
+| AC2 | `bun test test/publication.test.ts` — `bun run build` then exports resolve + real Node 26.13.0 import probe + consumer-strict tsc over shipped `.d.ts` | exit 0        | 3 pass / 0 fail; `bunx npm pack --dry-run` = 121 files, dist/ only | leg 1       |
+| AC3 | `bun test test/stream-idle-guard.test.ts` — consumer `strict` + `noUncheckedIndexedAccess` tsc over the guard module                                   | exit 0        | 1 pass / 0 fail; reproduce pre-fix: `TS2345` at 213,28             | leg 1       |
+| AC4 | `bun run check` (bun test + bun check) after the whole unit                                                                                            | exit 0        | 74 pass / 0 fail; typecheck `✓ No type errors`                     | leg 1       |
 
 Evidence is verified, not claimed — a reviewer re-runs it.
 

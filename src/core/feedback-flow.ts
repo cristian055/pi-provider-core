@@ -26,7 +26,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { getAgentDir } from "@earendil-works/pi-coding-agent";
+import { getAgentDir } from "./host-lazy.ts";
 import {
   PROVIDER_ATTRIBUTION_HEADER,
   providerAttributionEnabled,
@@ -518,15 +518,17 @@ export function feedbackBurstWaitMs(
   return Math.max(0, times[0]! + FEEDBACK_BURST_INTERVAL_MS - nowMs);
 }
 
-export function defaultFeedbackSendPath(): string {
-  return join(getAgentDir(), feedbackSidecarFile());
+export async function defaultFeedbackSendPath(): Promise<string> {
+  return join(await getAgentDir(), feedbackSidecarFile());
 }
 
 /** Read the counter, tolerating a missing file and malformed lines. */
-export function readFeedbackSends(filePath?: string): FeedbackSendRecord[] {
+export async function readFeedbackSends(
+  filePath?: string,
+): Promise<FeedbackSendRecord[]> {
   const records: FeedbackSendRecord[] = [];
   try {
-    const path = filePath ?? defaultFeedbackSendPath();
+    const path = filePath ?? (await defaultFeedbackSendPath());
     if (!existsSync(path)) return records;
     for (const line of readFileSync(path, "utf8").split("\n")) {
       if (line.trim().length === 0) continue;
@@ -561,7 +563,7 @@ export function recordFeedbackSend(
   filePath?: string,
 ): void {
   createBoundedJsonlSink({
-    resolvePath: () => filePath ?? defaultFeedbackSendPath(),
+    resolvePath: async () => filePath ?? defaultFeedbackSendPath(),
     maxLines: FEEDBACK_MAX_LINES,
     warn: (error) =>
       console.warn(

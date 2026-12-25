@@ -12,7 +12,7 @@ import {
 } from "./provider-state.ts";
 
 /** Whether the media surface is enabled by gate (env → persisted → default on). */
-export function mediaToolsEnabled(): boolean {
+export async function mediaToolsEnabled(): Promise<boolean> {
   return resolveBridgeEnabled(
     "mediaMcp",
     mediaMcpEnvExplicit(),
@@ -22,6 +22,6 @@ export function mediaToolsEnabled(): boolean {
 }
 
 /** Source of the effective media enablement. */
-export function mediaToolsSource(): BridgeSource {
+export async function mediaToolsSource(): Promise<BridgeSource> {
   return bridgeSource("mediaMcp", mediaMcpEnvExplicit());
 }

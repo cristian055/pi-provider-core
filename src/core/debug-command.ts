@@ -14,7 +14,7 @@ import type {
   ExtensionAPI,
   ExtensionCommandContext,
 } from "@earendil-works/pi-coding-agent";
-import { getAgentDir } from "@earendil-works/pi-coding-agent";
+import { getAgentDir } from "./host-lazy.ts";
 import { resolveProviderApiKeyFromRegistry } from "./api-key.ts";
 import {
   DEBUG_USAGE_LINE,
@@ -136,7 +136,7 @@ async function runFeedbackReport(
   const feedbackPath =
     deps.feedbackPath ?? join(agentDir, feedbackSidecarFile());
   const limit = feedbackRateLimit(
-    readFeedbackSends(feedbackPath),
+    await readFeedbackSends(feedbackPath),
     reporter,
     now,
   );
@@ -203,7 +203,7 @@ export function registerDebugCommand(
       }
 
       const now = deps.now?.() ?? new Date();
-      const agentDir = deps.agentDir ?? getAgentDir();
+      const agentDir = deps.agentDir ?? (await getAgentDir());
 
       if (parsed.args.report !== undefined) {
         await runFeedbackReport(parsed.args, ctx, deps, agentDir, now);

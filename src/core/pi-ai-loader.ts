@@ -67,7 +67,6 @@
  * `test/extension-load.test.ts`.
  */
 
-import * as piAi from "@earendil-works/pi-ai";
 import type { ProviderStreams } from "@earendil-works/pi-ai";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
@@ -281,15 +280,27 @@ export function resolvePiAiSpecifier(
   )(specifier);
 }
 
-const defaultPiAiLoaderHost: PiAiLoaderHost = {
-  namespace: piAi as unknown as ModuleNamespace,
-  resolveSpecifier(specifier: string): string {
-    return resolvePiAiSpecifier(specifier, {
-      anchorUrl: hostAnchorUrl(process.argv[1]),
-    });
-  },
-  importModule: (url: string) => import(url) as Promise<ModuleNamespace>,
-};
+/**
+ * The bare-root namespace the host resolves, loaded lazily: the peer is
+ * optional and importing the package must not resolve it at module evaluation
+ * (issue #14). The namespace is read inside the call, never cached at module
+ * scope — the host instance is the one the runtime resolves for this package.
+ */
+async function loadPiAiNamespace(): Promise<ModuleNamespace> {
+  return (await import("@earendil-works/pi-ai")) as unknown as ModuleNamespace;
+}
+
+async function defaultPiAiLoaderHost(): Promise<PiAiLoaderHost> {
+  return {
+    namespace: await loadPiAiNamespace(),
+    resolveSpecifier(specifier: string): string {
+      return resolvePiAiSpecifier(specifier, {
+        anchorUrl: hostAnchorUrl(process.argv[1]),
+      });
+    },
+    importModule: (url: string) => import(url) as Promise<ModuleNamespace>,
+  };
+}
 
 /** Cached result of the default-host resolution; injected hosts bypass it. */
 let defaultHostCache: OpenAICompletionsApiFactory | undefined;
@@ -343,7 +354,7 @@ export async function resolveOpenAICompletionsApi(
 ): Promise<OpenAICompletionsApiFactory> {
   const usesDefaultHost = host === undefined;
   if (usesDefaultHost && defaultHostCache) return defaultHostCache;
-  const activeHost = host ?? defaultPiAiLoaderHost;
+  const activeHost = host ?? (await defaultPiAiLoaderHost());
 
   // 1. Compat root (bundled CLI / Node aliases / compiled binary): the bare
   //    root itself re-exports the factory — no resolution needed.
@@ -459,7 +470,7 @@ export async function resolveOpenAIResponsesApi(
   const usesDefaultHost = host === undefined;
   if (usesDefaultHost && defaultHostResponsesCache)
     return defaultHostResponsesCache;
-  const activeHost = host ?? defaultPiAiLoaderHost;
+  const activeHost = host ?? (await defaultPiAiLoaderHost());
 
   // 1. Compat root (bundled CLI / Node aliases / compiled binary).
   const fromRoot = openAIResponsesApiFrom(activeHost.namespace);

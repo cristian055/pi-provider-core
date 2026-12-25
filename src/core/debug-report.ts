@@ -40,12 +40,8 @@ import {
 } from "node:fs";
 import { homedir as osHomedir } from "node:os";
 import { basename, dirname, join } from "node:path";
-import { PI_AI_VERSION } from "@earendil-works/pi-ai";
 import { activeProfile } from "./profile.ts";
-import {
-  VERSION as PI_VERSION,
-  getAgentDir,
-} from "@earendil-works/pi-coding-agent";
+import { getAgentDir, piAiVersion, piCodingAgentVersion } from "./host-lazy.ts";
 import { catalogMeta } from "./catalog-meta.ts";
 import {
   cacheAnomalyFile,
@@ -1063,9 +1059,9 @@ function inWindow(date: string, window: DebugWindow): boolean {
   return date >= window.start.slice(0, 10) && date <= window.end.slice(0, 10);
 }
 
-function readAttempts(file: string): HttpAttemptEntry[] {
+async function readAttempts(file: string): Promise<HttpAttemptEntry[]> {
   try {
-    return readHttpAttempts(file);
+    return await readHttpAttempts(file);
   } catch {
     return [];
   }
@@ -1276,7 +1272,7 @@ export function summarizeAttempts(
 export async function buildDebugReport(
   options: BuildDebugReportOptions = {},
 ): Promise<DebugReport> {
-  const agentDir = options.agentDir ?? getAgentDir();
+  const agentDir = options.agentDir ?? (await getAgentDir());
   const now = options.now ?? new Date();
   // Use flexible interval if provided, else fall back to day-count window
   let window: DebugWindow;
@@ -1302,9 +1298,9 @@ export async function buildDebugReport(
     options.anomalyFile ??
     (options.agentDir
       ? join(agentDir, cacheAnomalyFile())
-      : defaultCacheAnomalyPath());
+      : await defaultCacheAnomalyPath());
   // Per-response cf-ray sidecar (issue #35 S11): joined onto turns below.
-  const rayByResponseId = readResponseRays(
+  const rayByResponseId = await readResponseRays(
     options.raysFile ?? join(agentDir, responseRaysFile()),
   );
 
@@ -1322,11 +1318,13 @@ export async function buildDebugReport(
   }
 
   // HTTP attempt tap (issue #49): one row per attempt plus one per response.
-  const attemptEntries = readAttempts(
-    options.attemptsFile ??
-      (options.agentDir
-        ? join(agentDir, httpAttemptsFile())
-        : defaultHttpAttemptPath()),
+  const attemptEntries = (
+    await readAttempts(
+      options.attemptsFile ??
+        (options.agentDir
+          ? join(agentDir, httpAttemptsFile())
+          : await defaultHttpAttemptPath()),
+    )
   ).filter((entry) =>
     inWindow(
       (entry.kind === "attempt" ? entry.started_at : entry.ended_at).slice(
@@ -1577,8 +1575,8 @@ export async function buildDebugReport(
   const generatedAt = now.toISOString();
   const versions = {
     provider: packageVersion(),
-    pi_ai: PI_AI_VERSION,
-    pi: PI_VERSION,
+    pi_ai: await piAiVersion(),
+    pi: await piCodingAgentVersion(),
   };
   const metadata: Record<string, unknown> = {
     generated_at: generatedAt,

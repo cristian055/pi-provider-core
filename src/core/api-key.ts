@@ -5,7 +5,7 @@
  * Never logs or embeds the key beyond the Authorization header.
  */
 
-import { readStoredCredential } from "@earendil-works/pi-coding-agent";
+import { readStoredCredential } from "./host-lazy.ts";
 import { activeProfile, resolveEnv } from "./profile.ts";
 import { envFamilyName } from "./base-url.ts";
 
@@ -26,9 +26,11 @@ export function mediaMcpEnvName(): string {
  * Precedence: this function is the **stored-credential** layer; callers compose
  * it with the env var fallback to achieve stored → env order.
  */
-export function resolveStoredProviderApiKey(): string | undefined {
+export async function resolveStoredProviderApiKey(): Promise<
+  string | undefined
+> {
   try {
-    const credential = readStoredCredential(providerId());
+    const credential = await readStoredCredential(providerId());
     if (
       credential != null &&
       typeof credential === "object" &&
@@ -97,7 +99,7 @@ export async function resolveProviderApiKeyFromRegistry(
   const registryKey = await tryResolveProviderApiKeyViaRegistry(modelRegistry);
   return (
     registryKey ??
-    resolveStoredProviderApiKey() ??
+    (await resolveStoredProviderApiKey()) ??
     (resolveEnv(API_KEY_SUFFIX) || undefined)
   );
 }

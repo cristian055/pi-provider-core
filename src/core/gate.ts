@@ -42,7 +42,7 @@ function envOverride(): { explicit: boolean; truthy: boolean } {
   return { explicit: false, truthy: false };
 }
 
-export function gpuToolsEnabled(): boolean {
+export async function gpuToolsEnabled(): Promise<boolean> {
   const env = envOverride();
   return resolveBridgeEnabled("gpuTools", env.explicit, env.truthy, true);
 }
@@ -52,16 +52,16 @@ export function gpuToolsEnabled(): boolean {
  * message names the layer that blocked loading (the #120 toggle; there is no
  * credential layer since the 2026-12-21 correction).
  */
-export function gpuGateBlockReason(): string | undefined {
-  if (!gpuToolsEnabled()) {
-    const source = gpuToolsSource();
+export async function gpuGateBlockReason(): Promise<string | undefined> {
+  if (!(await gpuToolsEnabled())) {
+    const source = await gpuToolsSource();
     return source === "env"
       ? `disabled by ${gpuToolsEnvNames().join("/")}`
-      : `disabled by the provider's settings command (persisted gpuTools: ${readBridgeState("gpuTools")})`;
+      : `disabled by the provider's settings command (persisted gpuTools: ${await readBridgeState("gpuTools")})`;
   }
   return undefined;
 }
 
-export function gpuToolsSource(): BridgeSource {
+export async function gpuToolsSource(): Promise<BridgeSource> {
   return bridgeSource("gpuTools", envOverride().explicit);
 }

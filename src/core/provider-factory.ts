@@ -31,7 +31,6 @@
  * `generateImages()` calls through it.
  */
 
-import * as piAi from "@earendil-works/pi-ai";
 import type {
   Provider,
   ProviderStreams,
@@ -469,7 +468,7 @@ export async function createNanCompatibleProvider(
   // Issue #73: resolve the reasoning-only breaker threshold once per provider
   // build (env → persisted → default) and scope the guard to this provider's id.
   const reasoningGuardOptions = {
-    threshold: resolveReasoningBreakerThreshold(
+    threshold: await resolveReasoningBreakerThreshold(
       REASONING_ONLY_BREAKER_THRESHOLD,
     ),
     providerId: config.id,
@@ -511,6 +510,10 @@ export async function createNanCompatibleProvider(
     ...(options.admissionConfig ? { config: options.admissionConfig } : {}),
   };
 
+  // pi-ai resolves here, inside the factory call, never at module evaluation
+  // (issue #14): the peer stays optional and the import is a function-scoped
+  // dynamic import.
+  const piAi = await import("@earendil-works/pi-ai");
   return withStaleCatalogOverlay(
     // The cast is the toModel seam in reverse: the runtime Model objects are
     // completions-typed, while the api map legitimately carries both keys

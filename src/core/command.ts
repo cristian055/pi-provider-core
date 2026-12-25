@@ -238,7 +238,7 @@ export function registerGpuCommand(
       // The GPU plane runs on the personal key (2026-12-21 correction, NaN
       // support): the only gate is the #120 tools toggle, reported with the
       // honest reason when the caller disabled it.
-      const gateReason = gpuGateBlockReason();
+      const gateReason = await gpuGateBlockReason();
       if (gateReason) {
         ctx.ui.notify(
           `the provider gpu command unavailable: ${gateReason}`,
@@ -327,7 +327,7 @@ export function registerGpuCommand(
             );
             return;
           }
-          const record = approveGpu(
+          const record = await approveGpu(
             { quoteId, maxEur, acceptUnverified, acceptRestricted },
             callDeps,
           );
