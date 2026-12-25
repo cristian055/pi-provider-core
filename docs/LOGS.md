@@ -417,6 +417,7 @@ specs, then land the `pruneToolResultMedia` port in `src/core/request-size-guard
 
 - **Summary:** Session 01a2ab42 (relay leg 8, owner-authorized cycle-4 review): the entry prose was committed at `5cc514e7` during the push boundary; this closing append is the session own uncommitted delta for `session-close close` to verify and commit.
 - **Next:** unchanged — merge PR #18 (OPEN, awaiting human merge), then `bun run release`.
+
 ## 2026-12-25T16:34:19Z — fix/15-registro-catalogo — manual
 
 - **Commits:** 11 (`f35cd779…be523741`)
@@ -434,6 +435,7 @@ specs, then land the `pruneToolResultMedia` port in `src/core/request-size-guard
 - **Next:** Merge PR #19 (human action — https://github.com/gtrabanco/pi-provider-core/pull/19), then run `bun run release` to consume the single issue-15 changeset fragment; the #12 unit is next in the owner's integration order (#14 → #15 → #2 → #12 → #1).
 
 ## 2026-12-25T16:34:54Z — fix/15-registro-catalogo — manual
+
 - **Commits:** 13 (`f35cd779…dc29a397`)
 - **Files:** 13 files
 - **Summary:** Relay 04-registro-catalogo (issue #15) finished all three legs in this session chain: leg 1 (P1, commit 8304cac1) wrote the RED-to-GREEN contract suite test/catalog-registration.test.ts (AC1-AC4) and fixed the registration contract per D1-D3 — catalogAdapter() now resolves adapter-then-access (access-only installs satisfy every passthrough), CatalogMeta.fetchedAt is string-or-null (debug report renders the honest no-date value), nonChatModelIds is declared as the record shape NON_CHAT_MODEL_IDS() consumes; one changeset fragment. Leg 2 (P2, commit ddf6db87) settled regressions: bun run check exit 0, bun fmt clean, phase-lint PASS. Leg 3 (coherence review) ran cycle 1 to REVIEW-PASS at 339fd33e with zero open findings, settled the roadmap row 04 to done with PR #19, and closed the relay (State: Complete, relay check PASS). PR #19 forge-verified this turn: OPEN, unmerged, https://github.com/gtrabanco/pi-provider-core/pull/19 (Closes #15) — awaiting the human merge.
@@ -453,6 +455,7 @@ specs, then land the `pruneToolResultMedia` port in `src/core/request-size-guard
 Auto close marker: previously committed append retained (session-close close re-run).
 
 ## 2026-12-25T16:36:46Z — fix/15-registro-catalogo — manual
+
 - **Commits:** 16 (`f35cd779…8f6de2f2`)
 - **Files:** 13 files
 - **Summary:** Conductor session for the unit-lane run of issue #15 (unit 04-registro-catalogo): read the forge issue via runner forge-read (guard-fenced), classified the risk tier (standard), cut branch fix/15-registro-catalogo, wrote the pre-spec with every issue fact verified on the tree (ACCESS/ADAPTER split-brain, fetchedAt string-only, nonChatModelIds Map/Record typing bug), and ran the fused design+plan pass - 4 gap-interview questions answered by the owner 4/4 (D1 registry fallback adapter-to-access, D2 fetchedAt string|null with an honest no-date render, D3 nonChatModelIds record form, D4 relay legs). Created the unit doc (AC1-AC5, S1-S3, obligations O1-O6; phase-lint PASS, unit-doc validate ok, provenance stamped), registered the ROADMAP Fixes row 04, bootstrapped the relay packet (relay check PASS), dispatched leg 1 through dispatch_relay, and closed the lane. The three relay legs then completed the unit in this session chain: P1 commit 8304cac1 (contract suite RED-to-GREEN, registration fixes per D1-D3), P2 commit ddf6db87 (check green, fmt clean), coherence-review leg cycle 1 REVIEW-PASS at 339fd33e with zero open findings. PR #19 open, unmerged, awaiting the human merge - forge-verified this session.
@@ -460,5 +463,6 @@ Auto close marker: previously committed append retained (session-close close re-
 - **Next:** Merge PR #19 (https://github.com/gtrabanco/pi-provider-core/pull/19 — Closes #15, OPEN, awaiting the human merge), then `bun run release` to consume the pending changeset fragments; next in the owner's ./pi namespace order: #2 → #12 → #1.
 
 ## 2026-12-25T17:38:33Z — main — manual
+
 - **Summary:** Follow-up to unit 04-registro-catalogo: PR #19 was already merged (forge-verified: MERGED at 2026-12-25T17:21:14Z) but issue #15 stayed OPEN because the PR body lacked a closing keyword. Closed #15 via `gh issue close` with a comment linking PR #19 as the fix.
 - **Next:** `bun run release` to consume the pending changeset fragments (the fix-15 one among them); then the owner's ./pi namespace order: #2 → #12 → #1.

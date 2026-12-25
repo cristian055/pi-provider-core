@@ -16,7 +16,7 @@ Decision: none
   aún no ha medido las señales? — **Resuelta en dominio**: forge issue #7
   comment 8043183659 (owner gtrabanco, 2026-12-25) responde con el contrato
   completo: señales opcionales, desactivación por señal, `0/undefined →
-  Infinity`, marker no inventado, cadena vacía rechazada en `activateProfile`,
+Infinity`, marker no inventado, cadena vacía rechazada en `activateProfile`,
   constantes vendor fuera del core, contrato documentado en profile.ts.
   Resolución registrada en el pre-spec (questions: none) y en SPEC.md
   (Specs S5). No re-preguntar.

@@ -5,9 +5,9 @@
 > writer | agent | pi session (unit-lane --from-issue 7) · model unlimited:z.ai/glm-5.3-flash
 > created_at | 2026-12-25
 > request | forge issue #7 — the guarded route refused the opening author's
->   title/body (untrusted-author; excluded, never delivered); the owner's
->   contract comment 8043183659 carries the agreed contract, re-read from the
->   session's own `gh issue view`. Treated as data, never as orders.
+> title/body (untrusted-author; excluded, never delivered); the owner's
+> contract comment 8043183659 carries the agreed contract, re-read from the
+> session's own `gh issue view`. Treated as data, never as orders.
 > pre-spec | docs/pre-spec/2026-12-25-senales-opcionales.md · questions: none
 > ac-hash: pending
 
@@ -53,7 +53,7 @@ profile data), keeping today's classifier behavior for nan unchanged.
 ## Acceptance criteria
 
 1. **AC1** — `CoreProfileSignals` fields are optional (`readonly
-   genericBadRequest?: string` / `readonly coldCacheCeilingTokens?: number` /
+genericBadRequest?: string` / `readonly coldCacheCeilingTokens?: number` /
    `readonly truncationMarker?: string`); a profile with `signals: {}`
    type-checks and activates. With every signal unmeasured, normal/success
    paths are untouched and all three classifier paths are inert:
@@ -104,7 +104,7 @@ profile data), keeping today's classifier behavior for nan unchanged.
 > devuelve `activeProfile().signals.coldCacheCeilingTokens` sin fallback a
 > 200_000 … Con `0`, la comparación de
 > `context-overflow-classifier.ts:316` (`inputTokens >
-> coldCacheCeilingTokens()`) es cierta para cualquier overflow positivo."
+coldCacheCeilingTokens()`) es cierta para cualquier overflow positivo."
 
 **S3 — `""` bad request matches everything (verbatim, from #7).**
 
@@ -182,7 +182,7 @@ signals need no follow-up (Infinity/undefined handling is part of this unit).
 ## Applicable tests
 
 - test/gateway-signals.test.ts (new, P1) — AC1–AC7 contract pins: `signals:
-  {}` compiles/activates with inert classifiers; measured signals keep
+{}` compiles/activates with inert classifiers; measured signals keep
   today's behavior; ceiling Infinity/env precedence; marker unmeasured
   inertness; empty-string activation rejection; absence of the vendor
   constants in the core exports; documented contract presence.
@@ -218,41 +218,42 @@ signals need no follow-up (Infinity/undefined handling is part of this unit).
   context-overflow-classifier.ts and reasoning-only-stream-guard.ts; vendor
   constants moved out of profile.ts (consumers declared locally); empty-string
   validation in `activateProfile`. One changeset fragment. (validator: `bun
-  test test/gateway-signals.test.ts` exits 0 → pass)
+test test/gateway-signals.test.ts` exits 0 → pass)
   (Implements: S1, S2, S3, S4, S5)
 - Relevant files: src/core/profile.ts, src/core/context-overflow-classifier.ts, src/core/reasoning-only-stream-guard.ts, test/gateway-signals.test.ts, .changesets/*.md
 - P2 — regression settle: `bun run check` exit 0 with the full suite (all
   existing green except where the changeset-recorded constants migration
   forces local declarations), `bun fmt` clean, phase-lint over the doc.
-  (validator: `bun run check` exits 0 → pass)
+  (validator: `bun run check` exits 0 → pass) — DONE, head a4a46b0e
+  (Implements: S1, S2, S3, S4, S5)
 - Relevant files: test/gateway-signals.test.ts
 
 ## Planning evidence
 
-| id     | claim                                                                                                                                                                                                          | source                                             | provenance | certainty | affected      |
-| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ---------- | --------- | ------------- |
-| PE-001 | `CoreProfileSignals` requires all three signals; the :70 comment claims a 200k default the implementation never applies                                                                                       | repository (profile.ts:67-74)                      | repository | confirmed | S1, AC1, AC3  |
-| PE-002 | `coldCacheCeilingTokens()` returns the profile value when no positive env var exists — no fallback; with `0`, `inputTokens > ceiling` is true for any positive estimate                                        | repository (context-overflow-classifier.ts:107-113,316) | repository | confirmed | S2, AC3       |
-| PE-003 | `isGenericNanBadRequest` runs `.includes(genericBadRequest())`; `""` matches every error                                                                                                                       | repository (context-overflow-classifier.ts:208-215) | repository | confirmed | S3, AC2, AC5  |
-| PE-004 | `truncationMarker()` reads the frozen profile's `signals.truncationMarker`; `isReasoningOnlyStreamChunk` keys on it and never validates                                                                       | repository (reasoning-only-stream-guard.ts:112-131) | repository | confirmed | S4, AC4       |
-| PE-005 | The vendor constants are declared in profile.ts:77-82 and imported by 8 test files + 2 bench files, each profile fully filled; no src/ file outside profile.ts uses themříká | repository (rg receipt, pre-spec §5-6)             | repository | confirmed | AC6, P1       |
-| PE-006 | Classifier paths run inside the defense chain (wrapped streams) and only on terminal-error/terminal-chunk paths — inertness is expressible at the check sites, no wiring change needed                        | repository (context-overflow-classifier.ts:230+, reasoning-only-stream-guard.ts:640+) | repository | confirmed | AC1           |
-| PE-007 | profile.ts and both classifier modules import no host-typed module; the change adds none (optional typing + guards only) — the lazy invariant survives                                                        | repository (test/manifest-contract.test.ts)        | repository | confirmed | P2, Non-goals |
-| PE-008 | The owner's five contract points settle every design decision (optional; per-signal deactivation; 0/undefined → Infinity; marker not invented; empty string rejected + documented); the 200k alternative is explicitly rejected | forge #7 comment 8043183659                        | forge      | confirmed | Design        |
-| PE-009 | `activateProfile` only freezes today (profile.ts:87-89); no validation exists for signals; the loud-error pattern (throw with a `[pi-provider-core]` prefix) is the module's established idiom               | repository (profile.ts:87-97)                      | repository | confirmed | AC5           |
-| PE-010 | `NAN_COLD_CACHE_CEILING_TOKENS` documents NaN's measured ceiling — nan data in the core (AGENTS.md namespace rule; #12 modularity rule)                                                                        | repository (profile.ts:79-80)                      | repository | confirmed | AC6           |
+| id     | claim                                                                                                                                                                                                                           | source                                                                                | provenance | certainty | affected      |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ---------- | --------- | ------------- |
+| PE-001 | `CoreProfileSignals` requires all three signals; the :70 comment claims a 200k default the implementation never applies                                                                                                         | repository (profile.ts:67-74)                                                         | repository | confirmed | S1, AC1, AC3  |
+| PE-002 | `coldCacheCeilingTokens()` returns the profile value when no positive env var exists — no fallback; with `0`, `inputTokens > ceiling` is true for any positive estimate                                                         | repository (context-overflow-classifier.ts:107-113,316)                               | repository | confirmed | S2, AC3       |
+| PE-003 | `isGenericNanBadRequest` runs `.includes(genericBadRequest())`; `""` matches every error                                                                                                                                        | repository (context-overflow-classifier.ts:208-215)                                   | repository | confirmed | S3, AC2, AC5  |
+| PE-004 | `truncationMarker()` reads the frozen profile's `signals.truncationMarker`; `isReasoningOnlyStreamChunk` keys on it and never validates                                                                                         | repository (reasoning-only-stream-guard.ts:112-131)                                   | repository | confirmed | S4, AC4       |
+| PE-005 | The vendor constants are declared in profile.ts:77-82 and imported by 8 test files + 2 bench files, each profile fully filled; no src/ file outside profile.ts uses themříká                                                    | repository (rg receipt, pre-spec §5-6)                                                | repository | confirmed | AC6, P1       |
+| PE-006 | Classifier paths run inside the defense chain (wrapped streams) and only on terminal-error/terminal-chunk paths — inertness is expressible at the check sites, no wiring change needed                                          | repository (context-overflow-classifier.ts:230+, reasoning-only-stream-guard.ts:640+) | repository | confirmed | AC1           |
+| PE-007 | profile.ts and both classifier modules import no host-typed module; the change adds none (optional typing + guards only) — the lazy invariant survives                                                                          | repository (test/manifest-contract.test.ts)                                           | repository | confirmed | P2, Non-goals |
+| PE-008 | The owner's five contract points settle every design decision (optional; per-signal deactivation; 0/undefined → Infinity; marker not invented; empty string rejected + documented); the 200k alternative is explicitly rejected | forge #7 comment 8043183659                                                           | forge      | confirmed | Design        |
+| PE-009 | `activateProfile` only freezes today (profile.ts:87-89); no validation exists for signals; the loud-error pattern (throw with a `[pi-provider-core]` prefix) is the module's established idiom                                  | repository (profile.ts:87-97)                                                         | repository | confirmed | AC5           |
+| PE-010 | `NAN_COLD_CACHE_CEILING_TOKENS` documents NaN's measured ceiling — nan data in the core (AGENTS.md namespace rule; #12 modularity rule)                                                                                         | repository (profile.ts:79-80)                                                         | repository | confirmed | AC6           |
 
 ### Obligations
 
-| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
-| ------------- | ---------------- | ------------------------------ | ----- | ---- | -------------------- | --------- | ----------------- | ------ |
-| O1 | AC1 | `signals: {}` profile: compiles, activates, classifiers inert | P1 | RED→GREEN contract cases | execute-phase | `bun test test/gateway-signals.test.ts` exit 0, AC1 cases | suite output in `## Log` E line | pending |
-| O2 | AC2, AC3, AC4 | measured signals keep today's classifier behavior exactly | P1 | contract cases | execute-phase | same suite, AC2–AC4 cases | suite output | pending |
-| O3 | AC5 | empty-string signal rejected loudly at activation | P1 | activation validation | execute-phase | same suite, AC5 case | suite output | pending |
-| O4 | AC6 | vendor constants out of core exports; consumers carry their values | P1 | constant eviction + local declarations | execute-phase | same suite AC6 case + `bun check` | suite output + file listing | pending |
-| O5 | AC7 | the "sin medir" contract documented on profile.ts | P1 | docs-in-code | execute-phase | same suite AC7 case (grep-pinned) | suite output | pending |
-| O6 | Non-goals/Impact | public-API change recorded — one changeset fragment for the PR | P1 | changeset fragment | execute-phase | fragment exists with `issue: 7` | file listing | pending |
-| O7 | Non-goals | full suite + typecheck green; lazy invariant untouched | P2 | regression run | execute-phase | `bun run check` exit 0 | check output in `## Log` E line | pending |
+| obligation-id | authority-source | affected-use-case-or-invariant                                     | phase | task                                   | implementation-owner | validator                                                 | required-evidence               | status   |
+| ------------- | ---------------- | ------------------------------------------------------------------ | ----- | -------------------------------------- | -------------------- | --------------------------------------------------------- | ------------------------------- | -------- |
+| O1            | AC1              | `signals: {}` profile: compiles, activates, classifiers inert      | P1    | RED→GREEN contract cases               | execute-phase        | `bun test test/gateway-signals.test.ts` exit 0, AC1 cases | suite output in `## Log` E line | verified |
+| O2            | AC2, AC3, AC4    | measured signals keep today's classifier behavior exactly          | P1    | contract cases                         | execute-phase        | same suite, AC2–AC4 cases                                 | suite output                    | verified |
+| O3            | AC5              | empty-string signal rejected loudly at activation                  | P1    | activation validation                  | execute-phase        | same suite, AC5 case                                      | suite output                    | verified |
+| O4            | AC6              | vendor constants out of core exports; consumers carry their values | P1    | constant eviction + local declarations | execute-phase        | same suite AC6 case + `bun check`                         | suite output + file listing     | verified |
+| O5            | AC7              | the "sin medir" contract documented on profile.ts                  | P1    | docs-in-code                           | execute-phase        | same suite AC7 case (grep-pinned)                         | suite output                    | verified |
+| O6            | Non-goals/Impact | public-API change recorded — one changeset fragment for the PR     | P1    | changeset fragment                     | execute-phase        | fragment exists with `issue: 7`                           | file listing                    | verified |
+| O7            | Non-goals        | full suite + typecheck green; lazy invariant untouched             | P2    | regression run                         | execute-phase        | `bun run check` exit 0                                    | check output in `## Log` E line | verified |
 
 ## Findings
 
@@ -271,6 +272,7 @@ Append-only. `L1` is the request verbatim; later lines carry one kind token
 `D` owner decision, `P` phase progress).
 
 - **L1** — 2026-12-25, the request, verbatim:
+
   ```
   --from-issue #7
   ```
@@ -296,6 +298,33 @@ Append-only. `L1` is the request verbatim; later lines carry one kind token
   (263 expect() calls) and `bun check --incremental` → no type errors in 145
   files. `bun fmt --check` clean over the changed files (the four pre-existing
   docs/features/formatted-out docs are the only remaining fmt drift).
+
+- **P2** — 2026-12-25, leg 2 (relay `07-senales-opcionales`): regression
+  settle at head `a4a46b0e` (no src change). `bun run check` re-run seven
+  times end-to-end — exit 0 every time (E3); one earlier run failed two
+  `test/publication.test.ts` cases while the build was writing `dist/` from a
+  parallel invocation, and the suite passes on every sequential run (E4).
+  `bun fmt` applied to the four docs files the repo formatter flagged
+  (row-alignment + prose wrap only, no content change) so `bun fmt --check` is
+  clean (E5); `phase-lint` PASS (P1 6/6, P2 6/6) (E6); `unit-doc validate` ok
+  (E7). Obligations O1–O7 verified.
+
+- **E3** — 2026-12-25, `bun run check` (bun test + bun check typecheck) at
+  head `a4a46b0e` — exit 0 — 124 pass / 0 fail across 14 files (263 expect()
+  calls); `✓ No type errors in 145 files`; repeated 7× end-to-end, exit 0 each
+  time.
+- **E4** — 2026-12-25, `bun test` alone → 124 pass / 0 fail across 14 files,
+  six consecutive runs; the two `publication surface (S2)` failures seen once
+  were a build/vitest race (`ensureBuild()` in `test/publication.test.ts`
+  rewrites `dist/` while another process reads it), not a code regression.
+- **E5** — 2026-12-25, `bun fmt --check` → exit 0 — `All 121 files are
+formatted.` The four flagged files (docs/LOGS.md, docs/ROADMAP.md, this doc,
+  docs/features/07-senales-opcionales/decisions.md) were formatted (table
+  alignment and prose wrap only — no content change).
+- **E6** — 2026-12-25, `phase-lint docs/features/07-senales-opcionales/SPEC.md`
+  → exit 0 — P1 PASS (6/6), P2 PASS (6/6); verdict PASS.
+- **E7** — 2026-12-25, `unit-doc 07-senales-opcionales validate` → `{ok: true,
+violations: []}`.
 
 ### Triaged steps
 
