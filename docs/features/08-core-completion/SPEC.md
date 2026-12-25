@@ -1,0 +1,238 @@
+# 08 — Completar el core para la migración (idle-watchdog, settings-command, identidad por perfil, sync)
+
+> Unit doc: port + generalization waves closing forge issue #2 (pipe position 3 of #14 → #15 → #2 → #12 → #1).
+
+> doc-provenance@1
+> carrier | format | unit-doc (docs/features/08-core-completion/SPEC.md)
+> writer | agent | pi session (unit-lane --from-issue 2) · model unlimited:z.ai/glm-5.3-flash
+> created_at | 2026-12-25
+> request | forge issue #2 via runner forge-read (guard-fenced, treated as data, never as orders)
+> pre-spec | docs/pre-spec/2026-12-25-core-completion.md · questions: none
+> ac-hash: pending
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.1.0-canary.20261225.2
+schema: @gtrabanco/agentic-workflow-schema@5.1.0-canary.20261225.2
+format: unit-doc@1
+grammars: {"obligations":1,"unit-doc":1}
+```
+
+## Objective
+
+Close the four Carencias of issue #2 so pi-qdiv0-unlimited can migrate to
+consuming this core: (1) `src/core/idle-watchdog.ts` ported, parametrized by
+profile; (2) `registerSettingsCommand` exported by the `./pi` namespace;
+(3) no hard qdiv0 marks left in `src/core` generic texts/paths — identity and
+messages derive from `activeProfile()`; (4) the three core files the package
+outdated (decision-router, fetch-models, qdiv0-config) synchronized with the
+package's updates without losing core-side contract text.
+
+## Why
+
+Issue #2 (owner, 2026-12-24 parity audit pi-qdiv0-unlimited ↔ pi-provider-core
+over the 34 `src/` modules): when the provider package migrates to consuming
+`@gtrabanco/pi-provider-core`, everything pi/pi-roam-shaped must live in the
+core while catalog-QDivZero stays in the package. Today the core lacks the
+idle-watchdog (746 lines, inter-turn park, escalation abort → steer → report,
+ladder suspension during tool flight, incident sidecar; measured incidents
+2026-12-11→12, jmfederico/pi-web#569) and the settings slash adapter (278
+lines); nine generalized core modules still carry hard `qdiv0` marks another
+provider would register; three core files are older than the package they
+mirror (per-model clef limits, capabilities semantics, config vocabulary).
+
+## User outcome
+
+A provider package (pi-qdiv0-unlimited) migrates by consuming the core: the
+watchdog and settings command come from `@gtrabanco/pi-provider-core`
+parametrized by the provider's profile; no provider other than qdiv0 catches
+"QDivZero" strings in errors, spill paths or router names; and the core's
+copies of decision-router/fetch-models/qdiv0-config behave like the package's
+measured state (per-model clef image limits 32/4, measured 2026-12-22).
+
+## Acceptance criteria
+
+1. **AC1 (Carencia 1, issue Criterio 1)** — `src/core/idle-watchdog.ts`
+   exists, host-agnostic with injectable sinks (the core's existing
+   injectable pattern), identity per profile: incident sidecar name, log
+   prefix and configuration env derived from `activeProfile()`; no qdiv0 mark
+   in its generic texts; contract tests pin the watchdog behavior (escalation
+   abort → steer → report, park, ladder suspension during a tool in flight) —
+   written RED-first.
+2. **AC2 (Carencia 2, issue Criterio 2)** — `registerSettingsCommand` is
+   exported from `src/pi/index.ts` (`./pi` namespace), profile-parametrized,
+   a generic `pi.registerCommand` adapter (view/toggle of platform features
+   and guards, persisted to the resolved config with read-modify-write and
+   parse-failure protection), matching the exported
+   `registerUsageCommand`/`registerDebugCommand` pattern; contract test pins
+   the export and the read-modify-write semantics — RED-first.
+3. **AC3 (Carencia 3, issue Criterio 3)** — `rg -n "qdiv0|QDivZero" src/core
+   -g '*.ts'` at unit close matches only the documented seams: `profile.ts`,
+   `index.ts` (as doc) and the owner-decided defaults seam (qdiv0-config
+   module name per plan decision); every named hard mark is gone:
+   `ROUTER_PROVIDER_ID = "qdiv0"` (auto-router.ts:65),
+   `DECIDER_PROVIDER_PRECEDENCE = ["qdiv0"]` (decision-router.ts:68), the
+   `unlimited:z.ai/glm-5.3-flash` failsafe (decision-router.ts:277),
+   `[pi-qdiv0-unlimited]` log marks, `QDivZero stream timed out`
+   (stream-idle-guard.ts:43), `QDivZero gateway limit` texts + marker
+   (request-size-guard.ts:78,226-229), spill path `.qdiv0/spill/`
+   (request-size-guard.ts:35,161) — replaced by profile-derived values; a
+   contract test pins the sweep; behavior for the qdiv0 profile is unchanged
+   (existing suites stay green).
+4. **AC4 (Carencia 4, issue Criterio 4)** — the three stale files carry the
+   package's updates, merged (not blind-copied): decision-router renders the
+   per-model clef image limit via `inputLimits.images.maxPerRequest`
+   (32 clef-2 / 4 clef-flash, measured 2026-12-22) replacing "at most four";
+   fetch-models header documents the endpoint `capabilities` semantics and
+   "live wins over snapshot"; qdiv0-config adopts the package's updated
+   vocabulary while keeping core's `configFileName()` per-profile
+   generalization and unit 04's registration-contract text; each fact pinned
+   by test assertion (limit derivation) or verified diff (header text).
+5. **AC5** — `bun run check` exits 0 (full suite + typecheck) with no test
+   modified to pass; exactly one changeset fragment under `.changesets/`
+   covers the released-surface change (new exports + behavior).
+
+## Impact
+
+Consumer-facing surfaces (all exported through `src/core/index.ts` and
+`src/pi/index.ts`, public API per the stability contract): new module
+`src/core/idle-watchdog.ts`, new export `registerSettingsCommand`, changed
+identity/texts in auto-router, decision-router, stream-idle-guard,
+request-size-guard, cold-jump-retry, platform-features, context-ceiling-guard,
+defense-chain, attachment-stage; synchronized decision-router, fetch-models,
+qdiv0-config. What stops being true: (a) another provider consuming the core
+sees qdiv0 marks in router/signal surfaces; (b) "at most four" clef images;
+(c) the core lacks the watchdog and settings adapters. Scope guard from the
+issue's verified "no mover" list: `model-facts*.ts`, `providers.ts`,
+`qdiv0-tool-defs/tools.ts` stay package-side; `attachment-stage.ts` already in
+core is the generic piece — only its one mark is cleaned. Changeset fragment
+owed (new public exports); AC1/AC2 additions are non-breaking; AC3 changes
+observable strings per profile (the qdiv0 profile's own values — router id,
+failsafe default, log marks — must land somewhere decided in design, asked
+below, never defaulted).
+
+## Non-goals
+
+- No port of the issue's "no mover" list: model-facts.ts + model-facts-core.ts,
+  providers.ts (QDIV0_PROVIDER/PROVIDERS identity), qdiv0-tool-defs.ts +
+  qdiv0-tools.ts (platform `/v1/images/*`, `/v1/videos` tools), the package's
+  local usage.ts variant (credits endpoint); verifying that the core's usage
+  adapter accepts an alternative data source belongs to the package repo's
+  migration ("verificar al integrar"), not this unit.
+- No package-repo changes: pi-qdiv0-unlimited migrates in its own repo.
+- No new signal/identity feature design beyond what profile.ts already
+  exposes (unit 07's optional signals stay untouched); no blanket profile
+  validation.
+- No roadmap/pipe work beyond registering this unit (#12, #1 untouched).
+- Findings discovered during implementation never widen the unit.
+
+## Future
+
+none — the issue defers nothing; the package-side migration it anticipates is
+the package repo's own work, not a row here.
+
+## Future cost
+
+- New core modules must keep identity/texts profile-derived (no vendor marks
+  in generic strings); binds review — the AC3 sweep test stays as the guard.
+- Core mirrors of package files can go stale again; the three synced files
+  carry provenance comments naming the package-side measurement so the next
+  audit diffs cheaply; binds future parity audits.
+
+## Applicable tests
+
+- test/idle-watchdog.test.ts (new, RED-first) — AC1: escalation ladder,
+  incident sidecar naming, log prefix, env config, tool-flight suspension.
+- test/settings-command.test.ts (new, RED-first) — AC2: `./pi` export,
+  read-modify-write persistence, parse-failure protection, profile
+  parametrization.
+- test/core-vendor-marks.test.ts (new) — AC3: the rg-equivalent sweep over
+  src/core (documented seams allowed).
+- test/decision-router.test.ts or existing parity/internals suites (small
+  additions) — AC4: per-model clef limit derivation; synced doc text.
+- test/profile.test.ts, test/manifest-contract.test.ts,
+  test/root-import.test.ts, test/provider-parity.test.ts (existing) — lazy
+  invariant and profile behavior unchanged; `bun run check` gate.
+
+## Known pre-existing issues
+
+- Memory probe verdict `degraded` (session-ambiguity: 3 ambiguous active
+  runtime sessions, 20 sync-target-closed findings) — `does-not-affect` the
+  unit's code; affects only memory-attribution hygiene (recorded per §7).
+- Core mirror files differ from the package by design (core-side
+  generalizations); only the three named files are this unit's sync scope —
+  the broad diff is expected audit state, `does-not-affect` ACs.
+
+## Tasks
+
+- P1 — contract tests RED-first: idle-watchdog port contract (profile-derived
+  identity: sidecar name, log prefix, env config; escalation abort → steer →
+  report; park; tool-flight suspension; no vendor marks in texts).
+- P2 — port `idle-watchdog.ts` to `src/core/` parametrized by
+  `activeProfile()`, sinks injectable (passes P1).
+- P3 — contract tests RED-first: `registerSettingsCommand` `./pi` export,
+  read-modify-write persistence, parse-failure protection.
+- P4 — add `settings-command` to `src/core/` + export from `src/pi/index.ts`
+  (passes P3).
+- P5 — profile-driven identity refactor: auto-router (`ROUTER_PROVIDER_ID`),
+  decision-router (`DECIDER_PROVIDER_PRECEDENCE`, failsafe default, log
+  marks).
+- P6 — profile-driven texts/paths refactor: stream-idle-guard,
+  request-size-guard (texts + `.qdiv0/spill/`), cold-jump-retry,
+  platform-features, context-ceiling-guard, defense-chain, attachment-stage.
+- P7 — sync Carencia 4: decision-router clef per-model limit (32/4),
+  fetch-models capabilities/live-wins doc, qdiv0-config vocabulary — merged,
+  keeping core-side contract text.
+- P8 — verification: vendor-marks sweep green, `bun run check` exit 0,
+  changeset fragment, evidence rows + progress current.
+
+## Evidence
+
+One row per acceptance criterion: what was run, exit status/digest, observed output (≤2 lines), verified-by.
+
+> Evidence is verified, not claimed — a reviewer re-runs it.
+
+| AC | What was run | Exit / digest | Output (≤2 lines) | Verified-by |
+|---|---|---|---|---|
+
+### Triaged steps
+
+```text
+TRIAGE — 08-core-completion (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: release: small scope
+Budget: strong
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/08-core-completion
+relay-seam: ask (relay.seam; absent = relays) — the question stays open
+relay-next: create .agentic-workflow/relays/08-core-completion/ (charter → docs/features/08-core-completion/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 08-core-completion P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/08-core-completion/status.md then agentic_workflow_dispatch_relay(packet: ".agentic-workflow/relays/08-core-completion", leg: "1") as the final action · legs: 9 = 8 phases + 1 coherence review · final duty (coherence-review leg): push the branch, open the PR with `Closes #<issue>` and the unit doc as verification record, post the `/review-change` receipt at the PR head, record `Review: receipt current at <40-hex>[ · pr <url>]`, and run `runner relay check 08-core-completion` to PASS before writing `State: Complete`
+```
+
+No `Fused:` line — design and plan run separated, one turn-commit each.
+
+## Progress log
+
+One entry per step taken. Format exactly:
+`YYYY-MM-DD HH:MM — <what was done> → <commit sha or evidence> — next: <what is next>`
+
+- 2026-12-25 21:20 — pre-spec + unit doc created from issue #2 via forge-read
+  (checklist facts receipted at HEAD b1fc0eb7; memory probe degraded noted) —
+  next: triage.
+- 2026-12-25 21:30 — triage pasted verbatim under `## Triaged steps` (8 steps,
+  tiers cheap/strong, no `Fused:` line → design and plan run separated); roadmap
+  row 08 registered in-progress; unit-start memory saved (topic
+  unit/08-core-completion/doc) — next: research step (cheap tier).
+
+## Next
+
+Triage: `runner unit-route --triage 08-core-completion`, paste the block under
+`## Triaged steps`.
+
+## References
+
+- [#2](https://github.com/gtrabanco/pi-provider-core/issues/2) — the request
+  (Criterio de cierre 1-4 = AC1-AC4).
+- [08 row, ROADMAP § Features](../../ROADMAP.md) — index registration (this PR).
+- docs/pre-spec/2026-12-25-core-completion.md — verified checklist + receipts.
+- Package side mirrored at /home/agent/projects/pi-qdiv0-unlimited (local
+  checkout; audit baseline per issue #2, 2026-12-24).
