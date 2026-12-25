@@ -449,3 +449,5 @@ specs, then land the `pruneToolResultMedia` port in `src/core/request-size-guard
 
 - **Summary:** Session 01a2adfe (relay leg 2 → 3 handoff, unit 04-registro-catalogo): the entry prose was committed at `dc29a397`; this closing append is the session's own uncommitted delta for `session-close close` to verify and commit.
 - **Next:** unchanged — merge PR #19 (OPEN, awaiting human merge), then `bun run release`.
+
+Auto close marker: previously committed append retained (session-close close re-run).
