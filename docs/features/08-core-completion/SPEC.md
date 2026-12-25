@@ -195,6 +195,7 @@ One row per acceptance criterion: what was run, exit status/digest, observed out
 | AC | What was run | Exit / digest | Output (≤2 lines) | Verified-by |
 |---|---|---|---|---|
 | AC1 | `bun test test/idle-watchdog.test.ts` then `bun run check` (commit 357d6e44) | 25 pass / 0 fail · 149 pass / 0 fail · typecheck clean | `Ran 25 tests across 1 file`; `Ran 149 tests across 15 files`; `rg -n "qdiv0\|QDivZero" src/core/idle-watchdog.ts` → exit 1 | leg 1 (P1+P2) |
+| AC2 | `bun test test/settings-command.test.ts` then `bun run check` (commit 345102b1) | 14 pass / 0 fail · 163 pass / 0 fail · typecheck clean | `Ran 14 tests across 1 file`; `Ran 163 tests across 16 files`; `./pi` export `registerSettingsCommand` pinned by the suite | leg 2 (P3+P4) |
 
 ### Triaged steps
 
@@ -234,6 +235,13 @@ One entry per step taken. Format exactly:
   identity resolved per read, never frozen at module load; changeset fragment
   `2026-12-25-feature-idle-watchdog.md` — commit 357d6e44 — next: P3+P4
   (settings-command, leg 2).
+- 2026-12-25 21:46 — P3+P4: RED suite `test/settings-command.test.ts` (0 pass /
+  1 fail, module absent), then `src/core/settings-command.ts` parametrized by
+  `activeProfile()` (`<id>-settings`, config file `configFileName()`, env
+  override notes per profile), exported from `src/core/index.ts` and the `./pi`
+  namespace; read-modify-write with parse-failure protection; changeset
+  fragment `2026-12-25-feature-settings-command.md` — commit 345102b1 —
+  next: P5 (profile-driven identity refactor, auto-router + decision-router).
 
 ## Next
 
