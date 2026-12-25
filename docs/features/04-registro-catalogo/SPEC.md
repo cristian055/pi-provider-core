@@ -90,12 +90,16 @@ snapshot has no fetch date.
 
 **S3 — nonChatModelIds shape (verified on this tree 2026-12-25, pre-spec §5).**
 
-`catalog-access.ts:17` declares `ReadonlyMap<string, unknown>` while
-`fetch-models.ts:122-127` duck-checks `typeof === "object"` and casts to
-`Readonly<Record<string, string>>`, consumed by indexed access — a `Map`
-install returns `undefined` per key and every model silently classifies as
-chat. The historical name (`NON_CHAT_MODEL_IDS`) and the pre-seam consumer
-speak the record form. Route: AC4/D3.
+> "`catalog-access.ts:17` declara `ReadonlyMap<string, unknown>` mientras
+> `fetch-models.ts:122-127` hace duck-check `typeof === "object"` y castea a
+> `Readonly<Record<string, string>>`, consumido por acceso indexado — una
+> instalación `Map` devuelve `undefined` por clave y cada modelo se clasifica
+> silenciosamente como chat. El nombre histórico (`NON_CHAT_MODEL_IDS`) y el
+> consumidor pre-seam hablan la forma record." (paraphrase of the verified
+> fact, receipts: pre-spec §5)
+
+The historical name (`NON_CHAT_MODEL_IDS`) and the pre-seam consumer speak the
+record form. Route: AC4/D3.
 
 ## Impact
 
@@ -162,9 +166,9 @@ none — nothing deferred by the owner in issue #15.
 
 - P1 — RED contract suite `test/catalog-registration.test.ts`: AC1 (access-only install satisfies the three passthroughs), AC2 (dual-install precedence + clear-hook independence), AC3 (`fetchedAt` no-date and dated catalog render in the debug report), AC4 (access record shape consumed by `NON_CHAT_MODEL_IDS`) — then make GREEN per D1 (adapter resolution) and D2/D3 (meta shape) in catalog-registry.ts, catalog-access.ts, catalog-meta.ts and the debug-report render site; one changeset fragment. (validator: `bun test test/catalog-registration.test.ts` exits 0 → pass) — TODO
   (Implements: S1, S2, S3)
-- Relevant files: src/core/catalog-registry.ts, src/core/catalog-access.ts, src/core/catalog-meta.ts, src/core/debug-report.ts, src/core/fetch-models.ts, test/catalog-registration.test.ts, .changesets/ (one fragment)
-- P2 — regression settle: `bun run check` exit 0 with the full suite (AC5), `bun fmt` clean, phase-lint over the doc. (validator: `bun run check` exits 0 → pass)
-  (Implements: AC5)
+- Relevant files: src/core/catalog-registry.ts, src/core/catalog-access.ts, src/core/catalog-meta.ts, src/core/debug-report.ts, src/core/fetch-models.ts, test/catalog-registration.test.ts, .changesets/*.md
+- P2 — regression settle: `bun run check` exit 0 with the full suite (AC5), `bun fmt` clean, phase-lint over the doc; re-verifies S1–S3 hold at the unit head. (validator: `bun run check` exits 0 → pass)
+  (Implements: S1, S2, S3)
 - Relevant files: test/catalog-registration.test.ts
 
 ## Planning evidence
@@ -210,11 +214,30 @@ Append-only. `L1` is the request verbatim; later lines carry one kind token
   ```
   --from-issue #15
   ```
+- **P1** — 2026-12-25 · P · triage PASSED (block above, verbatim); relay seam answered by owner D4 (relay legs); planning committed f35cd779; next: bootstrap packet + dispatch leg 1 (P1).
 
 ### Triaged steps
 
+```text
+TRIAGE — 04-registro-catalogo (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: release: small scope
+Budget: strong
+Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/04-registro-catalogo
+relay-seam: ask (relay.seam; absent = relays) — the question stays open
+relay-next: create .agentic-workflow/relays/04-registro-catalogo/ (charter → docs/features/04-registro-catalogo/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 04-registro-catalogo P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/04-registro-catalogo/status.md then agentic_workflow_dispatch_relay(packet: ".agentic-workflow/relays/04-registro-catalogo", leg: "1") as the final action · legs: 3 = 2 phases + 1 coherence review · final duty (coherence-review leg): push the branch, open the PR with `Closes #<issue>` and the unit doc as verification record, post the `/review-change` receipt at the PR head, review `Review: receipt current at <40-hex>[ · pr <url>]`, and run `runner relay check 04-registro-catalogo` to PASS before writing `State: Complete`
+```
+
+Triage pasted verbatim (machine block); relay seam answered D4 (relay legs).
+Research already ran at unit creation (pre-spec fact checklist) and the fused
+design+plan passed in one conductor session (the block carries the `Fused:`
+line; decisions D1–D4, sources referenced in the pre-spec and planning evidence).
+
 ## Next
 
+Bootstrap the relay packet and dispatch leg 1 (P1) per D4.
 ## References
 
 - Issue #15 (folds #9, #10): https://github.com/gtrabanco/pi-provider-core/issues/15
