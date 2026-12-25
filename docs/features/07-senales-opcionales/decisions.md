@@ -36,3 +36,7 @@ Decision: none
   explícitamente, y los otros dos son el mismo dato vendor bajo la misma
   regla; el AC6 los agrupa. El changeset registra la eliminación de las tres
   exportaciones (breaking para consumidores externos que las importaran).
+- **D4** — 2026-12-25 · Q · owner — ¿relay legs o inline para las fases del
+  unit? — **Resuelta por el owner en chat**: "relay legs". Paquete
+  bootstrappeado con `State: Active`, y la leg 1 (P1) se despacha como acción
+  final del turno vía `agentic_workflow_dispatch_relay`.
