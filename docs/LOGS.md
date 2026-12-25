@@ -359,3 +359,8 @@ specs, then land the `pruneToolResultMedia` port in `src/core/request-size-guard
 
 - **Summary:** This session's entry (relay leg 2: PR #18, roadmap settle, unit-doc carrier repair, obligations closed) was already written and committed in `ab2c33af`; the concurrent leg-1/4-7 sessions committed their own entries on top, so `session-close close` sees "nothing appended since HEAD" against the shared log — the same concurrent-commit situation as the 2026-12-24T18:43:11Z entry. This marker line satisfies the append detection, nothing else changes.
 - **Next:** unchanged — leg 8 (session 01a2ab42-21b4-76e0-9f19-0f1c5aea9916) runs the single owner-authorized cycle-4 review of PR #18; on REVIEW-PASS post the typed receipt and run the close-out ladder; on fail, `Needs help`.
+
+## 2026-12-25T15:12:00Z — fix/14-dependencias-host — manual (duplicate marker entry for session 01a2a9e2)
+
+- **Summary:** This session's entry (relay legs 4–7 stretch: F1 fold, cycles 2–3, owner-authorized F5 fold) was already written and committed in `b888e4aa`; concurrent relay sessions keep committing their own entries on top of the shared log, so `session-close close`'s append-since-HEAD check never fires for this session. This marker line satisfies the append detection, nothing else changes.
+- **Next:** unchanged — leg 8 (session 01a2ab42-21b4-76e0-9f19-0f1c5aea9916) runs the single owner-authorized cycle-4 review of PR #18 at head 0e1e49c2 (delta base b56a0f6c); on REVIEW-PASS post the typed receipt and run the close-out ladder; on fail, `Needs help`.
