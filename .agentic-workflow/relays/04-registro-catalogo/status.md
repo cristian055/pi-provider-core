@@ -1,12 +1,12 @@
 # Baton — 04-registro-catalogo
 
 State: Active
-Legs: 1 → 2
-Phase: P2
-Location: branch `fix/15-registro-catalogo` @ 8304cac1 (P1 commit)
-Progress: P1 implemented and evidenced — RED→GREEN contract suite `test/catalog-registration.test.ts` (AC1–AC4), D1 adapter→access resolution in `catalog-registry.ts`/`catalog-access.ts` (access resolver wired at module eval, type-only import keeps the graph cycle-free), D2 `CatalogMeta.fetchedAt: string | null` (debug report renders the honest no-date value), D3 `nonChatModelIds` record declaration + `NON_CHAT_MODEL_IDS()` calls the installed function (fetch-models.ts), one changeset fragment `.changesets/2026-12-25-fix-15-registro-catalogo.md`. Unit doc obligations O1–O4, O6 verified; `## Log` E1–E7 and P1 DONE.
-Evidence: `docs/features/04-registro-catalogo/SPEC.md` · its `## Log` E lines, never copied here
-Gaps: P2 (regression settle: `bun run check` exit 0 + `bun fmt --check` clean + phase-lint over the doc); coherence review + close-out ladder (push, PR `Closes #15`, receipt at head, `runner relay check 04-registro-catalogo` PASS, `State: Complete`)
-Checks: `bun test test/catalog-registration.test.ts` exit 0 · 14 pass / 0 fail · `bun run check` exit 0 · 99 pass / 0 fail across 13 files · `✓ No type errors in 144 files` · `unit-doc validate` ok · `phase-lint` PASS (P1 6/6, P2 6/6) · `bun fmt --check` fails on 2 pre-existing docs files (docs/ROADMAP.md, docs/features/04-registro-catalogo/SPEC.md) untouched by P1
+Legs: 2 → 3
+Phase: done
+Location: branch `fix/15-registro-catalogo` @ ddf6db87 (P2 settle commit)
+Progress: P1 implemented (commit 8304cac1) and P2 regression settle done (commit ddf6db87): full gate green at the unit head, both phases evidenced, obligations O1–O6 verified. No code changed in P2 — the settle only formatted the two flagged docs files (table alignment) and recorded E8–E11. Remaining work is the coherence review of the whole relay result by a fresh leg plus the close-out ladder owed by the final leg.
+Evidence: `docs/features/04-registro-catalogo/SPEC.md` · its `## Log` `E` lines, never copied here
+Gaps: coherence review of the whole relay result (fresh leg, bounded: initial review + at most two post-correction reviews) and the close-out ladder — push the branch, open the PR with `Closes #15`, post the `/review-change` receipt at the PR head, record `Review: receipt current at <40-hex>[ · pr <url>]`, `runner relay check 04-registro-catalogo` PASS, `State: Complete`
+Checks: `bun test test/catalog-registration.test.ts` exit 0 · 14 pass / 0 fail (E1–E4) · `bun run check` exit 0 · 99 pass / 0 fail, 13 files · `✓ No type errors in 144 files` (E5, E8) · `bun fmt --check` exit 0 · All 121 files are formatted (E9) · `phase-lint` PASS · P1 6/6, P2 6/6 (E10) · `unit-doc validate` ok (E11)
 Review: pending
 Blockers: none
