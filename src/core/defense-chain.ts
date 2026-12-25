@@ -53,7 +53,7 @@ import { activeProfile } from "./profile.ts";
 export interface DefenseChainOptions {
   /** Injected api key cache-anomaly sink; omitted uses the agent-dir JSONL file. */
   cacheAnomalySink?: CacheAnomalySink;
-  /** Response-ray sink; omitted matches the qdiv0/NaN factory (no ray capture). */
+  /** Response-ray sink; omitted means no ray capture (the factory default). */
   responseRaySink?: ResponseRaySink;
   /** HTTP-attempt sink; omitted uses the agent-dir JSONL file. */
   httpAttemptSink?: HttpAttemptSink;

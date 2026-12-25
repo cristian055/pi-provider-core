@@ -1,9 +1,9 @@
 /**
  * Streaming idle guard — the wedge fix for "session hangs forever".
  *
- * Root cause (measured against `~/.pi/agent/qdiv0-http-attempts.jsonl`,
- * sessions 01a25b61-730d and 01a25b3f-07d9, 2026-12-09): the QDivZero gateway
- * occasionally opens a 200 SSE response and then never emits a single byte.
+ * Root cause (measured against the provider's http-attempts sidecar, sessions
+ * 01a25b61-730d and 01a25b3f-07d9, 2026-12-09): the gateway occasionally
+ * opens a 200 SSE response and then never emits a single byte.
  * pi-ai's openai-completions api has no per-chunk inactivity bound — its
  * `timeoutMs` maps to the OpenAI client's whole-request timeout only when the
  * caller sets it — so the assistant turn waits forever and the session wedges
@@ -24,24 +24,34 @@
  *   - `timeoutMs: 0` disables the guard entirely (opt-out, documented);
  *   - non-stream or null bodies pass through unguarded — 503/HTML error pages
  *     settle on their own and pi-ai already retries those;
- *   - configuration: `QDIV0_STREAM_IDLE_TIMEOUT_MS` env override, default
+ *   - configuration: `<envPrefix>_STREAM_IDLE_TIMEOUT_MS` (with the generic
+ *     `PI_CORE_` alias) env override, default
  *     `DEFAULT_STREAM_IDLE_TIMEOUT_MS` (generous: reasoning models can think
- *     between visible SSE events, but QDivZero always emits reasoning chunks,
- *     so truly silent gaps are gateway failures).
+ *     between visible SSE events, but a healthy gateway always emits
+ *     reasoning chunks, so truly silent gaps are gateway failures).
  */
 
 import type { ProviderStreams } from "@earendil-works/pi-ai";
+import { activeProfile, envCandidates, resolveEnv } from "./profile.ts";
 
 /** Default idle window. Generous: a healthy stream never gaps this long. */
 export const DEFAULT_STREAM_IDLE_TIMEOUT_MS = 90_000;
 
-/** Env override read once per wrap, documented in the README. */
-export const QDIV0_STREAM_IDLE_TIMEOUT_MS_ENV = "QDIV0_STREAM_IDLE_TIMEOUT_MS";
+/** The env family suffix of the idle window, per profile. */
+export const STREAM_IDLE_TIMEOUT_MS_SUFFIX = "STREAM_IDLE_TIMEOUT_MS";
+
+/** The env override name for the active profile (documented in the README). */
+export function streamIdleTimeoutEnvName(): string {
+  return envCandidates(STREAM_IDLE_TIMEOUT_MS_SUFFIX)[0]!;
+}
 
 /** The error every idle abort produces (transport wording pi-ai retries). */
-export const STREAM_IDLE_ABORT_MESSAGE =
-  "QDivZero stream timed out: idle — no bytes received within the inactivity window " +
-  "(see QDIV0_STREAM_IDLE_TIMEOUT_MS). The request is retryable.";
+export function streamIdleAbortMessage(): string {
+  return (
+    `${activeProfile().name} stream timed out: idle — no bytes received within the inactivity window ` +
+    `(see ${streamIdleTimeoutEnvName()}). The request is retryable.`
+  );
+}
 
 /** The settled shape of one `reader.read()` call (Alias: missing from bun-types). */
 interface ReadableStreamReadResult<T> {
@@ -60,7 +70,7 @@ export interface StreamIdleGuardOptions {
 
 function resolveTimeoutMs(options: StreamIdleGuardOptions): number {
   if (options.timeoutMs !== undefined) return options.timeoutMs;
-  const raw = process.env[QDIV0_STREAM_IDLE_TIMEOUT_MS_ENV];
+  const raw = resolveEnv(STREAM_IDLE_TIMEOUT_MS_SUFFIX);
   if (raw !== undefined && raw !== "") {
     const parsed = Number(raw);
     if (Number.isFinite(parsed) && parsed >= 0) return parsed;
@@ -77,7 +87,7 @@ function isGuardableBody(
 
 /**
  * Wrap a Response so `idleTimeoutMs` of silence anywhere in the body surfaces
- * STREAM_IDLE_ABORT_MESSAGE as a read error. Bytes reset the timer; a caller
+ * the profile's idle abort message as a read error. Bytes reset the timer; a caller
  * abort or a delegate error propagates unchanged. Implemented as a pull
  * stream whose pending `read()` is unblocked by resolving with an idle error
  * when the timer fires — a `reader.cancel` alone would not wake a read that
@@ -103,7 +113,7 @@ function guardResponse(
     clearTimeoutImpl(timer);
     timer = setTimeoutImpl(() => {
       if (closed || idleError) return;
-      const error = new Error(STREAM_IDLE_ABORT_MESSAGE);
+      const error = new Error(streamIdleAbortMessage());
       idleError = error;
       const kick = idleKick;
       idleKick = null;
@@ -137,7 +147,7 @@ function guardResponse(
     "abort",
     () => {
       settle();
-      const error = new Error(STREAM_IDLE_ABORT_MESSAGE);
+      const error = new Error(streamIdleAbortMessage());
       const kick = idleKick;
       idleKick = null;
       kick?.(error);

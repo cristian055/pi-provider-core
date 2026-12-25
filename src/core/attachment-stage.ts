@@ -14,7 +14,7 @@ export interface StagedAttachment {
 /** Module-level stage, emptied by `takeStagedAttachments()`. */
 const staged: StagedAttachment[] = [];
 
-/** Per-request gateway limits (measured on the qdiv0 multimodal launch). */
+/** Per-request gateway limits (measured on a multimodal launch). */
 export const MAX_ATTACHMENTS_PER_REQUEST = 10;
 export const MAX_ATTACHMENT_TOTAL_BYTES = 50 * 1024 * 1024;
 

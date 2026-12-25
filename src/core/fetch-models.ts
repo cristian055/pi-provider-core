@@ -1,5 +1,5 @@
 /**
- * Runtime model catalog for NaN-compatible providers.
+ * Runtime model catalog for provider-compatible gateways.
  *
  * Two layers, composed at every read:
  *
@@ -11,10 +11,13 @@
  *  2. Runtime fetch of the provider's own `GET /models`. The endpoint reports
  *     more than ids: `mode` (`chat`, `embedding`, `rerank`, `audio_speech`,
  *     `audio_transcription`, …), `max_input_tokens` and `max_output_tokens`
- *     (verified 2026-12-04). Those are the gateway's own numbers, so they
- *     describe a model the day NaN launches it — before any package update and
- *     with no docs parse — and they **win over the committed snapshot**,
- *     because NaN changes them without telling anyone (glm5.3 went 512K → 1M;
+ *     (verified 2026-12-04), plus the gateway's own `capabilities` array — a
+ *     row that lists `completion` is a chat model, one that lists only a
+ *     non-chat capability (e.g. `embedding`) or `decision` is not. Those are
+ *     the gateway's own numbers and claims, so they describe a model the day
+ *     the provider launches it — before any package update and with no docs
+ *     parse — and **live wins over the committed snapshot**, because a
+ *     gateway changes them without telling anyone (glm5.3 went 512K → 1M;
  *     deepseek-v4-flash's `max_tokens` ceiling of 32,768 was lifted between
  *     2026-10-02 and 2026-12-04).
  *
@@ -23,7 +26,8 @@
  * data keeps the snapshot's non-limit capabilities and takes the endpoint's
  * limits; an uncatalogued live id takes the endpoint's limits and stays
  * conservative about everything else (text input, no reasoning claim, zero
- * cost) — nothing is fabricated. On fetch failure, timeout, or an unusable
+ * cost) — nothing is fabricated. A cell the row omits is *unmeasured* and
+ * leaves the snapshot value alone. On fetch failure, timeout, or an unusable
  * response, callers fall back to the snapshot so startup is never blocked.
  *
  * The discovered limits are kept in a module-level map because the read-time
@@ -236,15 +240,19 @@ export interface LiveModelListOptions {
 }
 
 /**
- * One row of NaN's `GET /models` as far as this provider reads it.
+ * One row of the provider's `GET /models` as far as this module reads it.
  *
  * Verified 2026-12-11 against the live endpoint (28 rows): every capability
  * row publishes `display_name`, `context_window`, `max_input_tokens`,
  * `max_output_tokens`, `max_tokens_semantics`, `mode`,
- * `reasoning_effort_levels` and the `supports_*` flags (issue #101). These are
- * the gateway's own numbers and claims, so they describe a model the day it is
- * launched — no package release, no docs parse, no models.dev mirror in the
- * middle.
+ * `reasoning_effort_levels` and the `supports_*` flags (issue #101). Some
+ * gateways publish the same facts as a `capabilities` string array (`completion`,
+ * `tools`, `vision`, `embedding`, `audio_transcription`, `decision` — verified
+ * 2026-12-09, 43 rows): `completion` marks a chat model and `decision` a System
+ * One classifier, so the array is read through the same tri-state rule as the
+ * flags. These are the gateway's own numbers and claims, so they describe a
+ * model the day it is launched — no package release, no docs parse, no
+ * models.dev mirror in the middle.
  *
  * Tri-state, never `boolean | undefined` conflated with `false` (issue #101
  * S3): a `supports_*` value of `true` is recorded, `false` is recorded, and
@@ -256,7 +264,7 @@ export interface LiveModelListOptions {
  */
 export interface LiveModelCapabilities {
   id: string;
-  /** `chat`, `embedding`, `rerank`, `audio_speech`, `audio_transcription`, `image_generation`, `video_generation`, … */
+  /** `chat`, `embedding`, `rerank`, `audio_speech`, `audio_transcription`, `image_generation`, `video_generation`, `decision`, … */
   mode?: string;
   /** The gateway's display name, e.g. "Qwen 4 35B A3B". */
   displayName?: string;

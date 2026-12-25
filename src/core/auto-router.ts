@@ -1,5 +1,5 @@
 /**
- * `qdiv0/auto` — the decision router virtual model.
+ * `<id>/auto` — the decision router virtual model.
  *
  * A virtual model that routes every turn to a physical chat model chosen by
  * ONE System One decision: is the opening prompt complex or standard work?
@@ -7,9 +7,13 @@
  * resolve the strongest AVAILABLE `unlimited:*` chat model at route time —
  * `glm-5.3-flash` for complex work on Pro, the strongest Qwen on Basic — and
  * Qwen4 35B-A3B for standard work. A credit-priced target only ever runs
- * when the owner pins it in `pi-qdiv0-config.json`.
+ * when the owner pins it in the profile's config file.
  *
- * Policy (see src/qdiv0-config.ts):
+ * Identity is the active profile's (see `profile.ts`): the provider id the
+ * virtual model is listed under, the config file and every log mark derive
+ * from `activeProfile()`, never a vendor literal.
+ *
+ * Policy (see the config schema module):
  * - `default` — classify ONCE per session branch, only when the router has
  *   no state yet. The phase rides pi's router state, so it survives
  *   compaction and `/tree`, and follow-up turns cost nothing extra. This is
@@ -42,12 +46,15 @@ import {
   COMPLEX_DEFAULT_LADDER,
   DECIDER_API,
   DECIDER_MODEL_ID,
-  DECIDER_PROVIDER_PRECEDENCE,
   STANDARD_DEFAULT_LADDER,
   classifyComplexity,
+  deciderProviderPin,
+  deciderProviderPrecedence,
   lastUserText,
+  pinnedDeciderWarnMessage,
   resolveDecider,
   resolvePhaseModels,
+  routerProviderId,
   shouldClassify,
   type RoutePhase,
   type RouterState,
@@ -60,10 +67,18 @@ import {
 } from "./qdiv0-config.ts";
 import { getAgentDir } from "./host-lazy.ts";
 import { isPiWebHost } from "./pi-web-host.ts";
+import {
+  activeProfile,
+} from "./profile.ts";
 
-/** Provider id the virtual model is listed under (matches the physical catalog). */
-export const ROUTER_PROVIDER_ID = "qdiv0";
-/** Virtual model id: selectable as `qdiv0/auto`. */
+/**
+ * Virtual model id: selectable as `<provider>/auto`.
+ *
+ * The provider id the virtual model is listed under is NOT a constant: it is
+ * the active profile's own id, answered live by `routerProviderId()` in
+ * decision-router (a module-scope profile read would break the import order,
+ * and a second provider must register its own router with no code change).
+ */
 export const ROUTER_MODEL_ID = "auto";
 
 /** Credit-free default ladders (strongest first); see src/decision-router.ts. */
@@ -97,12 +112,11 @@ interface RoutableContext {
  * qualifies — the caller falls back without spending a credit.
  */
 function resolveDeciderFor(config: ResolvedRouterConfig, ctx: RoutableContext) {
+  const pin = deciderProviderPin();
   return resolveDecider(
     ctx.modelRegistry as never,
     config,
-    config.deciderProvider === "qdiv0"
-      ? ["qdiv0"]
-      : DECIDER_PROVIDER_PRECEDENCE,
+    config.deciderProvider === pin ? [pin] : deciderProviderPrecedence(),
   );
 }
 
@@ -116,9 +130,10 @@ export interface AutoRouterDeps {
 }
 
 /**
- * Register the `qdiv0/auto` virtual model. No-ops on pi builds without
- * virtual models (the short-id registration already warned once for that).
- * Returns the resolved config so the caller can report it.
+ * Register the `<id>/auto` virtual model, under the active profile's provider
+ * id. No-ops on pi builds without virtual models (the short-id registration
+ * already warned once for that). Returns the resolved config so the caller can
+ * report it.
  */
 export async function registerQdiv0AutoRouter(
   pi: ExtensionAPI,
@@ -137,15 +152,15 @@ export async function registerQdiv0AutoRouter(
   const config = resolveRouterConfig(loaded.config);
 
   try {
-    pi.unregisterVirtualModel(ROUTER_PROVIDER_ID, ROUTER_MODEL_ID);
+    pi.unregisterVirtualModel(routerProviderId(), ROUTER_MODEL_ID);
   } catch {
     // Not previously registered — the common case.
   }
 
   pi.registerVirtualModel({
-    provider: ROUTER_PROVIDER_ID,
+    provider: routerProviderId(),
     id: ROUTER_MODEL_ID,
-    name: "Auto (QDivZero decision router)",
+    name: `Auto (${activeProfile().name} decision router)`,
     // Both phase models are reasoning models with `off`; the ladder shown
     // is the intersection the user can reason about.
     thinkingLevels: ["off", "low", "medium", "high", "xhigh"],
@@ -194,9 +209,13 @@ export async function registerQdiv0AutoRouter(
         ctx as unknown as RoutableContext,
       );
       if (!decider) {
-        if (config.deciderProvider === "qdiv0") {
+        const pin = deciderProviderPin();
+        if (config.deciderProvider === pin) {
           console.warn(
-            `[pi-qdiv0-unlimited] router.decider pinned to qdiv0 but ${config.deciderModel ?? DECIDER_MODEL_ID} is not registered/configured; routing to the complex model`,
+            pinnedDeciderWarnMessage(
+              pin,
+              config.deciderModel ?? DECIDER_MODEL_ID,
+            ),
           );
         }
       } else {
