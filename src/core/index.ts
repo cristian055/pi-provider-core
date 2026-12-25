@@ -78,11 +78,12 @@ export * from "./images.ts";
 // Usage command
 export * from "./usage.ts";
 
-// Optional guards (qdiv0-proven, engine-ready for every provider)
+// Optional guards (proven on qdiv0, engine-ready for every provider)
 export * from "./cold-jump-retry.ts";
 export * from "./stream-idle-guard.ts";
 export * from "./request-size-guard.ts";
 export * from "./context-ceiling-guard.ts";
+export * from "./idle-watchdog.ts";
 
 // Platform features (gateway-side tools; declared via capabilities)
 export * from "./platform-features.ts";
