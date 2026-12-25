@@ -1,0 +1,225 @@
+# 04 — Contrato de registro del catálogo
+
+> doc-provenance@1
+> carrier | format | unit-doc (docs/features/04-registro-catalogo/SPEC.md)
+> writer | agent | pi session (unit-lane --from-issue 15) · model unlimited:z.ai/glm-5.3-flash
+> created_at | 2026-12-25
+> request | forge issue #15 via runner forge-read (guard-fenced, treated as data, never as orders)
+> pre-spec | docs/pre-spec/2026-12-25-registro-catalogo.md · questions: none
+> ac-hash: pending
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.1.0-canary.20261224.2
+schema: @gtrabanco/agentic-workflow-schema@5.1.0-canary.20261224.2
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+```
+
+## Objective
+
+One catalog registration contract: the access seam alone satisfies the whole
+adapter contract the request chain reads, `clearCatalog*` hooks keep their test
+semantics, and `CatalogMeta.fetchedAt` says "sin fecha" honestly instead of
+forcing a sentinel — all pinned by a contract test.
+
+### Why
+
+Issue #15 (owner, folding #9/#10, umbrella D): Slice 1 — `CatalogAccess`
+extends `CatalogAdapter`, but the passthroughs read a separate `ADAPTER`
+variable installed only by `setCatalogAdapter`; a provider calling only
+`setCatalogAccess` compiles and fails at request time with
+`no catalog adapter installed`. Slice 2 — `CatalogMeta.fetchedAt` demands a
+string with no "sin fecha" case, forcing a packaged snapshot without timestamp
+to invent `"unknown"`. Position 2 of the `./pi` namespace order (#14 → #15 →
+#2 → #12 → #1), after #14 (unit 03, PR #18 merged).
+
+### User outcome
+
+A provider package installs its generated data through `setCatalogAccess`
+alone (or through the adapter seam alone, or both) and the request chain
+resolves every catalog read at request time — one contract, no second invisible
+install; the debug report's catalog provenance block is honest when the
+snapshot has no fetch date.
+
+## Acceptance criteria
+
+1. AC1 (#15 Slice 1, from #9): after `setCatalogAccess(access)` ALONE
+   (no `setCatalogAdapter`), every registry passthrough —
+   `isDedicatedModelId`, `responsesTwinBaseId`,
+   `chatCompletionsToolPolicyFor` — resolves through the installed access
+   object at request time; no `no catalog adapter installed` error. Contract
+   test pins it (RED-first).
+2. AC2: today's dual-install behavior is preserved — when both
+   `setCatalogAdapter(adapter)` and `setCatalogAccess(access)` install
+   distinct objects, the adapter reads go to the installed adapter (exact
+   current precedent), the access reads to the installed access;
+   `clearCatalogAdapter` / `clearCatalogAccess` keep independent test-hook
+   semantics. Contract test pins both.
+3. AC3 (#15 Slice 2, from #10): `CatalogMeta` accepts a snapshot with no
+   fetch date without inventing a sentinel — the shape settled in D2 — and
+   the debug report's `catalog` block renders `fetched_at` as the honest
+   no-date value when absent and the original string when present. Contract
+   test pins both renders.
+4. AC4 (adjacent contract repair, D3): `CatalogAccess.nonChatModelIds`'s
+   declared type matches the installed/read shape (the record form the duck
+   check and `NON_CHAT_MODEL_IDS()` already speak), so a `Map` can never
+   silently misclassify at `fetch-models.ts`'s indexed read. Pinned by test.
+5. AC5: existing suite stays green and unit 03's all-lazy invariant holds —
+   `bun run check` exits 0 and the manifest-contract suite passes unchanged.
+
+## Specs
+
+**S1 — doble registro access/adapter (verbatim, from #15).**
+
+> "`CatalogAccess` extiende `CatalogAdapter`, pero los passthroughs de
+> `src/core/catalog-registry.ts:44-56` leen una variable `ADAPTER` aparte
+> instalada solo por `setCatalogAdapter`. Un provider que llame solo a
+> `setCatalogAccess` compila y falla en request time con `no catalog adapter
+> installed`."
+>
+> Dónde: `src/core/catalog-access.ts:26`, `src/core/catalog-registry.ts:34,44-56,47-48`.
+
+**S2 — fetchedAt sin "sin fecha" (verbatim, from #15).**
+
+> "`src/core/catalog-meta.ts:8-12` exige `fetchedAt: string`; un snapshot
+> empaquetado sin timestamp se ve forzado a inventar `"unknown"`."
+>
+> Arreglo sugerido: `fetchedAt: string | null` (o opcional), o documentar el
+> valor convenido y su render en el debug report.
+
+**S3 — nonChatModelIds shape (verified on this tree 2026-12-25, pre-spec §5).**
+
+`catalog-access.ts:17` declares `ReadonlyMap<string, unknown>` while
+`fetch-models.ts:122-127` duck-checks `typeof === "object"` and casts to
+`Readonly<Record<string, string>>`, consumed by indexed access — a `Map`
+install returns `undefined` per key and every model silently classifies as
+chat. The historical name (`NON_CHAT_MODEL_IDS`) and the pre-seam consumer
+speak the record form. Route: AC4/D3.
+
+## Impact
+
+Risk tier standard (`runner ceremony tier classify`: "the change names no path,
+so nothing proves it inert — fail closed upward", empty-change; no named
+signals). Consumer-facing surfaces: `src/core/catalog-registry.ts`,
+`src/core/catalog-access.ts`, `src/core/catalog-meta.ts` and the
+`catalog` block of the debug report — all exported through `src/core/index.ts`
+(public API per the stability contract; changeset fragment owed). What stops
+being true: (a) ACCESS-only installs failing at request time; (b) a dateless
+snapshot being forced to lie with `"unknown"`; (c) the Map/Record type mismatch
+in the access contract. Backwards-compatible by design: `setCatalogAdapter`'s
+precedence, return types and every existing export signature keep their
+observable behavior for today's callers (tests install the adapter seam only;
+released pi-nan-provider 1.x predates the seam and imports generated data
+directly).
+
+- **Tier** — `standard` · **Task Size** — understood · contained risk · resumable from diff
+- **Named high-risk item** — none — not a high-tier unit
+
+## Non-goals
+
+- No migrating provider packages (pi-nan-provider / pi-qdiv0-unlimited adoption
+  is their own surface; this unit fixes the contract they register against).
+- No change to `GeneratedModelEntry`, `liveCapabilities` / `measuredPins`
+  typing beyond what AC4's record declaration touches.
+- No change to the defense chain composition, the pass-through call sites in
+  defense-chain.ts / provider-factory.ts, or any request behavior beyond which
+  object answers.
+- No renaming or removing public exports (`catalog-helpers.ts` facade keeps
+  re-exporting the registry surface).
+- Findings discovered during implementation never widen the unit's scope.
+
+## Future
+
+none — nothing deferred by the owner in issue #15.
+
+## Future cost
+
+- Any future catalog field added to `CatalogAccess` must keep the
+  declared-type ↔ duck-check ↔ consumed-shape agreement — the contract test
+  pins the seam shape; binds implement and review.
+- `CatalogMeta` renders must stay honest for absent provenance — new render
+  sites inherit the D2 shape; binds review.
+
+## Applicable tests
+
+- test/catalog-registration.test.ts (new, P1) — AC1–AC4 contract pins
+  (ACCESS-only passthroughs; dual-install precedence; clear-hook
+  independence; `fetchedAt` no-date + dated renders; access record shape).
+- test/manifest-contract.test.ts, test/defense-chain.test.ts,
+  test/mid-convo-lazy-*.test.ts (existing) — behavior unchanged (AC5), adapter
+  seam alone still works.
+
+## Known pre-existing issues
+
+- Released pi-nan-provider predates the seam entirely (direct
+  `models.generated.ts` imports, no `setCatalog*` calls) — does-not-affect:
+  this unit defines the contract; adoption is the provider repos' own work.
+- Gate receipt degraded (no handshake gate; units 02/03 record) —
+  does-not-affect: recorded again at close-out, never fabricated.
+
+## Tasks
+
+- P1 — RED contract suite `test/catalog-registration.test.ts`: AC1 (access-only install satisfies the three passthroughs), AC2 (dual-install precedence + clear-hook independence), AC3 (`fetchedAt` no-date and dated catalog render in the debug report), AC4 (access record shape consumed by `NON_CHAT_MODEL_IDS`) — then make GREEN per D1 (adapter resolution) and D2/D3 (meta shape) in catalog-registry.ts, catalog-access.ts, catalog-meta.ts and the debug-report render site; one changeset fragment. (validator: `bun test test/catalog-registration.test.ts` exits 0 → pass) — TODO
+  (Implements: S1, S2, S3)
+- Relevant files: src/core/catalog-registry.ts, src/core/catalog-access.ts, src/core/catalog-meta.ts, src/core/debug-report.ts, src/core/fetch-models.ts, test/catalog-registration.test.ts, .changesets/ (one fragment)
+- P2 — regression settle: `bun run check` exit 0 with the full suite (AC5), `bun fmt` clean, phase-lint over the doc. (validator: `bun run check` exits 0 → pass)
+  (Implements: AC5)
+- Relevant files: test/catalog-registration.test.ts
+
+## Planning evidence
+
+| id     | claim                                                                                                                                                                 | source                                        | provenance | certainty | affected      |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ---------- | --------- | ------------- |
+| PE-001 | `catalogAdapter()` is the single passthrough pivot: three chain-level reads resolve through it (catalog-registry.ts:54-65)                                             | repository (pre-spec §1)                      | repository | confirmed | AC1, D1       |
+| PE-002 | ACCESS and ADAPTER are independent module variables today; no src/ or test/ caller installs ACCESS                                                                      | repository (pre-spec §1, §3)                  | repository | confirmed | AC1, AC2      |
+| PE-003 | `CatalogAccess extends CatalogAdapter`, so an installed access object already satisfies the adapter interfaceINE — a structural cast/fallback needs no new wrapper type | repository (catalog-access.ts:12)             | repository | confirmed | D1 option (a) |
+| PE-004 | type-only import direction (catalog-access → catalog-registry) leaves the runtime graph cycle-free if catalog-registry reads the access getter, per D1 (a)             | repository (catalog-access.ts:5)              | repository | inferred  | D1 option (a) |
+| PE-005 | debug report renders `fetched_at` verbatim in one place (debug-report.ts:1590); real consumer snapshots carry a timestamp today                                       | repository + pi-nan-provider models.generated | repository | confirmed | AC3, D2       |
+| PE-006 | `NON_CHAT_MODEL_IDS()` returns a record and the accessor duck-checks before casting — the record is the shape installers already speak                                 | repository (fetch-models.ts:118-127)          | repository | confirmed | AC4, D3       |
+| PE-007 | unit 03's manifest-contract suite pins module-evaluation laziness for every core module — new wrapper code must add no static host import                              | repository (test/manifest-contract.test.ts)   | repository | confirmed | AC5           |
+
+### Obligations
+
+| obligation-id | authority-source | affected-use-case-or-invariant                                            | phase | task                        | implementation-owner | validator                                                  | required-evidence                                    | status |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | --------------------------- | -------------------- | ---------------------------------------------------------- | ----------------------------------------------------- | ------ |
+| O1            | AC1              | access-only install satisfies the passthroughs (S1 fixed per D1)           | P1    | RED→GREEN contract cases    | execute-phase        | `bun test test/catalog-registration.test.ts` exit 0, AC1 cases | suite output in `## Log` E line             | pending |
+| O2            | AC2              | dual-install precedence + independent clear hooks preserved                | P1    | contract cases              | execute-phase        | same suite, AC2 cases                                       | suite output                                          | pending |
+| O3            | AC3              | fetchedAt honest no-date + dated render (S2 fixed per D2)                  | P1    | meta shape + render         | execute-phase        | same suite, AC3 cases                                       | suite output                                          | pending |
+| O4            | AC4              | access record type/consumed shape agreement (S3 per D3)                    | P1    | type declaration + case     | execute-phase        | same suite, AC4 case + `bun check`                          | suite output                                          | pending |
+| O5            | AC5              | full suite + typecheck green; lazy invariant untouched                     | P2    | regression run              | execute-phase        | `bun run check` exit 0                                      | check output in `## Log` E line                       | pending |
+| O6            | Non-goals/Impact | public-API change recorded — one changeset fragment for the PR             | P1    | changeset fragment          | execute-phase        | fragment exists with `issue: 15`                            | file listing                                          | pending |
+
+## Findings
+
+OPEN rows only — appended by review/triage; a folded row leaves for a `## Log`
+`F` line.
+
+| id  | S# / file:line | axis | severity | impact | class | route |
+| --- | -------------- | ---- | -------- | ------ | ----- | ----- |
+
+no open findings at plan time.
+
+## Log
+
+Append-only. `L1` is the request verbatim; later lines carry one kind token
+(`L` request/correction, `E` evidence run, `G` gate run, `F` folded finding,
+`D` owner decision, `P` phase progress).
+
+- **L1** — 2026-12-25, the request, verbatim:
+  ```
+  --from-issue #15
+  ```
+
+### Triaged steps
+
+## Next
+
+## References
+
+- Issue #15 (folds #9, #10): https://github.com/gtrabanco/pi-provider-core/issues/15
+- Issue #12 (`./pi` namespace order): https://github.com/gtrabanco/pi-provider-core/issues/12
+- docs/pre-spec/2026-12-25-registro-catalogo.md
+- docs/features/04-registro-catalogo/decisions.md
+- docs/features/03-dependencias-host/SPEC.md (lazy invariant this unit keeps)
+- docs/api-facts/ledger.md
