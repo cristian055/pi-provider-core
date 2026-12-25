@@ -444,3 +444,8 @@ specs, then land the `pruneToolResultMedia` port in `src/core/request-size-guard
 
 - **Summary:** Session 01a2adfe (relay leg 2 → 3 handoff): the entry prose was committed at `dc29a397` during the write boundary; this closing append is the session's own uncommitted delta for `session-close close` to verify and commit.
 - **Next:** unchanged — merge PR #19 (OPEN, awaiting human merge), then `bun run release`.
+
+## 2026-12-25T16:33:58Z — fix/15-registro-catalogo — auto (session-close append)
+
+- **Summary:** Session 01a2adfe (relay leg 2 → 3 handoff, unit 04-registro-catalogo): the entry prose was committed at `dc29a397`; this closing append is the session's own uncommitted delta for `session-close close` to verify and commit.
+- **Next:** unchanged — merge PR #19 (OPEN, awaiting human merge), then `bun run release`.
