@@ -194,6 +194,7 @@ One row per acceptance criterion: what was run, exit status/digest, observed out
 
 | AC | What was run | Exit / digest | Output (≤2 lines) | Verified-by |
 |---|---|---|---|---|
+| AC1 | `bun test test/idle-watchdog.test.ts` then `bun run check` (commit 357d6e44) | 25 pass / 0 fail · 149 pass / 0 fail · typecheck clean | `Ran 25 tests across 1 file`; `Ran 149 tests across 15 files`; `rg -n "qdiv0\|QDivZero" src/core/idle-watchdog.ts` → exit 1 | leg 1 (P1+P2) |
 
 ### Triaged steps
 
@@ -226,6 +227,13 @@ One entry per step taken. Format exactly:
   tiers cheap/strong, no `Fused:` line → design and plan run separated); roadmap
   row 08 registered in-progress; unit-start memory saved (topic
   unit/08-core-completion/doc) — next: research step (cheap tier).
+- 2026-12-25 22:40 — P1+P2: RED suite `test/idle-watchdog.test.ts` (0 pass /
+  25 fail, module absent), then the port `src/core/idle-watchdog.ts` exported
+  from `src/core/index.ts` (profile-derived sidecar, env family with
+  `PI_CORE_` alias, logTag, provider gate = profile id; injectable sinks);
+  identity resolved per read, never frozen at module load; changeset fragment
+  `2026-12-25-feature-idle-watchdog.md` — commit 357d6e44 — next: P3+P4
+  (settings-command, leg 2).
 
 ## Next
 
