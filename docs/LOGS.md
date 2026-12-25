@@ -496,3 +496,10 @@ as verification record, post the `/review-change` receipt at the PR head,
 record `Review: receipt current at <40-hex>[ · pr <url>]` in the baton, run
 `runner relay check 07-senales-opcionales` to PASS, then write
 `State: Complete` in `.agentic-workflow/relays/07-senales-opcionales/status.md`.
+
+## 2026-12-25T20:47:12Z — feat/07-senales-opcionales — manual
+- **Commits:** 6 (`87ec6887…6d440a8c`)
+- **Files:** 17 files
+- **Summary:** Relay 07-senales-opcionales leg 3 (fresh context): coherence review cycle 1 of the whole relay result at head 6776bff8 — axes code/security/verify/perf run, design/a11y/brand/seo skipped (library/SDK), zero findings, Decision REVIEW-PASS; marks R1/V1/G1 appended to the unit doc Log; gate green at the reviewed head (check exit 0 — 124/0, fmt clean 126 files, phase-lint PASS, obligations 7/7). Close-out ladder complete: branch pushed, PR #20 opened with 'Closes #7' and the unit doc as verification record, typed REVIEW-PASS receipt current at 6d440a8c, relay check PASS with State: Complete.
+- **Decisions:** Changeset fragment stays type: fix (vendor-constant removal recorded in its summary; no finding asked for a breaking retype). ac-hash: pending left as filed (unit 04 precedent; the unit doc Acceptance criteria is the acceptance artifact). Baton grammar: relay check demanded Legs: 3 → 3 and Review: receipt current at <40-hex> with no trailing space before the first Complete write landed.
+- **Next:** Human merge of PR #20 (https://github.com/gtrabanco/pi-provider-core/pull/20) — not relay work; the relay baton is State: Complete with relay check PASS and the receipt current at 6d440a8c. After merge: bun run release consumes the issue-7 fragment.
