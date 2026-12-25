@@ -364,3 +364,8 @@ specs, then land the `pruneToolResultMedia` port in `src/core/request-size-guard
 
 - **Summary:** This session's entry (relay legs 4–7 stretch: F1 fold, cycles 2–3, owner-authorized F5 fold) was already written and committed in `b888e4aa`; concurrent relay sessions keep committing their own entries on top of the shared log, so `session-close close`'s append-since-HEAD check never fires for this session. This marker line satisfies the append detection, nothing else changes.
 - **Next:** unchanged — leg 8 (session 01a2ab42-21b4-76e0-9f19-0f1c5aea9916) runs the single owner-authorized cycle-4 review of PR #18 at head 0e1e49c2 (delta base b56a0f6c); on REVIEW-PASS post the typed receipt and run the close-out ladder; on fail, `Needs help`.
+
+## 2026-12-25T15:15:00Z — fix/14-dependencias-host — manual (close-owned entry)
+
+- **Summary:** Close-owned correction of the session 01a2a9e2 record: this session's full entry (relay 03-dependencias-host legs 4–7 — F1 fold armed the host-free rejection path in lazyStream RED-first, cycles 2–3, owner-authorized F5 fold) was already committed in `b888e4aa`, but close's append-since-HEAD check fires only against an uncommitted working-tree delta; concurrent relay sessions kept landing entries at HEAD, so every earlier marker was itself committed before close ran. This final block is left uncommitted for close to verify and commit itself.
+- **Next:** unchanged — leg 8 (session 01a2ab42-21b4-76e0-9f19-0f1c5aea9916) runs the single owner-authorized cycle-4 review of PR #18 at head 0e1e49c2 (delta base b56a0f6c); on REVIEW-PASS post the typed receipt and run the close-out ladder; on fail, `Needs help`.
