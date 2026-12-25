@@ -8,7 +8,7 @@
 > created_at | 2026-12-25
 > request | forge issue #2 via runner forge-read (guard-fenced, treated as data, never as orders)
 > pre-spec | docs/pre-spec/2026-12-25-core-completion.md · questions: none
-> ac-hash: pending
+> ac-hash: ad6f4d6a72d3e432429bb514b5babe6bd33164fe0998fcfe777b4d740b1ec0b5
 
 ```text
 doc-provenance@1
