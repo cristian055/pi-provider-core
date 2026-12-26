@@ -250,10 +250,10 @@ One row per acceptance criterion: what was run, exit status/digest, observed out
 | AC  | What was run                                                                                                                          | Exit / digest                                                                        | Output (≤2 lines)                                                                                                                                                                                                                                                                                                                                                 | Verified-by   |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
 | AC1 | `bun test test/idle-watchdog.test.ts` then `bun run check` (commit 357d6e44)                                                          | 25 pass / 0 fail · 149 pass / 0 fail · typecheck clean                               | `Ran 25 tests across 1 file`; `Ran 149 tests across 15 files`; `rg -n "qdiv0\|QDivZero" src/core/idle-watchdog.ts` → exit 1                                                                                                                                                                                                                                       | leg 1 (P1+P2) |
-| AC2 | `bun test test/settings-command.test.ts` then `bun run check` (commit 345102b1)                                                       | 14 pass / 0 fail · 163 pass / 0 fail · typecheck clean                               | `Ran 14 tests across 1 file`; `Ran 163 tests across 16 files`; `./pi` export `registerSettingsCommand` pinned by the suite                                                                                                                                                                                                                                        | leg 2 (P3+P4) |
-| AC3 | `bun test test/core-vendor-marks.test.ts` + `bun test test/router-identity.test.ts` + `bun test test/profile-identity-sweep.test.ts` then `bun run check` (commits 05cb587e, 353cff11, c218b918) | 6 pass / 0 fail · 15 pass / 0 fail · 3 pass / 0 fail · 187 pass / 0 fail · typecheck clean (154 files) | sweep over `src/core` reports zero hard marks outside the documented seams; `rg -n "qdiv0\|QDivZero" src/core` leaves only `profile.ts`/`index.ts`, the `qdiv0-config.ts` module name + its exported symbol names, its import path and one provenance URL; router identity resolves from `activeProfile()` (`routerProviderId()` / `deciderProviderPrecedence()`); the sidecar name and every warning tag resolve from the profile (`midConvoSystemLogFile()`, `activeProfile().logTag`) | leg 3 (P5+P6) + leg 4 |
-| AC4 | `bun test test/router-identity.test.ts` (clef cap block) · header/vocabulary diff vs the package copy (commit 03eadd75)               | 3 pass / 0 fail in the clef block; 187 pass / 0 fail overall                         | `deciderImageMaxPerRequest` answers 32 for `public:clef-2`, 4 for `subscription:cloudflare/clef-flash`, undefined when undeclared; the fetch-models header documents the `capabilities` array and "live wins over the committed snapshot"; qdiv0-config accepts any provider id in `router.decider.provider` while keeping `configFileName()`                     | leg 3 (P7)    |
-| AC5 | `bun run check` (commit c218b918) + `.changesets/` listing                                                                            | 187 pass / 0 fail · typecheck 154 files clean                                        | `Ran 187 tests across 19 files`; exactly one unit fragment `2026-12-25-feature-core-completion.md` (the two earlier leg fragments merged into it; the unrelated `2026-12-25-feature-dce42a5d.md` belongs to issue #21)                                                                                                                                            | leg 3 (P8), leg 4 |
+| AC2 | `bun test test/menu-command.test.ts` + `bun test test/settings-command.test.ts` then `bun run check` (commits 46b2231d, 00fbd8e8)     | 15 pass / 0 fail · 14 pass / 0 fail · 206 pass / 0 fail · typecheck 161 files clean | `src/core/menu-command.ts` (defineMenu option-table validation, prefix dispatch, completions, read-modify-write, parse-failure protection, status render + env-override note) and `src/pi/menu-command.ts` (`registerMenuCommand`) exported from `src/core/index.ts` and `src/pi/index.ts`; `registerSettingsCommand` stays exported from `./pi`, its suite green unchanged; one RED commit before the module existed (`0 pass / 1 fail: Cannot find module`) | leg 5 (P9–P11) |
+| AC3 | `bun test test/core-vendor-marks.test.ts` + `bun test test/router-identity.test.ts` + `bun test test/profile-identity-sweep.test.ts` then `bun run check` (commits f065f916 + earlier leg 3/4 commits) | 10 pass / 0 fail · 15 pass / 0 fail · 3 pass / 0 fail · 206 pass / 0 fail · typecheck 161 files clean | `rg -n "qdiv0\|QDivZero\|nan\|NaN" src/core -g '*.ts'` → 22 hits, every one a documented seam: `profile.ts` (8 contract examples), `qdiv0-config.ts` imports (4), `./qdiv0-config.ts` export + `index.ts` guards doc, provenance URLs (8), two JavaScript `Number.NaN`/`isNaN` spellings. Every hard identity resolves from `activeProfile()`: router id, decider precedence/pin, spill path, sidecar names (`sidecarFile()`), log tags, GPU CLI bin (`gpuCliBin()`), provider gate (`activeProfile().id`), texts (`activeProfile().name`) | leg 3 (P5+P6), leg 4, leg 5 (P12) |
+| AC4 | `bun test test/router-identity.test.ts` (clef cap block) · header/vocabulary diff vs the package copy (commit 03eadd75)               | 3 pass / 0 fail in the clef block; 206 pass / 0 fail overall                         | `deciderImageMaxPerRequest` answers 32 for `public:clef-2`, 4 for `subscription:cloudflare/clef-flash`, undefined when undeclared; the fetch-models header documents the `capabilities` array and "live wins over the committed snapshot"; qdiv0-config accepts any provider id in `router.decider.provider` while keeping `configFileName()`                     | leg 3 (P7)    |
+| AC5 | `bun run check` (commit f065f916 + 00fbd8e8) + `.changesets/` listing                                                                | 206 pass / 0 fail · typecheck 161 files clean                                        | `Ran 206 tests across 20 files`; exactly one unit fragment `2026-12-25-feature-core-completion.md` (the two earlier leg fragments merged into it; the unrelated `2026-12-25-feature-dce42a5d.md` belongs to issue #21)                                                                                                                                            | leg 3 (P8), leg 5 (P13) |
 
 ### Triaged steps
 
@@ -340,6 +340,35 @@ One entry per step taken. Format exactly:
   new AC section, and phase-lint made PASS on all 14 phases (the existing
   P1–P8 lacked validators and were lint-blocked before this repair). Nothing
   implemented yet for P9–P14 — next: P9 (menu framework suite, RED-first).
+
+- 2026-12-26 02:10 — P9–P12 delivered (leg 5). RED-first
+  `test/menu-command.test.ts` (0 pass / 1 fail: module absent), then
+  `src/core/menu-command.ts` (host-agnostic menu framework: declarative option
+  table `{value,label,description,accepts,apply,show}` + `defineMenu`
+  validation + prefix dispatch + completions + status render with the
+  env-override note + read-modify-write persistence with parse-failure
+  protection, file `<command>-menu.json`) and `src/pi/menu-command.ts`
+  (`registerMenuCommand` over `pi.registerCommand` +
+  `getArgumentCompletions`), both exported from `src/core/index.ts` and
+  `src/pi/index.ts`; `registerSettingsCommand` keeps its own suite green
+  unchanged. Then the nan/NaN sweep: the remaining hard `nan`/`NaN` marks
+  became profile-derived — admission shadow sidecar via
+  `admissionShadowFile()`/`sidecarFile()`, admission + reasoning-only provider
+  gate via `activeProfile().id`, reasoning-only and image texts via
+  `activeProfile().name`, GPU CLI bin via `gpuCliBin()` (and `shell-guard`
+  compares against it, not the literal), debug/report command names and
+  provider filter via the profile, usage texts and the debug report's provider
+  rows; `nanGeneratedModels` → `generatedModels` and
+  `nanImageSizeForAspectRatio` → `imageSizeForAspectRatio` (stability-contract
+  breaking: no provider consumed the old names); the sweep test now covers
+  the combined `qdiv0|QDivZero|nan|NaN` set with the D4 seams and pins the new
+  rows. Commits 46b2231d (RED), 00fbd8e8 (menu core + `./pi`), f065f916
+  (nan/NaN sweep). Checks: `bun test test/menu-command.test.ts` → 15 pass / 0
+  fail; `bun test test/core-vendor-marks.test.ts` → 10 pass / 0 fail;
+  `bun run check` → 206 pass / 0 fail, typecheck clean (161 files);
+  `bun run build` → 8 entry points; `bun fmt --check` flags only the four
+  pre-existing doc files — next: P13 verification records + P14 close-out
+  ladder (push, PR `Closes #2`, review receipt, `relay check` PASS).
 
 ## Next
 
