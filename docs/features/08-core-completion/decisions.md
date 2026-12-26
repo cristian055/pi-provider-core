@@ -197,3 +197,22 @@ Decision: none
   la hace un contexto fresco (leg 9), focalizada en este único fichero
   borrado, y luego el ladder P14. Sin cambio en `src/`, `test/` ni en el
   artefacto de aceptación (`ac-hash` 44d51cff… sin cambios).
+
+- **D9** — 2026-12-26 · review (leg 9) — Revisión de coherencia, ciclo 3
+  (intento 3 de 3, presupuesto agotado), contexto fresco, cabeza `f89f1188`
+  (corrección D8 en `caef393a`). Alcance: solo el borrado del fragmento ajeno
+  `.changesets/2026-12-25-feature-dce42a5d.md` más el registro del unit doc;
+  `src/` y `test/` sin cambios desde 5ecb88ac. Evidencia: fragmento ausente en
+  HEAD (`git cat-file -e` → 128), `git log origin/main --` el fichero → vacío,
+  `package.json` 1.11.0 en rama y en `origin/main`, ningún byte de `src/` ni
+  `test/` nombra el fragmento (`rg -ln "dce42a5d" src test` → vacío), el delta
+  5ecb88ac..f89f1188 es solo el unit doc y las decisiones; la rama añade
+  exactamente un fragmento
+  (`git diff --name-status origin/main...HEAD -- .changesets/` →
+  `A .changesets/2026-12-25-feature-core-completion.md`). Gate en la cabeza
+  revisada: `bun run check` 214 pass / 0 fail (21 ficheros), typecheck limpio
+  (160 ficheros), sección de aceptación re-derivada con `sectionText` →
+  `sha256` 44d51cff… sin cambios, `relay check` PASS. Los hallazgos y residuos
+  anteriores (D5/D6/D7) no se reabren: sus decisiones soportadas siguen en pie
+  y el borrado no introduce ninguno nuevo. → **REVIEW-PASS** (3 de 3, puerta
+  satisfecha). Siguiente: ladder P14.

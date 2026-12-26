@@ -435,6 +435,35 @@ One entry per step taken. Format exactly:
   the PR's file set changed after review attempt 2, the focused re-review is
   attempt 3 of max 3 and belongs to a fresh context — next: leg 9 (focused
   re-review of caef393a, then the P14 close-out ladder).
+- 2026-12-26 07:05 — REVIEW-PASS attempt 3 of max 3 → f89f1188 + this record —
+  next: P14 close-out ladder (push, PR `Closes #2`, receipt at head, `relay
+  check` PASS, `State: Complete`).
+- 2026-12-26 06:10 — review attempt 3 of max 3 (leg 9, fresh context), focused
+  on the single D8 correction: `caef393a` deletes
+  `.changesets/2026-12-25-feature-dce42a5d.md` and nothing else in the
+  deliverable (`git diff --name-only 5ecb88ac..f89f1188 -- src test` → empty;
+  the rest of the delta is the unit doc and decisions). Verified against the
+  bytes: the fragment is absent at HEAD (`git cat-file -e
+  HEAD:.changesets/2026-12-25-feature-dce42a5d.md` → exit 128), `package.json`
+  is 1.11.0 on the branch and on `origin/main`, `git log origin/main --
+  .changesets/2026-12-25-feature-dce42a5d.md` → empty, the removal takes
+  nothing the unit owns (the deleted text is issue #21's pi 1.12.0 parity
+  statement, not this unit's), and no `src/` or `test/` file references the
+  fragment (`rg -ln "dce42a5d" src test` → empty; the `issue #21` hits in
+  `src/core/reasoning-only-stream-guard.ts`, `provider-factory.ts` and
+  `docs/api-facts/ledger.md` are the pre-existing reasoning-only guard issue,
+  unrelated to the fragment). `git diff --name-status origin/main...HEAD --
+  .changesets/` → `A .changesets/2026-12-25-feature-core-completion.md`: the
+  branch adds exactly one fragment and AC5's claim holds. Gate at the reviewed
+  head: `bun run check` → 214 pass / 0 fail across 21 files (568 expect()
+  calls), typecheck clean (160 files); acceptance section re-derived through
+  the unit-doc reader (`sectionText`) → `sha256` 44d51cff9dc0aefa94dd9359dc
+  c75112cfce2b2e8e8af75e3f57795779726dee, unchanged; `agentic-workflow relay
+  check 08-core-completion` → PASS. Prior dispositions carry forward (D5/D6/D7
+  do not reopen; the deletion raises no new finding). Decision:
+  **REVIEW-PASS** (attempt 3 of max 3, budget exhausted, gate satisfied) →
+  next: P14 close-out ladder (push, PR `Closes #2`, receipt at head, `relay
+  check` PASS, `State: Complete`).
 
 ## Review
 
@@ -504,6 +533,31 @@ One entry per step taken. Format exactly:
   `sha256` = 44d51cff… (unchanged); `agentic-workflow relay check
   08-core-completion` → PASS (fingerprint f2d30c705f901ed2). Declared gate run
   directly at the reviewed head.
+- **R3** — 2026-12-26 · R · review-change cycle 3 (attempt 3 of max 3) · HEAD
+  caef393a + f89f1188 (branch `feat/08-core-completion`; base `main` @
+  4db5bb33) · axes code, security, verify, perf · scope: the single D8
+  correction — the deletion of `.changesets/2026-12-25-feature-dce42a5d.md` at
+  caef393a, plus the unit-doc record f89f1188 · `src/` and `test/` unchanged
+  since the reviewed attempt-2 head 5ecb88ac · findings: 0 blocking, 0 new ·
+  Decision: **REVIEW-PASS**.
+- **V3** — 2026-12-26 · V · FINDING-VERIFY at HEAD f89f1188 · the deletion
+  re-walked and confirmed correct: the fragment is absent at HEAD
+  (`git cat-file -e HEAD:.changesets/2026-12-25-feature-dce42a5d.md` → exit
+  128), `git log origin/main -- .changesets/2026-12-25-feature-dce42a5d.md` →
+  empty, `package.json` is 1.11.0 on the branch and on `origin/main` (so the
+  fragment's pi 1.12.0 parity claim is foreign), no `src/`/`test/` byte names
+  the fragment (`rg -ln "dce42a5d" src test` → empty), and the deliverable
+  delta between 5ecb88ac and f89f1188 is the unit doc + decisions only. The
+  branch now adds exactly one changeset fragment
+  (`git diff --name-status origin/main...HEAD -- .changesets/` →
+  `A .changesets/2026-12-25-feature-core-completion.md`). Prior supported
+  decisions D5/D6/D7 carry forward unchanged; no new finding.
+- **G3** — 2026-12-26 · G · GATE-RAN | HEAD f89f1188 | `bun run check` |
+  exit 0 — 214 pass / 0 fail across 21 files (568 expect() calls);
+  `✓ No type errors in 160 files`; acceptance section re-derived through the
+  unit-doc reader `sectionText` → `sha256` = 44d51cff9dc0aefa94dd9359dcc75112c
+  fce2b2e8e8af75e3f57795779726dee (unchanged); `agentic-workflow relay check
+  08-core-completion` → PASS. Declared gate run directly at the reviewed head.
 
 ## Next
 
