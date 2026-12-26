@@ -192,41 +192,54 @@ the package repo's own work, not a row here.
 ## Tasks
 
 - P1 — contract tests RED-first: idle-watchdog port contract (profile-derived
-  identity: sidecar name, log prefix, env config; escalation abort → steer →
-  report; park; tool-flight suspension; no vendor marks in texts).
+  identity: sidecar name, log prefix, env config; escalation abort, steer,
+  report; park; tool-flight suspension; no vendor marks in texts)
+  (validator: `bun test test/idle-watchdog.test.ts` passes).
 - P2 — port `idle-watchdog.ts` to `src/core/` parametrized by
-  `activeProfile()`, sinks injectable (passes P1).
+  `activeProfile()`, sinks injectable (validator: `bun test
+  test/idle-watchdog.test.ts` passes).
 - P3 — contract tests RED-first: `registerSettingsCommand` `./pi` export,
-  read-modify-write persistence, parse-failure protection.
+  read-modify-write persistence, parse-failure protection
+  (validator: `bun test test/settings-command.test.ts` passes).
 - P4 — add `settings-command` to `src/core/` + export from `src/pi/index.ts`
-  (passes P3).
+  (validator: `bun test test/settings-command.test.ts` passes).
 - P5 — profile-driven identity refactor: auto-router (`ROUTER_PROVIDER_ID`),
   decision-router (`DECIDER_PROVIDER_PRECEDENCE`, failsafe default, log
-  marks).
+  marks) (validator: `bun test test/router-identity.test.ts` passes).
 - P6 — profile-driven texts/paths refactor: stream-idle-guard,
   request-size-guard (texts + `.qdiv0/spill/`), cold-jump-retry,
-  platform-features, context-ceiling-guard, defense-chain, attachment-stage.
+  platform-features, context-ceiling-guard, defense-chain, attachment-stage
+  (validator: `bun test test/router-identity.test.ts` passes).
 - P7 — sync Carencia 4: decision-router clef per-model limit (32/4),
   fetch-models capabilities/live-wins doc, qdiv0-config vocabulary — merged,
-  keeping core-side contract text.
+  keeping core-side contract text
+  (validator: `bun test test/router-identity.test.ts` passes).
 - P8 — verification: vendor-marks sweep green, `bun run check` exit 0,
-  changeset fragment, evidence rows + progress current.
+  changeset fragment, evidence rows + progress current
+  (validator: `bun run check` exits 0).
 - P9 — contract tests RED-first for the parametric menu framework:
-  `test/menu-command.test.ts` (option-table validation, prefix dispatch,
-  completions, read-modify-write persistence, parse-failure protection,
-  status render with the env-override note) and the `./pi` adapter export;
-  the existing `registerSettingsCommand` suite stays green unchanged.
-- P10 — implement the framework: `src/core/menu-command.ts` (host-agnostic) +
-  `src/pi/menu-command.ts` (`pi.registerCommand` adapter), exported from
-  `src/core/index.ts` / `src/pi/index.ts`; re-route `registerSettingsCommand`
-  over it without changing its observable contract.
-- P11 — nan/NaN identity sweep (AC3, checklist B): replace every remaining
-  hard `nan`/`NaN` mark in `src/core` with a profile-derived value or a
-  neutral name, keeping the documented seams; `test/core-vendor-marks.test.ts`
-  sweeps the combined `qdiv0|QDivZero|nan|NaN` set.
-- P12 — verification after the amendment: combined sweep green,
-  `bun run check` exit 0, one changeset fragment, unit-doc evidence rows and
-  progress current; then the coherence review + close-out ladder.
+  `test/menu-command.test.ts` covering option-table validation, prefix
+  dispatch, completions, read-modify-write persistence, parse-failure
+  protection and the status render with the env-override note
+  (validator: `bun test test/menu-command.test.ts` passes).
+- P10 — host-agnostic menu framework `src/core/menu-command.ts` exported from
+  `src/core/index.ts` (validator: `bun test test/menu-command.test.ts`
+  passes).
+- P11 — `./pi` menu adapter `src/pi/menu-command.ts` exported from
+  `src/pi/index.ts`, with `registerSettingsCommand` routed over the framework
+  (validator: `bun test test/settings-command.test.ts` passes).
+- P12 — nan/NaN identity sweep (AC3, checklist B): the remaining hard
+  `nan`/`NaN` marks in `src/core` become profile-derived values within the
+  documented seams, and the sweep test covers the combined
+  `qdiv0|QDivZero|nan|NaN` set (validator: `bun test
+  test/core-vendor-marks.test.ts` passes).
+- P13 — verification after the amendment: combined sweep green, `bun run
+  check` exit 0, one changeset fragment, unit-doc evidence rows and progress
+  current (validator: `bun run check` exits 0).
+- P14 — close-out ladder: push the branch, open the PR with `Closes #2`,
+  post the review receipt at head, `agentic-workflow relay check
+  08-core-completion` exit 0, then `State: Complete`
+  (validator: `agentic-workflow relay check 08-core-completion` exits 0).
 
 ## Evidence
 
@@ -322,9 +335,11 @@ One entry per step taken. Format exactly:
   (`qdiv0|QDivZero|nan|NaN`, checklist B) and Carencia 2 to a parametric menu
   framework (`core/menu-command.ts` + `pi/menu-command.ts`). AC2, AC3, the
   Objective and the Impact were amended to that scope (decisions D3, D4),
-  P9–P12 added, `ac-hash` re-stamped `44d51cff…` from the new AC section.
-  Nothing implemented yet for P9–P12 — next: P9+P10 (menu framework, RED-first)
-  then P11 (nan sweep), P12, coherence review, close-out.
+  P9–P14 added (menu framework RED + core + `./pi` adapter, nan sweep,
+  verification, close-out ladder), `ac-hash` re-stamped `44d51cff…` from the
+  new AC section, and phase-lint made PASS on all 14 phases (the existing
+  P1–P8 lacked validators and were lint-blocked before this repair). Nothing
+  implemented yet for P9–P14 — next: P9 (menu framework suite, RED-first).
 
 ## Next
 
