@@ -68,7 +68,6 @@ import { existsSync, readFileSync } from "node:fs";
 import { activeProfile, resolveEnv } from "./profile.ts";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 
-/** The config file name, resolved from the workspace upward. */
 /** The config file name, resolved from the workspace upward (profile-derived). */
 export function configFileName(): string {
   return `pi-${activeProfile().id.toLowerCase()}-config.json`;

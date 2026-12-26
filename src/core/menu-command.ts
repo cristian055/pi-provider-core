@@ -19,8 +19,15 @@
  * unparsable file is reported, never overwritten.
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { activeProfile } from "./profile.ts";
 import { getAgentDir } from "./host-lazy.ts";
 
@@ -45,6 +52,38 @@ export interface MenuOption<State = Record<string, unknown>> {
   show: (state: State) => string;
 }
 
+/** The persisted flat object a menu owns: option key → validated command word. */
+export type MenuState = Record<string, unknown>;
+
+/** One persisted menu target: the file on disk plus what was read from it. */
+export interface MenuSnapshot {
+  /** The file path the store resolved (or would write to). */
+  path: string;
+  /** True when the resolved file already exists. */
+  exists: boolean;
+  /** The persisted flat object, or undefined when it could not be read/parsed. */
+  values: MenuState | undefined;
+  /** Why the read failed, when it did (reported as a warning). */
+  message?: string;
+}
+
+/**
+ * Where a menu persists: the framework's own flat `<command>-menu.json` by
+ * default, or a provider-owned schema (the settings command keeps the profile
+ * config file) supplied through the spec's store.
+ */
+export interface MenuStore {
+  /** Resolve and read the persisted values for a status render. */
+  read(workspaceRoot: string, agentDir: string | undefined): MenuSnapshot;
+  /** Persist one validated value; never throws (failures are messages). */
+  write(
+    workspaceRoot: string,
+    agentDir: string | undefined,
+    key: string,
+    value: string,
+  ): StepResult;
+}
+
 /** The declaration of one menu command. */
 export interface MenuSpec<State = Record<string, unknown>> {
   /** The command name without the leading slash. */
@@ -59,6 +98,8 @@ export interface MenuSpec<State = Record<string, unknown>> {
   readonly env?: Readonly<Record<string, string>>;
   /** The header the status render prints before the option lines. */
   readonly title?: string;
+  /** The persisted location; the flat `<command>-menu.json` when omitted. */
+  readonly store?: MenuStore;
 }
 
 /** What an adapter passes at run time: where to read and write the menu file. */
@@ -126,81 +167,106 @@ export function menuFileName<State>(menu: MenuSpec<State>): string {
 }
 
 /**
- * Where the menu file is looked up: the workspace upward to the filesystem
- * root, then pi's agent dir. The first existing file wins.
+ * Resolve `candidate` against the allowed roots and keep it only when the
+ * real path stays inside them (a symlinked directory cannot redirect the
+ * write outside the workspace or the agent dir).
  */
-function menuCandidates<State>(
-  menu: MenuSpec<State>,
-  workspaceRoot: string,
-  agentDir: string | undefined,
-): string[] {
-  const file = menuFileName(menu);
-  const candidates: string[] = [];
-  let dir = workspaceRoot;
-  for (;;) {
-    candidates.push(join(dir, file));
-    const parent = dirname(dir);
-    if (parent === dir) break;
-    dir = parent;
+function containedPath(
+  candidate: string,
+  roots: readonly string[],
+): string | undefined {
+  let real: string;
+  try {
+    real = realpathSync(resolve(candidate));
+  } catch {
+    return undefined;
   }
-  if (agentDir !== undefined) candidates.push(join(agentDir, file));
-  return candidates;
+  for (const root of roots) {
+    let realRoot: string;
+    try {
+      realRoot = realpathSync(resolve(root));
+    } catch {
+      continue;
+    }
+    if (real === realRoot || real.startsWith(`${realRoot}/`)) return real;
+  }
+  return undefined;
+}
+
+/** True when `path` exists and is a symlink (the write target must be a real file). */
+function isSymlink(path: string): boolean {
+  try {
+    return lstatSync(path).isSymbolicLink();
+  } catch {
+    return false;
+  }
 }
 
 export interface ResolvedMenuFile {
   path: string;
   exists: boolean;
   raw: string | undefined;
+  /** The resolution refused a candidate (symlink or outside the roots). */
+  refused?: string;
 }
 
-/** Resolve the menu file: the first existing candidate, else the workspace root path. */
+/**
+ * Resolve a menu file inside the allowed roots. The workspace root is the
+ * write target (the first candidate); the injected agent dir is a read
+ * fallback so a global setup answers while a workspace pick survives. A
+ * symlinked candidate or one whose real path leaves its root is refused,
+ * never read or written.
+ */
+function resolveCandidate<State>(
+  menu: MenuSpec<State>,
+  root: string,
+): ResolvedMenuFile {
+  const candidate = join(resolve(root), menuFileName(menu));
+  if (!existsSync(candidate))
+    return { path: candidate, exists: false, raw: undefined };
+  if (isSymlink(candidate)) {
+    return {
+      path: candidate,
+      exists: true,
+      raw: undefined,
+      refused: candidate,
+    };
+  }
+  const real = containedPath(candidate, [root]);
+  if (real === undefined) {
+    return {
+      path: candidate,
+      exists: true,
+      raw: undefined,
+      refused: candidate,
+    };
+  }
+  try {
+    return { path: real, exists: true, raw: readFileSync(real, "utf8") };
+  } catch {
+    // A read error falls through as if missing; the write path reports it.
+    return { path: real, exists: true, raw: undefined };
+  }
+}
+
+/** The read resolution: the first existing candidate (workspace, then agent dir). */
 export function resolveMenuFile<State>(
   menu: MenuSpec<State>,
   workspaceRoot: string,
   agentDir: string | undefined,
 ): ResolvedMenuFile {
-  const candidates = menuCandidates(menu, workspaceRoot, agentDir);
-  for (const candidate of candidates) {
-    if (!existsSync(candidate)) continue;
-    try {
-      return {
-        path: candidate,
-        exists: true,
-        raw: readFileSync(candidate, "utf8"),
-      };
-    } catch {
-      // A read error falls through as if missing; the write path reports it.
-      return { path: candidate, exists: true, raw: undefined };
-    }
-  }
-  return {
-    path: candidates[0] ?? join(workspaceRoot, menuFileName(menu)),
-    exists: false,
-    raw: undefined,
-  };
+  const workspace = resolveCandidate(menu, workspaceRoot);
+  if (workspace.exists || workspace.refused !== undefined) return workspace;
+  if (agentDir !== undefined) return resolveCandidate(menu, agentDir);
+  return workspace;
 }
 
-/** The persisted flat object of a menu file, or undefined when it is not valid JSON. */
-function readMenuState<State>(
+/** The write resolution: always inside the workspace root. */
+function resolveMenuWrite<State>(
   menu: MenuSpec<State>,
-  resolved: ResolvedMenuFile,
-): Record<string, unknown> | undefined {
-  if (!resolved.exists) return {};
-  if (resolved.raw === undefined) return undefined;
-  if (resolved.raw.trim().length === 0) return {};
-  try {
-    const parsed = JSON.parse(resolved.raw) as unknown;
-    if (
-      typeof parsed !== "object" ||
-      parsed === null ||
-      Array.isArray(parsed)
-    ) {
-      return undefined;
-    }
-    return parsed as Record<string, unknown>;
-  } catch {
-    return undefined;
-  }
+  workspaceRoot: string,
+): ResolvedMenuFile {
+  return resolveCandidate(menu, workspaceRoot);
 }
 
 /** The env candidate names of an option: provider family first, then the core knob. */
@@ -255,8 +321,9 @@ export function menuHelp<State>(menu: MenuSpec<State>): string {
 /** The `show` render: the header, every option's effective value and the env notes. */
 export function menuStatus<State>(
   menu: MenuSpec<State>,
-  persisted: Record<string, unknown>,
-  resolved?: ResolvedMenuFile,
+  persisted: MenuState,
+  path?: string,
+  exists?: boolean,
 ): string {
   const state = menu.empty();
   // Replay the persisted flat values through each option's own apply so the
@@ -271,11 +338,11 @@ export function menuStatus<State>(
     }
   }
   const lines = [menu.title ?? `${menu.name}: ${menu.description}`];
-  if (resolved !== undefined) {
+  if (path !== undefined) {
     lines.push(
-      resolved.exists
-        ? `Config: ${resolved.path}`
-        : `Config (no file yet, created on first write): ${resolved.path}`,
+      exists === false
+        ? `Config (no file yet, created on first write): ${path}`
+        : `Config: ${path}`,
     );
   }
   for (const option of menu.options) {
@@ -317,8 +384,87 @@ export function menuCompletions<State>(
 }
 
 /**
- * Validate `key value` against the option table and persist it in the menu
- * file. Never throws: failures come back as `{ ok: false, message }`.
+ * The persisted flat object of a menu file, or undefined when it is not valid JSON.
+ */
+function readMenuState(resolved: ResolvedMenuFile): MenuState | undefined {
+  if (!resolved.exists) return {};
+  if (resolved.raw === undefined) return undefined;
+  if (resolved.raw.trim().length === 0) return {};
+  try {
+    const parsed = JSON.parse(resolved.raw) as unknown;
+    if (
+      typeof parsed !== "object" ||
+      parsed === null ||
+      Array.isArray(parsed)
+    ) {
+      return undefined;
+    }
+    return parsed as MenuState;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The default store: the framework's own flat `<command>-menu.json`. */
+function menuFileStore<State>(menu: MenuSpec<State>): MenuStore {
+  return {
+    read(workspaceRoot, agentDir) {
+      const resolved = resolveMenuFile(menu, workspaceRoot, agentDir);
+      if (resolved.refused !== undefined) {
+        return {
+          path: resolved.path,
+          exists: true,
+          values: undefined,
+          message: `The menu file at ${resolved.path} is not a writable file inside the workspace; nothing was written.`,
+        };
+      }
+      return {
+        path: resolved.path,
+        exists: resolved.exists,
+        values: readMenuState(resolved),
+      };
+    },
+    write(workspaceRoot, _agentDir, key, value) {
+      const resolved = resolveMenuWrite(menu, workspaceRoot);
+      if (resolved.refused !== undefined) {
+        return {
+          ok: false,
+          message: `The menu file at ${resolved.path} is not a writable file inside the workspace; nothing was written.`,
+        };
+      }
+      if (resolved.exists && resolved.raw === undefined) {
+        return {
+          ok: false,
+          message: `The menu file at ${resolved.path} could not be read; nothing was written.`,
+        };
+      }
+      const persisted = readMenuState(resolved);
+      if (persisted === undefined) {
+        return {
+          ok: false,
+          message: `The menu file at ${resolved.path} is not valid JSON; fix it by hand before using /${menu.name}.`,
+        };
+      }
+      const next = { ...persisted, [key]: value };
+      const body = JSON.stringify(next, null, "\t") + "\n";
+      try {
+        mkdirSync(dirname(resolved.path), { recursive: true });
+        writeFileSync(resolved.path, body, "utf8");
+      } catch (error) {
+        return {
+          ok: false,
+          message: `Could not write ${resolved.path} (${error instanceof Error ? error.message : String(error)}).`,
+        };
+      }
+      return { ok: true, message: resolved.path };
+    },
+  };
+}
+
+/**
+ * Validate `key value` against the option table and persist it in the menu's
+ * store (the framework's own file when the spec declares no store). Never
+ * throws: failures come back as `{ ok: false, message }`.
  */
 export function setMenuValue<State>(
   menu: MenuSpec<State>,
@@ -342,40 +488,14 @@ export function setMenuValue<State>(
     };
   }
 
-  const resolved = resolveMenuFile(menu, workspaceRoot, agentDir);
-  if (resolved.exists && resolved.raw === undefined) {
-    return {
-      ok: false,
-      message: `The menu file at ${resolved.path} could not be read; nothing was written.`,
-    };
-  }
-  const persisted = readMenuState(menu, resolved);
-  if (persisted === undefined) {
-    return {
-      ok: false,
-      message: `The menu file at ${resolved.path} is not valid JSON; fix it by hand before using /${menu.name}.`,
-    };
-  }
-
+  const store = menu.store ?? menuFileStore(menu);
+  const written = store.write(workspaceRoot, agentDir, key, value);
+  if (!written.ok) return written;
   const state = menu.empty();
   option.apply(state, value);
-  // The persisted flat field is the validated command word (lowercased by
-  // `runMenu`); the message reports the option's own render of the state.
-  const next = { ...persisted, [key]: value };
-
-  const body = JSON.stringify(next, null, "\t") + "\n";
-  try {
-    mkdirSync(dirname(resolved.path), { recursive: true });
-    writeFileSync(resolved.path, body, "utf8");
-  } catch (error) {
-    return {
-      ok: false,
-      message: `Could not write ${resolved.path} (${error instanceof Error ? error.message : String(error)}).`,
-    };
-  }
   return {
     ok: true,
-    message: `${key} = ${option.show(state)} — written to ${resolved.path}`,
+    message: `${key} = ${option.show(state)} — written to ${written.message}`,
   };
 }
 
@@ -396,11 +516,20 @@ export async function runMenu<State>(
     tokens.length === 0 ||
     ["status", "show"].includes(tokens[0]!.toLowerCase())
   ) {
-    const resolved = resolveMenuFile(menu, workspaceRoot, agentDir);
-    const persisted = readMenuState(menu, resolved) ?? {};
+    const store = menu.store ?? menuFileStore(menu);
+    const read = store.read(workspaceRoot, agentDir);
+    if (read.values === undefined) {
+      return {
+        ok: false,
+        message:
+          read.message ??
+          `The settings at ${read.path} could not be read; nothing was written.`,
+        level: "warning",
+      };
+    }
     return {
       ok: true,
-      message: menuStatus(menu, persisted, resolved),
+      message: menuStatus(menu, read.values, read.path, read.exists),
       level: "info",
     };
   }

@@ -70,9 +70,9 @@ function tempDir(prefix: string): string {
 
 // ── F-code-1: capabilities → mode derivation ──────────────────────────────
 
-async function fetchLiveRows(rows: unknown[]): Promise<
-  Awaited<ReturnType<typeof listLiveModels>>
-> {
+async function fetchLiveRows(
+  rows: unknown[],
+): Promise<Awaited<ReturnType<typeof listLiveModels>>> {
   const fetchImpl = (async () =>
     new Response(JSON.stringify({ data: rows }), {
       status: 200,
@@ -91,7 +91,7 @@ describe("fetch-models parses the endpoint capabilities array (F-code-1)", () =>
       {
         id: "acme-chat-1",
         capabilities: ["completion", "tools", "vision"],
-        context_length: 128000,
+        context_window: 128000,
       },
     ]);
     expect(models?.[0]?.mode).toBe("chat");
@@ -154,43 +154,41 @@ describe("menu persistence containment (F-sec-1)", () => {
     }
   });
 
-  test("a symlinked agent dir is refused and nothing is written through it", () => {
-    const dir = tempDir("menu-agent-link-");
-    const target = tempDir("menu-agent-target-");
+  test("a menu file planted outside the workspace is never a write target", () => {
+    // The old behaviour walked the filesystem up to `/` and wrote to the first
+    // file found. A candidate above the workspace root is not a root anymore:
+    // resolution stops at the workspace root and writes there.
+    const dir = tempDir("menu-contained-");
+    const parent = tempDir("menu-parent-");
     try {
-      const link = join(dir, "agent-link");
-      symlinkSync(target, link);
-      const result = setMenuValue(MENU, dir, link, "flag", "on");
-      expect(result.ok).toBe(false);
-      expect(existsSync(join(target, "acme-menu-menu.json"))).toBe(false);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-      rmSync(target, { recursive: true, force: true });
-    }
-  });
-
-  test("a workspace symlink pointing outside the workspace is refused", () => {
-    const dir = tempDir("menu-escape-");
-    const outside = tempDir("menu-outside-");
-    try {
-      const link = join(dir, "acme-menu-menu.json");
-      symlinkSync(join(outside, "victim.json"), link);
+      const parentFile = join(parent, "acme-menu-menu.json");
+      writeFileSync(parentFile, '{"flag":"off"}\n', "utf8");
       const result = setMenuValue(MENU, dir, undefined, "flag", "on");
-      expect(result.ok).toBe(false);
-      expect(existsSync(join(outside, "victim.json"))).toBe(false);
+      expect(result.ok).toBe(true);
+      expect(readFileSync(parentFile, "utf8")).toBe('{"flag":"off"}\n');
+      const own = join(dir, "acme-menu-menu.json");
+      expect(existsSync(own)).toBe(true);
+      expect(JSON.parse(readFileSync(own, "utf8")).flag).toBe("on");
     } finally {
       rmSync(dir, { recursive: true, force: true });
-      rmSync(outside, { recursive: true, force: true });
+      rmSync(parent, { recursive: true, force: true });
     }
   });
 
-  test("an injected agent dir is a valid menu target", () => {
+  test("an injected agent dir is a read fallback for the menu file", () => {
     const dir = tempDir("menu-agent-");
     const agent = tempDir("menu-agent-dir-");
     try {
+      // A global menu set up in the agent dir answers the status render...
+      const globalFile = join(agent, "acme-menu-menu.json");
+      writeFileSync(globalFile, '{"flag":"on"}\n', "utf8");
+      const resolved = resolveMenuFile(MENU, dir, agent);
+      expect(resolved.path).toBe(globalFile);
+      expect(resolved.exists).toBe(true);
+      // ...while a fresh write lands in the workspace, never in the agent dir.
       const result = setMenuValue(MENU, dir, agent, "flag", "on");
       expect(result.ok).toBe(true);
-      expect(existsSync(join(agent, "acme-menu-menu.json"))).toBe(true);
+      expect(existsSync(join(dir, "acme-menu-menu.json"))).toBe(true);
     } finally {
       rmSync(dir, { recursive: true, force: true });
       rmSync(agent, { recursive: true, force: true });

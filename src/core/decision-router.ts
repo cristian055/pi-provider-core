@@ -81,8 +81,13 @@ export function deciderProviderPrecedence(): readonly string[] {
 
 /**
  * The provider ids probed for a decider, in precedence order (the active
- * profile's own provider id). Exported behind a live getter: a provider
- * consuming the core must not inherit another provider's precedence list.
+ * profile's own provider id).
+ *
+ * A SPARSE frozen snapshot: the read happens on first access, never at module
+ * evaluation, so importing this module without an active profile stays safe
+ * (`./pi` and the root-import contract). A consumer that switches profiles at
+ * run time calls `deciderProviderPrecedence()` (the live getter) instead of
+ * reading this constant, whose first read freezes the snapshot.
  */
 export const DECIDER_PROVIDER_PRECEDENCE: readonly string[] = new Proxy(
   [] as string[],

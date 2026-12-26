@@ -373,6 +373,12 @@ export function pruneToolResultMedia(
  * of remaining `user` messages with a marker until the payload fits, keeping
  * the newest user media. Pure: never mutates the input and returns the
  * original reference when nothing was pruned or it already fits.
+ *
+ * Measured once: the pruned bytes of each replaced image are subtracted from
+ * the running total (a part's serialized length is the exact delta of
+ * swapping it for the marker), so the pass never re-serializes the payload
+ * per pruned message. The result is seeded into the shared measurement cache
+ * so a sibling layer reading the SAME object never re-serializes it either.
  */
 export function pruneOldestUserMedia(
   payload: unknown,
@@ -417,12 +423,31 @@ export function pruneOldestUserMedia(
       ...(working as Record<string, unknown>),
       messages: candidateMessages,
     };
-    const candidateBytes = measurePayloadBytes(candidate);
-    if (candidateBytes === null) break;
+    // One image part swapped: the exact byte delta is the serialized length
+    // of what was removed minus what replaced it, never a full re-measure.
+    let removed = 0;
+    let added = 0;
+    for (let p = 0; p < message.content.length; p++) {
+      const before = message.content[p];
+      const after = parts[p];
+      if (before === after) continue;
+      removed += serializedLength(before);
+      added += serializedLength(after);
+    }
     working = candidate;
-    workingBytes = candidateBytes;
+    workingBytes = workingBytes - removed + added;
   }
+  if (working !== payload) storeSharedMeasurement(working, workingBytes);
   return working;
+}
+
+/** The utf8 byte length of one wire part (its serialized contribution). */
+function serializedLength(part: unknown): number {
+  try {
+    return Buffer.byteLength(JSON.stringify(part) ?? "", "utf8");
+  } catch {
+    return 0;
+  }
 }
 
 /** Env family suffix of the opt-in progressive remedy (default OFF). */

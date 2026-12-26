@@ -383,13 +383,36 @@ function stringList(value: unknown): string[] | undefined {
   return items.length > 0 ? items : undefined;
 }
 
+/** Capability values that decorate a chat model rather than classify it. */
+const CAPABILITY_MODIFIERS = new Set(["completion", "tools", "vision"]);
+
+/**
+ * Derive the chat classification from the endpoint `capabilities` string
+ * array: a row listing `completion` is a chat model, otherwise its first
+ * non-modifier capability (`embedding`, `rerank`, `audio_transcription`,
+ * `decision`, …) classifies it as non-chat. A row with no array is
+ * *unmeasured* and keeps `mode` undefined.
+ */
+function modeFromCapabilities(value: unknown): string | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const capabilities = value.filter(
+    (item): item is string => typeof item === "string",
+  );
+  if (capabilities.includes("completion")) return "chat";
+  return (
+    capabilities.find((capability) => !CAPABILITY_MODIFIERS.has(capability)) ??
+    "chat"
+  );
+}
+
 function parseLiveRow(row: unknown): LiveModelCapabilities | undefined {
   if (typeof row !== "object" || row === null) return undefined;
   const record = row as Record<string, unknown>;
   if (typeof record.id !== "string") return undefined;
   const id = record.id.trim();
   if (id.length === 0) return undefined;
-  const mode = nonEmptyString(record.mode);
+  const mode =
+    nonEmptyString(record.mode) ?? modeFromCapabilities(record.capabilities);
   const displayName = nonEmptyString(record.display_name);
   // `max_input_tokens` is the per-key input ceiling; `context_window` is the
   // model's own window. The endpoint publishes both, and three chat rows carry

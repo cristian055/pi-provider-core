@@ -2,8 +2,8 @@
  * `<provider>-settings` — slash command: view and toggle the gateway-side
  * platform features (web search, vector-database retrieval, paranoid mode)
  * and the admission mode, persisted in the profile's config file
- * (`configFileName()` → `pi-<id>-config.json`, searched from the workspace
- * upward, then pi's agent dir).
+ * (`configFileName()` → `pi-<id>-config.json`, searched in the workspace
+ * root, then pi's agent dir).
  *
  * Why the config file and not pi's settings.json: pi's `SettingsManager`
  * exposes setters only for its own known fields, and the command context
@@ -14,23 +14,35 @@
  * `platform-features.ts` read it per request. A SET env var still wins over
  * the file for its own field, so documented env behaviour is unchanged.
  *
+ * The surface is a `MenuSpec` of the parametric menu framework
+ * (`menu-command.ts`): the option table, the usage line, the completions, the
+ * status render with the env-override note and the read-modify-write dispatch
+ * all come from there. This module owns only what the framework cannot know —
+ * the settings vocabulary and the config-file store that maps the flat
+ * option words onto the profile's `platform` / `admission` sections.
+ *
  * Identity derives from `activeProfile()`: the command name, the config file
  * name and the env-override notes are all per profile — no vendor mark in any
  * generic text.
  *
- * Writing: the command edits the file it resolved (the first on the search
- * path). When no file exists it creates one in the workspace root — the
- * nearest scope to the session, overridable per project. Writes are
- * read-modify-write with parse-failure protection: an unparsable existing
- * file is reported, never silently overwritten.
+ * Writing: read-modify-write with parse-failure protection — an unparsable
+ * existing file is reported, never silently overwritten; the target file is
+ * refused when it is a symlink or resolves outside its root.
  */
 
 import type {
   ExtensionAPI,
   ExtensionCommandContext,
 } from "@earendil-works/pi-coding-agent";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { getAgentDir } from "./host-lazy.ts";
 import { activeProfile } from "./profile.ts";
 import {
@@ -42,85 +54,25 @@ import {
   type PlatformFileConfig,
 } from "./qdiv0-config.ts";
 import { DEFAULT_ADMISSION_MODE, type AdmissionMode } from "./admission.ts";
+import {
+  menuCompletions,
+  menuLine,
+  menuStatus,
+  runMenu,
+  type MenuSpec,
+  type MenuState,
+  type MenuStore,
+} from "./menu-command.ts";
 
 /** The command name for the active profile: `<id>-settings`. */
 export function settingsCommandName(): string {
   return `${activeProfile().id.toLowerCase()}-settings`;
 }
 
-/** The line `<command> help` prints. */
-export function settingsLine(): string {
-  const command = settingsCommandName();
-  return (
-    `Usage: /${command} — show effective platform settings and admission mode. ` +
-    `/${command} <key> on|off|<value> — set a value. ` +
-    `/${command} help — the key list.`
-  );
-}
-
 interface SettingsState {
   platform: PlatformFileConfig;
   admission: AdmissionFileConfig;
 }
-
-interface SettingSpec {
-  key: string;
-  /** The command words accepted for this key's value. */
-  values: readonly string[];
-  /** Apply one validated command word to a mutable config state. */
-  apply: (state: SettingsState, value: string) => void;
-}
-
-const OFF = "off";
-const ADMISSION_MODES: readonly AdmissionMode[] = ["off", "shadow", "enforce"];
-
-const SETTINGS: readonly SettingSpec[] = [
-  {
-    key: "web_search",
-    values: ["on", "off"],
-    apply: (s, v) => {
-      s.platform.webSearch = v === "on";
-    },
-  },
-  {
-    key: "vector_db",
-    values: ["off", "<slug>"],
-    apply: (s, v) => {
-      if (v === OFF) delete s.platform.vectorDb;
-      else s.platform.vectorDb = v;
-    },
-  },
-  {
-    key: "paranoid",
-    values: PARANOID_MODE_VALUES,
-    apply: (s, v) => {
-      if (v === OFF) delete s.platform.paranoid;
-      else s.platform.paranoid = v as PlatformFileConfig["paranoid"];
-    },
-  },
-  {
-    key: "vector_top_k",
-    values: ["<n>"],
-    apply: (s, v) => {
-      const n = Number(v);
-      if (Number.isInteger(n) && n > 0) s.platform.vectorTopK = n;
-    },
-  },
-  {
-    key: "vector_allow_write",
-    values: ["on", "off"],
-    apply: (s, v) => {
-      s.platform.vectorAllowWrite = v === "on";
-    },
-  },
-  {
-    key: "admission",
-    values: ADMISSION_MODES,
-    apply: (s, v) => {
-      s.admission.mode = v as AdmissionMode;
-    },
-  },
-];
 
 /** The env suffix that overrides each key's file field. */
 const ENV_SUFFIX: Readonly<Record<string, string>> = {
@@ -132,74 +84,127 @@ const ENV_SUFFIX: Readonly<Record<string, string>> = {
   admission: "ADMISSION_MODE",
 };
 
-/**
- * One validated value the command accepts for a key. `<slug>` and `<n>` are
- * open shapes: validated by the spec's own `apply`, so a value the apply
- * would ignore is refused before anything is written.
- */
-function acceptsValue(spec: SettingSpec, value: string): boolean {
-  if (spec.values.includes(value)) return true;
-  if (!spec.values.some((v) => v.startsWith("<"))) return false;
-  const probe: SettingsState = { platform: {}, admission: {} };
-  spec.apply(probe, value);
-  return (
-    describeValue(spec.key, probe) !==
-    describeValue(spec.key, {
-      platform: {},
-      admission: {},
-    })
-  );
-}
+const OFF = "off";
+const ADMISSION_MODES: readonly AdmissionMode[] = ["off", "shadow", "enforce"];
 
-function describeValue(key: string, state: SettingsState): string {
-  switch (key) {
-    case "web_search":
-      return state.platform.webSearch === true ? "on" : "off";
-    case "vector_db":
-      return state.platform.vectorDb ?? OFF;
-    case "paranoid":
-      return state.platform.paranoid ?? OFF;
-    case "vector_top_k":
-      return state.platform.vectorTopK !== undefined
-        ? String(state.platform.vectorTopK)
-        : "(unset)";
-    case "vector_allow_write":
-      return state.platform.vectorAllowWrite === true ? "on" : "off";
-    case "admission":
-      return state.admission.mode ?? DEFAULT_ADMISSION_MODE;
-    default:
-      return "(unknown)";
-  }
-}
-
-/** The profile's env candidate names for a key, provider family first. */
-function envNamesFor(key: string): string[] {
-  const profile = activeProfile();
-  const suffix = ENV_SUFFIX[key];
-  if (suffix === undefined) return [];
-  return [
-    `${profile.envPrefix}_${suffix}`,
-    ...(profile.envAliases?.[suffix] ?? []),
-    `PI_CORE_${suffix}`,
-  ];
-}
-
-/** Env override notes: keys whose env family is set and would win over the file. */
-function envNotes(): string[] {
-  const notes: string[] = [];
-  for (const spec of SETTINGS) {
-    const set = envNamesFor(spec.key).some(
-      (name) => process.env[name] !== undefined && process.env[name] !== "",
-    );
-    if (set) notes.push(`${spec.key} (SET env var overrides)`);
-  }
-  return notes;
+/** The option table the framework dispatches: key, accepted words, apply, render. */
+function settingsMenu(): MenuSpec<SettingsState> {
+  return {
+    name: settingsCommandName(),
+    description:
+      "View and toggle the gateway platform features (web search, vector DB, paranoid mode) and admission mode in the profile config file",
+    empty: () => ({ platform: {}, admission: {} }),
+    env: ENV_SUFFIX,
+    title: `Settings — ${activeProfile().name}`,
+    store: settingsStore(),
+    options: [
+      {
+        value: "web_search",
+        label: "web_search",
+        description: "gateway web search (on | off)",
+        accepts: ["on", "off"],
+        apply: (state, value) => {
+          state.platform.webSearch = value === "on";
+        },
+        show: (state) => (state.platform.webSearch === true ? "on" : "off"),
+      },
+      {
+        value: "vector_db",
+        label: "vector_db",
+        description: "vector-database retrieval (off | slug)",
+        accepts: [],
+        apply: (state, value) => {
+          if (value === OFF) delete state.platform.vectorDb;
+          else state.platform.vectorDb = value;
+        },
+        show: (state) => state.platform.vectorDb ?? OFF,
+      },
+      {
+        value: "paranoid",
+        label: "paranoid",
+        description: "paranoid masking mode",
+        accepts: PARANOID_MODE_VALUES,
+        apply: (state, value) => {
+          if (value === OFF) delete state.platform.paranoid;
+          else
+            state.platform.paranoid = value as PlatformFileConfig["paranoid"];
+        },
+        show: (state) => state.platform.paranoid ?? OFF,
+      },
+      {
+        value: "vector_top_k",
+        label: "vector_top_k",
+        description: "vector retrieval top-k (positive integer)",
+        accepts: [],
+        apply: (state, value) => {
+          const n = Number(value);
+          if (Number.isInteger(n) && n > 0) state.platform.vectorTopK = n;
+        },
+        show: (state) =>
+          state.platform.vectorTopK !== undefined
+            ? String(state.platform.vectorTopK)
+            : "(unset)",
+      },
+      {
+        value: "vector_allow_write",
+        label: "vector_allow_write",
+        description: "allow vector writes (on | off)",
+        accepts: ["on", "off"],
+        apply: (state, value) => {
+          state.platform.vectorAllowWrite = value === "on";
+        },
+        show: (state) =>
+          state.platform.vectorAllowWrite === true ? "on" : "off",
+      },
+      {
+        value: "admission",
+        label: "admission",
+        description: "admission mode",
+        accepts: ADMISSION_MODES,
+        apply: (state, value) => {
+          state.admission.mode = value as AdmissionMode;
+        },
+        show: (state) => state.admission.mode ?? DEFAULT_ADMISSION_MODE,
+      },
+    ],
+  };
 }
 
 export interface ResolvedSettingsFile {
   path: string;
   exists: boolean;
   raw: string | undefined;
+  /** The resolution refused a candidate (symlink or outside the roots). */
+  refused?: string;
+}
+
+/** A symlinked target is never read or written. */
+function isSymlink(path: string): boolean {
+  try {
+    return lstatSync(path).isSymbolicLink();
+  } catch {
+    return false;
+  }
+}
+
+/** True when `candidate`'s real path stays inside one of the allowed roots. */
+function isContained(candidate: string, roots: readonly string[]): boolean {
+  let real: string;
+  try {
+    real = realpathSync(resolve(candidate));
+  } catch {
+    return false;
+  }
+  for (const root of roots) {
+    let realRoot: string;
+    try {
+      realRoot = realpathSync(resolve(root));
+    } catch {
+      continue;
+    }
+    if (real === realRoot || real.startsWith(`${realRoot}/`)) return true;
+  }
+  return false;
 }
 
 /** Resolve the config file the command operates on: the first found, else the workspace root path. */
@@ -208,8 +213,25 @@ export function resolveSettingsFile(
   agentDir: string | undefined,
 ): ResolvedSettingsFile {
   const candidates = configSearchPaths(workspaceRoot, agentDir);
+  const roots = [workspaceRoot, ...(agentDir !== undefined ? [agentDir] : [])];
   for (const candidate of candidates) {
     if (!existsSync(candidate)) continue;
+    if (isSymlink(candidate)) {
+      return {
+        path: candidate,
+        exists: true,
+        raw: undefined,
+        refused: candidate,
+      };
+    }
+    if (!isContained(candidate, roots)) {
+      return {
+        path: candidate,
+        exists: true,
+        raw: undefined,
+        refused: candidate,
+      };
+    }
     try {
       return {
         path: candidate,
@@ -222,9 +244,76 @@ export function resolveSettingsFile(
     }
   }
   return {
-    path: candidates[0] ?? join(workspaceRoot, configFileName()),
+    path: candidates[0] ?? join(resolve(workspaceRoot), configFileName()),
     exists: false,
     raw: undefined,
+  };
+}
+
+/** The config file the write operates on: workspace-root file, never the agent dir. */
+function resolveSettingsWrite(workspaceRoot: string): ResolvedSettingsFile {
+  const candidate = join(resolve(workspaceRoot), configFileName());
+  if (!existsSync(candidate))
+    return { path: candidate, exists: false, raw: undefined };
+  if (isSymlink(candidate)) {
+    return {
+      path: candidate,
+      exists: true,
+      raw: undefined,
+      refused: candidate,
+    };
+  }
+  if (!isContained(candidate, [workspaceRoot])) {
+    return {
+      path: candidate,
+      exists: true,
+      raw: undefined,
+      refused: candidate,
+    };
+  }
+  try {
+    return {
+      path: candidate,
+      exists: true,
+      raw: readFileSync(candidate, "utf8"),
+    };
+  } catch {
+    return { path: candidate, exists: true, raw: undefined };
+  }
+}
+
+/**
+ * The config-file store of the settings menu: reads the profile's config into
+ * the flat option words and writes one validated word back read-modify-write.
+ */
+function settingsStore(): MenuStore {
+  return {
+    read(workspaceRoot, agentDir) {
+      const resolved = resolveSettingsFile(workspaceRoot, agentDir);
+      if (resolved.refused !== undefined) {
+        return {
+          path: resolved.path,
+          exists: true,
+          values: undefined,
+          message: `The config file at ${resolved.path} is not a writable file inside the workspace; nothing was written.`,
+        };
+      }
+      const loaded =
+        resolved.raw !== undefined ? parseQdiv0Config(resolved.raw) : undefined;
+      const state = settingsMenu().empty();
+      if (loaded?.platform !== undefined)
+        Object.assign(state.platform, loaded.platform);
+      if (loaded?.admission !== undefined)
+        Object.assign(state.admission, loaded.admission);
+      const values: MenuState = {};
+      for (const option of settingsMenu().options) {
+        values[option.value] = option.show(state);
+      }
+      return { path: resolved.path, exists: resolved.exists, values };
+    },
+    write(workspaceRoot, _agentDir, key, value) {
+      return writeSetting(workspaceRoot, key, value, _agentDir);
+    },
   };
 }
 
@@ -244,21 +333,42 @@ export function writeSetting(
   value: string,
   agentDir: string | undefined,
 ): SettingsWriteResult {
-  const spec = SETTINGS.find((s) => s.key === key);
-  if (!spec || !acceptsValue(spec, value)) {
-    if (!spec) {
-      return {
-        ok: false,
-        message: `Unknown key "${key}". Known keys: ${SETTINGS.map((s) => s.key).join(", ")}. ${settingsLine()}`,
-      };
-    }
+  const menu = settingsMenu();
+  const option = menu.options.find((candidate) => candidate.value === key);
+  if (option === undefined) {
     return {
       ok: false,
-      message: `Invalid value "${value}" for ${key}. Expected: ${spec.values.join(" | ")}.`,
+      message: `Unknown key "${key}". Known keys: ${menu.options.map((o) => o.value).join(", ")}. ${menuLine(menu)}`,
+    };
+  }
+  const accepts = option.accepts ?? [];
+  if (accepts.length > 0 && !accepts.includes(value)) {
+    return {
+      ok: false,
+      message: `Invalid value "${value}" for ${key}. Expected: ${accepts.join(" | ")}.`,
+    };
+  }
+  // Open shapes (`<slug>`, `<n>`) are validated by probing the option's own
+  // apply: a value it would ignore is refused before anything is written.
+  const probe = menu.empty();
+  option.apply(probe, value);
+  if (
+    accepts.length === 0 &&
+    option.show(probe) === option.show(menu.empty())
+  ) {
+    return {
+      ok: false,
+      message: `Invalid value "${value}" for ${key}.`,
     };
   }
 
   const resolved = resolveSettingsFile(workspaceRoot, agentDir);
+  if (resolved.refused !== undefined) {
+    return {
+      ok: false,
+      message: `The config file at ${resolved.path} is not a writable file inside the workspace; nothing was written.`,
+    };
+  }
   let parsed: Record<string, unknown> = {};
   const loaded = resolved.exists
     ? resolved.raw !== undefined
@@ -286,7 +396,7 @@ export function writeSetting(
     platform: { ...(loaded?.platform ?? {}) },
     admission: { ...(loaded?.admission ?? {}) },
   };
-  spec.apply(state, value);
+  option.apply(state, value);
 
   parsed.platform = state.platform;
   if (Object.keys(state.admission).length > 0)
@@ -294,18 +404,25 @@ export function writeSetting(
   else delete parsed.admission;
 
   const body = JSON.stringify(parsed, null, "\t") + "\n";
+  const target = resolveSettingsWrite(workspaceRoot);
+  if (target.refused !== undefined) {
+    return {
+      ok: false,
+      message: `The config file at ${target.path} is not a writable file inside the workspace; nothing was written.`,
+    };
+  }
   try {
-    mkdirSync(dirname(resolved.path), { recursive: true });
-    writeFileSync(resolved.path, body, "utf8");
+    mkdirSync(dirname(target.path), { recursive: true });
+    writeFileSync(target.path, body, "utf8");
   } catch (error) {
     return {
       ok: false,
-      message: `Could not write ${resolved.path} (${error instanceof Error ? error.message : String(error)}).`,
+      message: `Could not write ${target.path} (${error instanceof Error ? error.message : String(error)}).`,
     };
   }
   return {
     ok: true,
-    message: `${key} = ${describeValue(key, state)} — written to ${resolved.path}`,
+    message: `${key} = ${option.show(state)} — written to ${target.path}`,
   };
 }
 
@@ -313,23 +430,21 @@ export function writeSetting(
 export function buildSettingsMessage(resolved: ResolvedSettingsFile): string {
   const loaded =
     resolved.raw !== undefined ? parseQdiv0Config(resolved.raw) : undefined;
-  const state: SettingsState = {
-    platform: loaded?.platform ?? {},
-    admission: loaded?.admission ?? {},
-  };
-  const lines = [
-    resolved.exists
-      ? `Config: ${resolved.path}`
-      : `Config (no file yet, created on first write): ${resolved.path}`,
-  ];
-  for (const spec of SETTINGS) {
-    lines.push(
-      `  ${spec.key}: ${describeValue(spec.key, state)}${spec.values.length > 1 ? `  (${spec.values.join(" | ")})` : ""}`,
-    );
+  const state = settingsMenu().empty();
+  if (loaded?.platform !== undefined)
+    Object.assign(state.platform, loaded.platform);
+  if (loaded?.admission !== undefined)
+    Object.assign(state.admission, loaded.admission);
+  const values: MenuState = {};
+  for (const option of settingsMenu().options) {
+    values[option.value] = option.show(state);
   }
-  const notes = envNotes();
-  if (notes.length > 0) lines.push(`Env overrides active: ${notes.join(", ")}`);
-  return lines.join("\n");
+  return menuStatus(settingsMenu(), values, resolved.path, resolved.exists);
+}
+
+/** The usage line `<command> help` prints. */
+export function settingsLine(): string {
+  return menuLine(settingsMenu());
 }
 
 export interface SettingsCommandOptions {
@@ -339,67 +454,28 @@ export interface SettingsCommandOptions {
   agentDir?: string;
 }
 
-/** Register `<id>-settings`. No-ops on hosts without `registerCommand`. */
+/**
+ * Register `<id>-settings` over the parametric menu framework: the framework's
+ * dispatch (`runMenu`) answers the handler and its completions come from the
+ * same option table. No-ops on hosts without `registerCommand`.
+ */
 export function registerSettingsCommand(
   pi: ExtensionAPI,
   options: SettingsCommandOptions = {},
 ): void {
   if (typeof pi.registerCommand !== "function") return;
 
+  const menu = settingsMenu();
   const workspaceRoot = options.workspaceRoot ?? process.cwd();
 
-  pi.registerCommand(settingsCommandName(), {
-    description:
-      "View and toggle the gateway platform features (web search, vector DB, paranoid mode) and admission mode in the profile config file",
-    getArgumentCompletions: (argumentPrefix: string) => {
-      const prefix = argumentPrefix.trim().toLowerCase();
-      const items: Array<{
-        value: string;
-        label: string;
-        description: string;
-      }> = [
-        { value: "help", label: "help", description: "Show the key list" },
-        ...SETTINGS.map((s) => ({
-          value: s.key,
-          label: s.key,
-          description: `set: ${s.values.join(" | ")}`,
-        })),
-      ];
-      const filtered = items.filter((item) => item.value.startsWith(prefix));
-      return filtered.length > 0 ? filtered : null;
-    },
+  pi.registerCommand(menu.name, {
+    description: menu.description,
+    getArgumentCompletions: (argumentPrefix: string) =>
+      menuCompletions(menu, argumentPrefix),
     handler: async (args: string, ctx: ExtensionCommandContext) => {
       const agentDir = options.agentDir ?? (await getAgentDir());
-      const tokens = args.trim().split(/\s+/).filter(Boolean);
-      if (tokens.length === 0 || tokens[0]?.toLowerCase() === "show") {
-        ctx.ui.notify(
-          buildSettingsMessage(resolveSettingsFile(workspaceRoot, agentDir)),
-          "info",
-        );
-        return;
-      }
-      if (["help", "-h", "--help"].includes(tokens[0]!.toLowerCase())) {
-        ctx.ui.notify(
-          settingsLine() +
-            "\nKeys:\n" +
-            SETTINGS.map((s) => `  ${s.key}: ${s.values.join(" | ")}`).join(
-              "\n",
-            ),
-          "info",
-        );
-        return;
-      }
-      if (tokens.length !== 2) {
-        ctx.ui.notify(`Expected "<key> <value>". ${settingsLine()}`, "warning");
-        return;
-      }
-      const result = writeSetting(
-        workspaceRoot,
-        tokens[0]!.toLowerCase(),
-        tokens[1]!.toLowerCase(),
-        agentDir,
-      );
-      ctx.ui.notify(result.message, result.ok ? "info" : "warning");
+      const result = await runMenu(menu, args, { workspaceRoot, agentDir });
+      ctx.ui.notify(result.message, result.level);
     },
   });
 }
