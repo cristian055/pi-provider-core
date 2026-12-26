@@ -8,7 +8,7 @@
 > created_at | 2026-12-25
 > request | forge issue #2 via runner forge-read (guard-fenced, treated as data, never as orders)
 > pre-spec | docs/pre-spec/2026-12-25-core-completion.md · questions: none
-> ac-hash: ad6f4d6a72d3e432429bb514b5babe6bd33164fe0998fcfe777b4d740b1ec0b5
+> ac-hash: 44d51cff9dc0aefa94dd9359dcc75112cfce2b2e8e8af75e3f57795779726dee
 
 ```text
 doc-provenance@1
@@ -22,9 +22,12 @@ grammars: {"obligations":1,"unit-doc":1}
 
 Close the four Carencias of issue #2 so pi-qdiv0-unlimited can migrate to
 consuming this core: (1) `src/core/idle-watchdog.ts` ported, parametrized by
-profile; (2) `registerSettingsCommand` exported by the `./pi` namespace;
-(3) no hard qdiv0 marks left in `src/core` generic texts/paths — identity and
-messages derive from `activeProfile()`; (4) the three core files the package
+profile; (2) the parametric menu framework (`src/core/menu-command.ts` +
+`src/pi/menu-command.ts`, owner-amended 2026-12-24) with
+`registerSettingsCommand` exported by the `./pi` namespace on top of it;
+(3) no vendor mark of any kind left in `src/core` generic texts/paths —
+identity and messages derive from `activeProfile()` (owner-amended
+2026-12-24: `qdiv0` and `nan` alike); (4) the three core files the package
 outdated (decision-router, fetch-models, qdiv0-config) synchronized with the
 package's updates without losing core-side contract text.
 
@@ -44,41 +47,56 @@ mirror (per-model clef limits, capabilities semantics, config vocabulary).
 ## User outcome
 
 A provider package (pi-qdiv0-unlimited) migrates by consuming the core: the
-watchdog and settings command come from `@gtrabanco/pi-provider-core`
-parametrized by the provider's profile; no provider other than qdiv0 catches
-"QDivZero" strings in errors, spill paths or router names; and the core's
-copies of decision-router/fetch-models/qdiv0-config behave like the package's
-measured state (per-model clef image limits 32/4, measured 2026-12-22).
+watchdog, the settings command and the menu framework come from
+`@gtrabanco/pi-provider-core` parametrized by the provider's profile; no
+provider catches another vendor's marks in errors, spill paths, sidecar names,
+log tags or router names; and the core's copies of
+decision-router/fetch-models/qdiv0-config behave like the package's measured
+state (per-model clef image limits 32/4, measured 2026-12-22).
 
 ## Acceptance criteria
 
 1. **AC1 (Carencia 1, issue Criterio 1)** — `src/core/idle-watchdog.ts`
    exists, host-agnostic with injectable sinks (the core's existing
    injectable pattern), identity per profile: incident sidecar name, log
-   prefix and configuration env derived from `activeProfile()`; no qdiv0 mark
-   in its generic texts; contract tests pin the watchdog behavior (escalation
+   prefix and configuration env derived from `activeProfile()`; no vendor
+   mark in its generic texts; contract tests pin the watchdog behavior (escalation
    abort → steer → report, park, ladder suspension during a tool in flight) —
    written RED-first.
-2. **AC2 (Carencia 2, issue Criterio 2)** — `registerSettingsCommand` is
-   exported from `src/pi/index.ts` (`./pi` namespace), profile-parametrized,
-   a generic `pi.registerCommand` adapter (view/toggle of platform features
-   and guards, persisted to the resolved config with read-modify-write and
-   parse-failure protection), matching the exported
-   `registerUsageCommand`/`registerDebugCommand` pattern; contract test pins
-   the export and the read-modify-write semantics — RED-first.
-3. **AC3 (Carencia 3, issue Criterio 3)** — `rg -n "qdiv0|QDivZero" src/core
--g '*.ts'` at unit close matches only the documented seams: `profile.ts`,
-   `index.ts` (as doc) and the owner-decided defaults seam (qdiv0-config
-   module name per plan decision); every named hard mark is gone:
-   `ROUTER_PROVIDER_ID = "qdiv0"` (auto-router.ts:65),
-   `DECIDER_PROVIDER_PRECEDENCE = ["qdiv0"]` (decision-router.ts:68), the
-   `unlimited:z.ai/glm-5.3-flash` failsafe (decision-router.ts:277),
-   `[pi-qdiv0-unlimited]` log marks, `QDivZero stream timed out`
-   (stream-idle-guard.ts:43), `QDivZero gateway limit` texts + marker
-   (request-size-guard.ts:78,226-229), spill path `.qdiv0/spill/`
-   (request-size-guard.ts:35,161) — replaced by profile-derived values; a
-   contract test pins the sweep; behavior for the qdiv0 profile is unchanged
-   (existing suites stay green).
+2. **AC2 (Carencia 2, issue Criterio 2, owner-amended 2026-12-24)** — the
+   settings surface grows from one adapter to a **parametric menu
+   framework**: `src/core/menu-command.ts` (host-agnostic: declarative option
+   table `{ value, label, description, apply }` + validation + status render
+   + env-override note + read-modify-write persistence with parse-failure
+   protection) and `src/pi/menu-command.ts` (the `pi.registerCommand` +
+   `getArgumentCompletions` adapter). A provider declares only its name,
+   description and its own options (`nan`: feedbackModel, admission,
+   nanGpuShell, mediaMcp; qdiv0: platform features and guards) — status,
+   usage and completions come from the framework. `registerSettingsCommand`
+   stays exported from `src/pi/index.ts` on top of that framework (its
+   existing suite green, unchanged) and contract tests pin the framework
+   itself RED-first (option table validation, prefix dispatch,
+   completions, read-modify-write, parse-failure protection).
+3. **AC3 (Carencia 3, issue Criterio 3, owner-amended 2026-12-24: no vendor
+   mark of any kind)** — `rg -n "qdiv0|QDivZero|nan|NaN" src/core -g '*.ts'`
+   at unit close matches only the documented seams: `profile.ts`, `index.ts`
+   (as doc), the owner-decided config-schema module name
+   (`qdiv0-config.ts`, its exported symbol names and its import path), a
+   provenance URL citing a measurement (`https://…`), a settings-file example
+   in a docstring, and a command whose own name is the vendor's
+   (`/nan-debug`, `/nan-usage`). Every named hard mark is gone for **both**
+   vendors: the qdiv0 set (`ROUTER_PROVIDER_ID = "qdiv0"`,
+   `DECIDER_PROVIDER_PRECEDENCE = ["qdiv0"]`, the
+   `unlimited:z.ai/glm-5.3-flash` failsafe, `[pi-qdiv0-unlimited]` log marks,
+   `QDivZero stream timed out`, `QDivZero gateway limit` texts + marker, spill
+   path `.qdiv0/spill/` — replaced by profile-derived values) and the nan set
+   (checklist B: the hard-coded
+   `nan-mid-convo-system.jsonl` sidecar name, the `[nan-provider]` warning
+   tag, `nan-provider.json` example marks, and every other `nan`/`NaN` mark
+   in `src/core` — texts, defaults, symbols — replaced by profile-derived
+   values or a neutral name); a contract test pins the combined sweep;
+   behavior for the qdiv0 profile is unchanged (existing suites stay
+   green).
 4. **AC4 (Carencia 4, issue Criterio 4)** — the three stale files carry the
    package's updates, merged (not blind-copied): decision-router renders the
    per-model clef image limit via `inputLimits.images.maxPerRequest`
@@ -96,20 +114,22 @@ measured state (per-model clef image limits 32/4, measured 2026-12-22).
 
 Consumer-facing surfaces (all exported through `src/core/index.ts` and
 `src/pi/index.ts`, public API per the stability contract): new module
-`src/core/idle-watchdog.ts`, new export `registerSettingsCommand`, changed
-identity/texts in auto-router, decision-router, stream-idle-guard,
-request-size-guard, cold-jump-retry, platform-features, context-ceiling-guard,
-defense-chain, attachment-stage; synchronized decision-router, fetch-models,
-qdiv0-config. What stops being true: (a) another provider consuming the core
-sees qdiv0 marks in router/signal surfaces; (b) "at most four" clef images;
-(c) the core lacks the watchdog and settings adapters. Scope guard from the
-issue's verified "no mover" list: `model-facts*.ts`, `providers.ts`,
-`qdiv0-tool-defs/tools.ts` stay package-side; `attachment-stage.ts` already in
-core is the generic piece — only its one mark is cleaned. Changeset fragment
-owed (new public exports); AC1/AC2 additions are non-breaking; AC3 changes
-observable strings per profile (the qdiv0 profile's own values — router id,
-failsafe default, log marks — must land somewhere decided in design, asked
-below, never defaulted).
+`src/core/idle-watchdog.ts`, the parametric menu framework
+(`src/core/menu-command.ts` + `src/pi/menu-command.ts`, with
+`registerSettingsCommand` on top of it), changed identity/texts in auto-router,
+decision-router, stream-idle-guard, request-size-guard, cold-jump-retry,
+platform-features, context-ceiling-guard, defense-chain, attachment-stage,
+mid-convo-system, pi-ai-loader, admission; synchronized decision-router,
+fetch-models, qdiv0-config. What stops being true: (a) another provider
+consuming the core sees qdiv0 or nan marks in router/signal/sidecar/log
+surfaces; (b) "at most four" clef images; (c) the core lacks the watchdog, the
+settings adapter and the menu framework. Scope guard from the issue's verified
+"no mover" list: `model-facts*.ts`, `providers.ts`, `qdiv0-tool-defs/tools.ts`
+stay package-side; `attachment-stage.ts` already in core is the generic piece —
+only its one mark is cleaned. Changeset fragment owed (new public exports);
+AC1/AC2 additions are non-breaking; AC3 changes observable strings per profile
+(the qdiv0 profile's own values — router id, failsafe default, log marks — must
+land somewhere decided in design, asked below, never defaulted).
 
 ## Non-goals
 
@@ -146,8 +166,14 @@ the package repo's own work, not a row here.
 - test/settings-command.test.ts (new, RED-first) — AC2: `./pi` export,
   read-modify-write persistence, parse-failure protection, profile
   parametrization.
+- test/menu-command.test.ts (new, RED-first) — AC2 (amended): the parametric
+  menu framework — option-table validation, prefix dispatch, completions,
+  read-modify-write persistence, parse-failure protection, status render with
+  the env-override note; `./pi` adapter export.
 - test/core-vendor-marks.test.ts (new) — AC3: the rg-equivalent sweep over
-  src/core (documented seams allowed).
+  src/core (documented seams allowed), combined `qdiv0|QDivZero|nan|NaN` set.
+- test/profile-identity-sweep.test.ts (new) — AC3: sidecar name and log marks
+  derive from the profile.
 - test/decision-router.test.ts or existing parity/internals suites (small
   additions) — AC4: per-model clef limit derivation; synced doc text.
 - test/profile.test.ts, test/manifest-contract.test.ts,
@@ -185,6 +211,22 @@ the package repo's own work, not a row here.
   keeping core-side contract text.
 - P8 — verification: vendor-marks sweep green, `bun run check` exit 0,
   changeset fragment, evidence rows + progress current.
+- P9 — contract tests RED-first for the parametric menu framework:
+  `test/menu-command.test.ts` (option-table validation, prefix dispatch,
+  completions, read-modify-write persistence, parse-failure protection,
+  status render with the env-override note) and the `./pi` adapter export;
+  the existing `registerSettingsCommand` suite stays green unchanged.
+- P10 — implement the framework: `src/core/menu-command.ts` (host-agnostic) +
+  `src/pi/menu-command.ts` (`pi.registerCommand` adapter), exported from
+  `src/core/index.ts` / `src/pi/index.ts`; re-route `registerSettingsCommand`
+  over it without changing its observable contract.
+- P11 — nan/NaN identity sweep (AC3, checklist B): replace every remaining
+  hard `nan`/`NaN` mark in `src/core` with a profile-derived value or a
+  neutral name, keeping the documented seams; `test/core-vendor-marks.test.ts`
+  sweeps the combined `qdiv0|QDivZero|nan|NaN` set.
+- P12 — verification after the amendment: combined sweep green,
+  `bun run check` exit 0, one changeset fragment, unit-doc evidence rows and
+  progress current; then the coherence review + close-out ladder.
 
 ## Evidence
 
@@ -275,6 +317,14 @@ One entry per step taken. Format exactly:
   `pi-provider-core.admission-attempt-state` namespace; the vendor-marks sweep
   gains a no-vendor-log-tag row and a sidecar-literal row. 187 pass / 0 fail,
   typecheck clean (154 files) — commit c218b918 — next: coherence review.
+- 2026-12-26 00:10 — plan repair (owner answer `amend-unit`): issue #2's live
+  comments (owner, 2026-12-24) widen Carencia 3 to no vendor mark at all
+  (`qdiv0|QDivZero|nan|NaN`, checklist B) and Carencia 2 to a parametric menu
+  framework (`core/menu-command.ts` + `pi/menu-command.ts`). AC2, AC3, the
+  Objective and the Impact were amended to that scope (decisions D3, D4),
+  P9–P12 added, `ac-hash` re-stamped `44d51cff…` from the new AC section.
+  Nothing implemented yet for P9–P12 — next: P9+P10 (menu framework, RED-first)
+  then P11 (nan sweep), P12, coherence review, close-out.
 
 ## Next
 
