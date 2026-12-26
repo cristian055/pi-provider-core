@@ -369,6 +369,58 @@ One entry per step taken. Format exactly:
   `bun run build` → 8 entry points; `bun fmt --check` flags only the four
   pre-existing doc files — next: P13 verification records + P14 close-out
   ladder (push, PR `Closes #2`, review receipt, `relay check` PASS).
+- 2026-12-26 03:40 — coherence review at d051063f (leg 6, attempt 1 of max 3):
+  four isolated context-clean passes (code, security, verify, perf) — cardinal
+  1 CRITICAL (RV-1 `registerSettingsCommand` not routed over the menu
+  framework, AC2/P11) + 4 WARNING (F-code-1 `capabilities`→`mode` missing in
+  `fetch-models.ts`; F-code-2 live Proxy on `DECIDER_PROVIDER_PRECEDENCE`;
+  F-sec-1 uncontained menu path write; F-perf-1 O(n²) payload re-measure on
+  prune) + 2 code SUGGESTIONs routed fix-now; **REVIEW-FAIL**; dispositions
+  D5 in `docs/features/08-core-completion/decisions.md`; marks R1/V1/G1 in
+  `## Review` — next: correction leg (fix-now findings), then review attempt
+  2 of max 3 and the P14 close-out ladder.
+
+## Review
+
+- **R1** — 2026-12-26 · R · review-change cycle 1 (attempt 1 of max 3) · HEAD
+  d051063ff22fa83a0b4ae5e8714428b35eeb3a61 (branch
+  `feat/08-core-completion`; base `main` @ 4db5bb33) · axes code, security,
+  verify, perf (four context-clean passes per the `review-topology@1` receipt
+  `mode: isolated`, tier null `risk-tier missing`; every pass row
+  `spawn: "inline"` / `source: "floor"`) + classifier + debt transform ·
+  design/a11y/brand/seo skipped (library/SDK, no UI surface) · worktree clean
+  at pass time · acceptance artifact: the unit doc's `## Acceptance criteria`
+  (AC1–AC5) recomputed against the bytes · Findings: 1 CRITICAL + 4 WARNING +
+  2 SUGGESTIONs routed fix-now, all confirmed against the bytes and
+  dispositioned in `docs/features/08-core-completion/decisions.md` D5 ·
+  Decision: **REVIEW-FAIL**.
+- **V1** — 2026-12-26 · V · FINDING-VERIFY at HEAD d051063f · candidates →
+  confirmed 6, refuted 0: RV-1 (CRITICAL) `registerSettingsCommand` not routed
+  over the menu framework (AC2/P11: `rg -n "menu|defineMenu|runMenu"
+  src/core/settings-command.ts` → 0 hits; the framework is consumed only by
+  `src/pi/menu-command.ts` and its suite); F-code-1 `fetch-models.ts` header
+  documents the `capabilities` array read but `parseLiveRow` never reads
+  `record.capabilities` (package copy derives `mode` via
+  `CAPABILITY_MODIFIERS`); F-code-2 `DECIDER_PROVIDER_PRECEDENCE` is a live
+  Proxy (leg 3's own record rejects the pattern; trap `length`/`includes`
+  untested); F-sec-1 the menu file write walks candidates up to `/` with
+  recursive mkdir + writeFileSync and no containment/symlink check;
+  F-perf-1 the oldest-user-media prune re-serializes the whole payload per
+  pruned message (O(n²)) and never seeds the `WeakMap` measurement cache;
+  F-code-4 `src/core/text.ts` has no consumer; F-code-5 duplicate doc comment
+  on `configFileName()`. Left as report-notes: S-verify-2 (AC2 wording names
+  the pre-`accepts`/`show` shape — an AC amendment is the owner's), S-verify-3
+  (`index.ts:87` prose sits inside D4's seam). Reproducer-on-baseline:
+  `bun run check` green at the reviewed head is not a claim of the ACs — the
+  suites are green while the AC2/AC4 claims are refuted by the walks above.
+- **G1** — 2026-12-26 · G · GATE-RAN | HEAD d051063f | `bun run check` | exit 0
+  — 206 pass / 0 fail across 20 files (549 expect() calls); `✓ No type errors
+  in 161 files`; `bun fmt --check` flags only the pre-existing doc files and
+  `.changesets/2026-12-25-feature-dce42a5d.md` (issue #21's fragment);
+  `review-state check --unit 08-core-completion` → `reviewed: 2, skipped: 0,
+  closure: complete`; `agentic-workflow relay check 08-core-completion` →
+  PASS. Declared gate run directly at the reviewed head (handshake gate
+  absent — unit 02/03/04 precedent, absence recorded not fabricated).
 
 ## Next
 

@@ -45,3 +45,66 @@ Decision: none
   (`/nan-debug`, `/nan-usage` — el nombre del comando lo declara el provider,
   no el core). Fuera de eso, toda marca `nan`/`NaN` en `src/core` es
   defecto: los textos y defaults salen de `activeProfile()`.
+- **D5** — 2026-12-26 · review — Revisión de coherencia, ciclo 1 (intento 1 de
+  3), cabeza revisada `d051063f`, cuatro pases context-clean (code, security,
+  verify, perf; design/a11y/brand/seo saltados — librería/SDK sin superficie
+  UI). Veredicto **REVIEW-FAIL**: 1 CRITICAL + 4 WARNING. Disposición de cada
+  hallazgo (corrección en el siguiente leg; el revisor no toca código):
+  - **RV-1 (CRITICAL, verify)** — AC2/P11 exigen `registerSettingsCommand`
+    *routed over the framework*; sigue siendo un adapter propio
+    (`rg -n "menu|defineMenu|runMenu" src/core/settings-command.ts` → 0). El
+    framework de menú existe pero nada lo usa salvo su propio adapter y su
+    suite. → **fix-now**: expresar la superficie de settings como un
+    `MenuSpec` y registrarla con `registerMenuCommand`, conservando solo el
+    adapter de persistencia al fichero de config; la suite existente de
+    `test/settings-command.test.ts` debe seguir verde sin cambios.
+  - **F-code-1 (WARNING, code)** — `fetch-models` documenta en el header la
+    lectura del array `capabilities` (AC4) y `parseLiveRow` no la implementa:
+    una fila con `capabilities:["embedding"]` se queda con `mode` undefined y
+    nunca se clasifica no-chat por dentro de `NON_CHAT_MODEL_IDS`. La copia del
+    paquete sí la deriva (`CAPABILITY_MODIFIERS`, `/home/agent/projects/
+    pi-qdiv0-unlimited/src/fetch-models.ts:270-292`). → **fix-now**: portar la
+    derivación `capabilities`→`mode` junto a `parseLiveRow` con test que la
+    fije (`embedding` → no-chat; `completion` → chat).
+  - **F-code-2 (WARNING, code)** — `DECIDER_PROVIDER_PRECEDENCE` es un `Proxy`
+    vivo sobre el perfil; la propia decisión de leg 3 (`docs/LOGS.md`) rechazó
+    el patrón Proxy vivo para esta clase de export por el contrato root-import,
+    y `length`/`includes` a través del trap no están cubiertos por la suite
+    (solo el spread). → **fix-now**: retirar el Proxy y consumir
+    `deciderProviderPrecedence()` (ya usado en `decision-router.ts:262`), o
+    declarar la excepción en el registro de decisiones.
+  - **F-sec-1 (WARNING, security)** — la persistencia del menú escribe en el
+    primer candidato existente que encuentra subiendo el árbol hasta `/` con
+    `mkdirSync(..., {recursive:true})` + `writeFileSync` sin comprobación de
+    contención ni de symlink; un fichero plantado o enlazado por encima del
+    workspace (p. ej. `$HOME/demo-menu.json`) redirige la escritura fuera del
+    workspace/agent-dir. → **fix-now**: rechazar candidatos fuera de
+    `workspaceRoot`/`agentDir` (contención por realpath) y `lstatSync`
+    rechazando symlinks antes de escribir, con test que lo fije.
+  - **F-perf-1 (WARNING, perf)** — el remedio de poda de media del último
+    recurso re-serializa el payload completo (`JSON.stringify` +
+    `Buffer.byteLength` vía `measurePayloadBytes`) una vez por cada mensaje
+    podado — O(n²) sobre un payload de varios MB — y descarta la medición ya
+    computada; además el objeto podado no se siembra en el `WeakMap` de
+    `payload-bytes.ts` (invariante de dedup roto). → **fix-now**: medir una vez
+    y restar los bytes de la parte de imagen reemplazada, sembrar
+    `storeSharedMeasurement(working, workingBytes)` tras podar y eliminar la
+    re-medida redundante.
+  - **S-code-4 (SUGGESTION, code)** — `src/core/text.ts` es código muerto
+    (`providerNameArticle`/`providerName` sin consumidor en `src/` ni `test/`,
+    no exportado por `src/core/index.ts`). → **fix-now**: borrar el módulo o
+    exportarlo y consumirlo donde haga falta el artículo del nombre.
+    **G-code-5** (comentario de doc duplicado en `configFileName()`,
+    `qdiv0-config.ts:71-72`) → **fix-now** junto con lo anterior.
+  - **S-verify-2 (SUGGESTION, verify)** — el texto de AC2 nombra
+    `{value,label,description,apply}` y el entregado añade `accepts`/`show` y
+    el fichero `<command>-menu.json`; superset, frase desactualizada. →
+    **dejar** (no se toca AC — el ac-hash es del owner; se anota en el log).
+  - **S-verify-3 (SUGGESTION, verify)** — `src/core/index.ts:87` «proven on
+    qdiv0» es prosa dentro del seam permitido (`index.ts` como doc, D4);
+    dispersión contada 26 hits vs 22 anotados (los 4 extra: 1 `index.ts` + 3
+    `Number.NaN`/`isNaN` reales). → **dejar** (seam documentado, D4).
+  - **S-sec-2 (SUGGESTION, security)** — sin cambios de dependencias en la
+    rama, sin fila de advisory. → **nada**.
+  Los cinco fix-now y los dos de código mueren en el mismo leg de corrección;
+  la revisión correctora (intento 2 de 3) se hace sobre el resultado.
