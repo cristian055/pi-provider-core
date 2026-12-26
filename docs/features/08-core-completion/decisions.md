@@ -180,3 +180,20 @@ Decision: none
   Con este ciclo la puerta de revisión queda satisfecha dentro del presupuesto
   (2 de 3 intentos). La corrección de R7-b, si se hace, abre revisión nueva y
   solo por un cambio material del resultado revisado.
+
+- **D8** — 2026-12-26 · correction (leg 8) — El diff de la rama contra
+  `origin/main` añadía DOS fragmentos de changeset: el del unit
+  (`2026-12-25-feature-core-completion.md`) y `2026-12-25-feature-dce42a5d.md`
+  (issue #21, «paridad con pi 1.12.0»), que se colaron en 03eadd75 desde la
+  sesión paralela que trabaja en este mismo checkout. Evidencia de que es
+  ajeno: `package.json` sigue en 1.11.0 en la rama y en `origin/main`, no hay
+  rama de issue #21, y `git log main -- .changesets/2026-12-25-feature-dce42a5d.md`
+  vacío. → **drop** en caef393a: `git diff --name-status origin/main...HEAD --
+  .changesets/` queda en `A .changesets/2026-12-25-feature-core-completion.md`
+  y la regla de AGENTS.md («every PR that changes the released surface leaves
+  exactly ONE changeset fragment») se cumple. Coste: el conjunto de ficheros
+  del PR cambia después del intento 2 (REVIEW-PASS), así que el resultado
+  revisado es materialmente otro → la re-revisión es el **intento 3 de 3** y
+  la hace un contexto fresco (leg 9), focalizada en este único fichero
+  borrado, y luego el ladder P14. Sin cambio en `src/`, `test/` ni en el
+  artefacto de aceptación (`ac-hash` 44d51cff… sin cambios).

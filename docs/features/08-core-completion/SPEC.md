@@ -253,7 +253,7 @@ One row per acceptance criterion: what was run, exit status/digest, observed out
 | AC2 | `bun test test/menu-command.test.ts` + `bun test test/settings-command.test.ts` + `bun test test/core-completion-corrections.test.ts` then `bun run check` (commits 46b2231d, 00fbd8e8, correction leg) | 15 pass / 0 fail · 14 pass / 0 fail · 8 pass / 0 fail · 214 pass / 0 fail · typecheck 160 files clean | `src/core/menu-command.ts` (defineMenu option-table validation, prefix dispatch, completions, read-modify-write, parse-failure protection, status render + env-override note, `MenuStore` injection and contained/symlink-checked resolution) and `src/pi/menu-command.ts` (`registerMenuCommand`) exported from `src/core/index.ts` and `src/pi/index.ts`; `registerSettingsCommand` routed over the framework (`runMenu`/`menuCompletions`; its suite green, unchanged) — one RED commit before the module existed (`0 pass / 1 fail: Cannot find module`) | leg 5 (P9–P11), leg 7 (RV-1, F-sec-1) |
 | AC3 | `bun test test/core-vendor-marks.test.ts` + `bun test test/router-identity.test.ts` + `bun test test/profile-identity-sweep.test.ts` then `bun run check` (commits f065f916 + earlier leg 3/4 commits) | 10 pass / 0 fail · 15 pass / 0 fail · 3 pass / 0 fail · 206 pass / 0 fail · typecheck 161 files clean | `rg -n "qdiv0\|QDivZero\|nan\|NaN" src/core -g '*.ts'` → 22 hits, every one a documented seam: `profile.ts` (8 contract examples), `qdiv0-config.ts` imports (4), `./qdiv0-config.ts` export + `index.ts` guards doc, provenance URLs (8), two JavaScript `Number.NaN`/`isNaN` spellings. Every hard identity resolves from `activeProfile()`: router id, decider precedence/pin, spill path, sidecar names (`sidecarFile()`), log tags, GPU CLI bin (`gpuCliBin()`), provider gate (`activeProfile().id`), texts (`activeProfile().name`) | leg 3 (P5+P6), leg 4, leg 5 (P12) |
 | AC4 | `bun test test/router-identity.test.ts` (clef cap block) + `bun test test/core-completion-corrections.test.ts` (capabilities→mode) · header/vocabulary diff vs the package copy (commit 03eadd75) | 3 pass / 0 fail in the clef block; 8 pass / 0 fail in the corrections suite; 214 pass / 0 fail overall | `deciderImageMaxPerRequest` answers 32 for `public:clef-2`, 4 for `subscription:cloudflare/clef-flash`, undefined when undeclared; `parseLiveRow` derives `mode` from the `capabilities` array (`completion` → `chat`, `embedding` → `embedding`, modifiers only → `chat`) behind the "live wins over the committed snapshot" header; qdiv0-config accepts any provider id in `router.decider.provider` while keeping `configFileName()` | leg 3 (P7), leg 7 (F-code-1) |
-| AC5 | `bun run check` (commit f065f916 + 00fbd8e8 + correction leg) + `.changesets/` listing                                                | 214 pass / 0 fail · typecheck 160 files clean                                        | `Ran 214 tests across 21 files`; exactly one unit fragment `2026-12-25-feature-core-completion.md` (the two earlier leg fragments merged into it; the unrelated `2026-12-25-feature-dce42a5d.md` belongs to issue #21)                                                                                                                                            | leg 3 (P8), leg 5 (P13), leg 7 |
+| AC5 | `bun run check` (commit f065f916 + 00fbd8e8 + correction leg) + `.changesets/` listing | 214 pass / 0 fail · typecheck 160 files clean | `Ran 214 tests across 21 files`; the branch adds exactly one fragment, `2026-12-25-feature-core-completion.md` (the two earlier leg fragments merged into it); the foreign issue #21 fragment that had slipped in at 03eadd75 is dropped at caef393a, and `git diff --name-status origin/main...HEAD -- .changesets/` → `A .changesets/2026-12-25-feature-core-completion.md` | leg 3 (P8), leg 5 (P13), leg 7, leg 8 (foreign fragment dropped) |
 
 ### Triaged steps
 
@@ -422,6 +422,19 @@ One entry per step taken. Format exactly:
   dispositioned in decisions D7 (no in-scope blocker) → Decision:
   **REVIEW-PASS** (attempt 2 of max 3) — next: P14 close-out ladder (push,
   PR `Closes #2`, receipt at head, `relay check` PASS, `State: Complete`).
+- 2026-12-26 05:40 — deliverable hygiene before the ladder (leg 8): the
+  branch carried a foreign changeset fragment, `.changesets/2026-12-25-
+  feature-dce42a5d.md` (issue #21, pi 1.12.0 parity), committed by accident in
+  03eadd75 when another session in this checkout left it behind; `package.json`
+  is still 1.11.0 and no issue #21 branch exists. Dropped at caef393a — the
+  branch now adds exactly one fragment
+  (`git diff --name-status origin/main...HEAD -- .changesets/` →
+  `A .changesets/2026-12-25-feature-core-completion.md`), the AGENTS.md
+  one-fragment rule holds, and D8 records why. `bun run check` → 214 pass / 0
+  fail, typecheck clean (160 files), `bun run build` → 8 entry points. Because
+  the PR's file set changed after review attempt 2, the focused re-review is
+  attempt 3 of max 3 and belongs to a fresh context — next: leg 9 (focused
+  re-review of caef393a, then the P14 close-out ladder).
 
 ## Review
 
