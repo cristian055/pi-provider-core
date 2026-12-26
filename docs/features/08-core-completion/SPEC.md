@@ -464,6 +464,20 @@ One entry per step taken. Format exactly:
   **REVIEW-PASS** (attempt 3 of max 3, budget exhausted, gate satisfied) →
   next: P14 close-out ladder (push, PR `Closes #2`, receipt at head, `relay
   check` PASS, `State: Complete`).
+- 2026-12-26 08:30 — P14 close-out ladder complete (leg 10): pushed
+  `feat/08-core-completion` → 78986d44 (`origin/feat/08-core-completion`
+  matches), PR #21 open at
+  https://github.com/gtrabanco/pi-provider-core/pull/21 (`Closes #2`, body
+  points at this unit doc as the verification record and carries the AI
+  sign-off line); `review-state check --unit 08-core-completion` → reviewed 2,
+  skipped 0, closure complete; the /review-change receipt is posted on the PR
+  head 78986d44bf11538ff26117f0e2fb28992c57d935 and `review-receipt verify --pr
+  21 --head 78986d44…` → exit 0, current (scope-based on `main`, so this
+  record-only commit does not void it); roadmap row 08 flipped to done with the
+  PR link; `agentic-workflow relay check 08-core-completion` → PASS; quarantine
+  audit clean (the single branch fragment is
+  `.changesets/2026-12-25-feature-core-completion.md`, the foreign #21 fragment
+  stays absent at HEAD) — next: merge PR #21 (outer tier).
 
 ## Review
 
