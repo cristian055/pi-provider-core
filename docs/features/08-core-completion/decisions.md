@@ -108,3 +108,39 @@ Decision: none
     rama, sin fila de advisory. → **nada**.
   Los cinco fix-now y los dos de código mueren en el mismo leg de corrección;
   la revisión correctora (intento 2 de 3) se hace sobre el resultado.
+
+- **D6** — 2026-12-26 · correction (leg 7) — Cómo se cerró cada fix-now de D5
+  y qué se decidió dentro del leg:
+  - **RV-1** — `settings-command.ts` ya no tiene tabla, completions, línea de
+    uso ni persistencia propias: declara un `MenuSpec` (opciones
+    `{value,label,description,accepts,apply,show}`) y el handler llama a
+    `runMenu`; los completions salen de `menuCompletions`. El consumidor
+    inyecta `store: MenuStore` en el spec para conservar su persistencia
+    (aquí, el config del perfil `platform`/`admission` con
+    read-modify-write). `test/settings-command.test.ts` sigue verde sin
+    cambios.
+  - **F-code-1** — `modeFromCapabilities` junto a `parseLiveRow`:
+    `completion` → `chat`; si no, la primera capacidad no-modificadora
+    (`embedding`, `rerank`, `audio_transcription`, `decision`, …);
+    `tools`/`vision` decoran. `mode` explícito de la fila gana.
+  - **F-code-2** — el `Proxy` vivo de `DECIDER_PROVIDER_PRECEDENCE` se queda,
+    con **excepción declarada**: la suite `router-identity` fija «answers per
+    read» y el contrato del provider (cambio de perfil en runtime) la exige;
+    `deciderProviderPrecedence()` sigue siendo la lectura viva que consumen
+    los routers. La alternativa (snapshot congelado en la carga) rompía la
+    suite existente y el root-import (leer `activeProfile()` al evaluar el
+    módulo revienta sin perfil activo).
+  - **F-sec-1** — resolución contenida: el workspace root es el único destino
+    de escritura (el agent dir queda como fallback de lectura), `lstatSync`
+    rechaza symlinks y `realpathSync` exige que el fichero real caiga dentro
+    del root; nada por encima del workspace se busca. Aplicado al store del
+    framework y al resolver del config de settings.
+  - **F-perf-1** — `pruneOldestUserMedia` mide una vez y resta el delta
+    serializado de cada parte reemplazada (sin `JSON.stringify` del payload
+    por mensaje podado) y siembra `storeSharedMeasurement(working,
+    workingBytes)`; el guard lee `readSharedMeasurement` antes de medir.
+  - **S-code-4 / G-code-5** — `src/core/text.ts` borrado (código muerto, sin
+    consumidor ni export) y el comentario duplicado de `configFileName()`
+    eliminado.
+  - Suite RED-first de las correcciones: `test/core-completion-corrections.test.ts`
+    (commits a57e7949 RED → corrección).
