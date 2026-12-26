@@ -144,3 +144,39 @@ Decision: none
     eliminado.
   - Suite RED-first de las correcciones: `test/core-completion-corrections.test.ts`
     (commits a57e7949 RED → corrección).
+
+- **D7** — 2026-12-26 · review (leg 8) — Revisión de coherencia, ciclo 2
+  (intento 2 de max 3), cabeza revisada `5ecb88ac`, foco en las seis
+  correcciones de D5 más las filas de AC2/AC3 enmendadas. Cuatro pases
+  context-clean (code, security, verify, perf; design/a11y/brand/seo saltados —
+  librería/SDK sin superficie UI). Veredicto **REVIEW-PASS**. Los seis hallazgos
+  de D5 quedan refutados contra los bytes: RV-1 (`runMenu`/`menuCompletions` en
+  el handler de settings), F-code-1 (`modeFromCapabilities` lee
+  `record.capabilities`), F-sec-1 (workspace root + `lstatSync` + `realpath`),
+  F-perf-1 (delta por parte, `storeSharedMeasurement` sembrado), F-code-2
+  (excepción declarada en D6 con la suite que la fija), S-code-4/G-code-5
+  (bytes borrados). AC3: 26 hits, todos seam D4. AC5: 214 pass / 0 fail,
+  typecheck 160 ficheros, `bun run build` 8 entry points, un único fragmento
+  del unit. AC-hash `44d51cff…` sin cambios. Residuos observados y dispuestos
+  (ninguno bloquea un AC):
+  - **R7-a (SUGGESTION, code)** — `writeSetting` y `buildSettingsMessage`
+    reconstruyen `settingsMenu()` para leer opciones; `settingsStore.read`
+    también. Es legibilidad, no coste: `settingsMenu()` es un objeto literal de
+    seis opciones por invocación de slash command. → **dejar** (se anota).
+  - **R7-b (SUGGESTION, security)** — F-sec-1 cubre el fichero symlink y la
+    ruta real fuera del root, pero no re-valida el destino después de
+    `mkdirSync(..., {recursive:true})` (TOCTOU de directorio si un tercero
+    cambia el árbol entre la comprobación y el `writeFileSync`). El vector no es
+    el de D5 (un fichero plantado por encima del workspace o un symlink al
+    fichero) y requiere un adversario concurrente con acceso al mismo workspace;
+    anotado como límite, no como fix-now. → **dejar** (documentado).
+  - **R7-c (SUGGESTION, verify)** — la suite de correcciones fija el seed del
+    `WeakMap` en el camino de poda (`pruneOldestUserMedia` y su lectura
+    posterior) y no ejecuta el guard completo (`withRequestSizeGuard` con
+    `pruneUserMedia: true`); el smoke de integración del revisor (handler
+    `registerSettingsCommand` → fichero) sí pasa. → **dejar** (la evidencia de
+    AC2/AC4/AC5 la sostienen las suites existentes; el guard está cubierto por
+    `test/defense-chain.test.ts`).
+  Con este ciclo la puerta de revisión queda satisfecha dentro del presupuesto
+  (2 de 3 intentos). La corrección de R7-b, si se hace, abre revisión nueva y
+  solo por un cambio material del resultado revisado.

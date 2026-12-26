@@ -398,6 +398,30 @@ One entry per step taken. Format exactly:
   D5 in `docs/features/08-core-completion/decisions.md`; marks R1/V1/G1 in
   `## Review` — next: correction leg (fix-now findings), then review attempt
   2 of max 3 and the P14 close-out ladder.
+- 2026-12-26 05:10 — coherence review cycle 2 at 5ecb88ac (leg 8, attempt 2 of
+  max 3), focused on the six D5 corrections and the rows of the two amended
+  ACs: every finding verified corrected against the bytes — RV-1
+  `settings-command.ts` declares a `MenuSpec` and routes handler + completions
+  through `runMenu`/`menuCompletions` (`registerSettingsCommand` → `runMenu`;
+  `test/settings-command.test.ts` 14 pass unchanged; integration smoke writes
+  `pi-acme-config.json`); F-code-1 `modeFromCapabilities` derives `mode` from
+  the endpoint `capabilities` array (`completion`→`chat`, `embedding`→
+  `embedding`, modifiers decorate, absent stays undefined); F-sec-1 resolution
+  stops at the workspace root with `lstatSync` symlink refusal and `realpath`
+  containment (agent dir read fallback only); F-perf-1 `pruneOldestUserMedia`
+  measures once, subtracts each swapped part's serialized delta and seeds
+  `storeSharedMeasurement` (exact: drift 0 across four wire shapes); F-code-2
+  the live `DECIDER_PROVIDER_PRECEDENCE` Proxy stays as the D6 declared
+  exception (`deciderProviderPrecedence()` is the live getter; the suite pins
+  answers-per-read); S-code-4 `src/core/text.ts` deleted; G-code-5 duplicate
+  doc comment gone. AC3 sweep: 26 hits, all in the D4 seams (profile.ts,
+  index.ts, qdiv0-config symbol/import seam, provenance URLs,
+  `Number.NaN`/`isNaN`); AC5 `bun run check` 214 pass / 0 fail, typecheck clean
+  (160 files), `bun run build` 8 entry points, exactly one unit changeset
+  fragment; AC section hash 44d51cff… unchanged. Residuals observed and
+  dispositioned in decisions D7 (no in-scope blocker) → Decision:
+  **REVIEW-PASS** (attempt 2 of max 3) — next: P14 close-out ladder (push,
+  PR `Closes #2`, receipt at head, `relay check` PASS, `State: Complete`).
 
 ## Review
 
@@ -440,6 +464,33 @@ One entry per step taken. Format exactly:
   closure: complete`; `agentic-workflow relay check 08-core-completion` →
   PASS. Declared gate run directly at the reviewed head (handshake gate
   absent — unit 02/03/04 precedent, absence recorded not fabricated).
+- **R2** — 2026-12-26 · R · review-change cycle 2 (attempt 2 of max 3) · HEAD
+  5ecb88ac9f149b8b7ea0126f730a0cac2698b672 (branch `feat/08-core-completion`;
+  base `main` @ 4db5bb33) · axes code, security, verify, perf · scope: the D5
+  corrections plus the amended AC2/AC3 rows · findings: 0 blocking, 3 residuals
+  dispositioned in decisions D7 (all optional or verification-strength; none is
+  an acceptance-criterion blocker) · Decision: **REVIEW-PASS**.
+- **V2** — 2026-12-26 · V · FINDING-VERIFY at HEAD 5ecb88ac · the six D5
+  corrections re-walked and refuted as findings: RV-1
+  `rg -n "menu|defineMenu|runMenu|menuCompletions" src/core/settings-command.ts`
+  → 6 hits (spec + `runMenu` + `menuCompletions` in the handler;
+  `registerSettingsCommand` registers `menu.name` and dispatches `runMenu`);
+  F-code-1 `parseLiveRow` reads `record.capabilities` through
+  `modeFromCapabilities`; F-sec-1 `resolveCandidate` refuses symlink/realpath
+  escape and the write target is the workspace root only; F-perf-1
+  `pruneOldestUserMedia` is delta-based and seeds `storeSharedMeasurement`
+  (stored 306 vs `requestPayloadBytes` 306 on the image wire shape; drift 0 on
+  four shapes); F-code-2 the exception is declared in D6 with the suite
+  contract it protects; S-code-4/G-code-5 bytes gone (`src/core/text.ts`
+  absent).
+- **G2** — 2026-12-26 · G · GATE-RAN | HEAD 5ecb88ac | `bun run check` | exit 0
+  — 214 pass / 0 fail across 21 files (568 expect() calls); `✓ No type errors
+  in 160 files`; `bun run build` → 8 entry points; `bun fmt --check` flags only
+  the pre-existing doc files; `review-state check --unit 08-core-completion` →
+  `reviewed: 2, skipped: 0, closure: complete` at 5ecb88ac; AC section
+  `sha256` = 44d51cff… (unchanged); `agentic-workflow relay check
+  08-core-completion` → PASS (fingerprint f2d30c705f901ed2). Declared gate run
+  directly at the reviewed head.
 
 ## Next
 
