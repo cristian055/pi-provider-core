@@ -81,6 +81,9 @@ export * from "./usage.ts";
 // Settings command (profile-parametrized platform/admission toggles)
 export * from "./settings-command.ts";
 
+// Parametric menu command framework (provider-declared option tables)
+export * from "./menu-command.ts";
+
 // Optional guards (proven on qdiv0, engine-ready for every provider)
 export * from "./cold-jump-retry.ts";
 export * from "./stream-idle-guard.ts";

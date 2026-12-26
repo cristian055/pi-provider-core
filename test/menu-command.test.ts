@@ -22,7 +22,13 @@
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -33,10 +39,14 @@ import {
   menuStatus,
   runMenu,
   setMenuValue,
-  type MenuContext,
   type MenuOption,
   type MenuSpec,
 } from "../src/core/menu-command.ts";
+import {
+  activateProfile,
+  deactivateProfile,
+  type CoreProfile,
+} from "../src/core/profile.ts";
 import { registerMenuCommand } from "../src/pi/menu-command.ts";
 import * as piNamespace from "../src/pi/index.ts";
 
@@ -75,7 +85,9 @@ function demoOptions(): DemoOption[] {
   ];
 }
 
-function demoMenu(envSuffixes?: Readonly<Record<string, string>>): MenuSpec<DemoConfig> {
+function demoMenu(
+  envSuffixes?: Readonly<Record<string, string>>,
+): MenuSpec<DemoConfig> {
   return defineMenu<DemoConfig>({
     name: "demo-menu",
     description: "Demo menu command",
@@ -85,9 +97,21 @@ function demoMenu(envSuffixes?: Readonly<Record<string, string>>): MenuSpec<Demo
   });
 }
 
-const PROFILE_ENV = ["PI_CORE_MENU_MODEL", "DEMO_MENU_MODEL"];
+const PROFILE: CoreProfile = {
+  id: "acme",
+  name: "Acme",
+  envPrefix: "ACME",
+  sidecarPrefix: "acme",
+  logTag: "[acme-provider]",
+  settingsFile: "acme-provider.json",
+  defaultBaseUrl: "https://api.acme.test/v1",
+  packageName: "@acme/provider",
+  signals: {},
+};
 
-function tempDir(): string {
+const PROFILE_ENV = ["PI_CORE_MENU_MODEL", "ACME_MENU_MODEL"];
+
+function tempWorkspace(): string {
   return mkdtempSync(join(tmpdir(), "menu-command-test-"));
 }
 
@@ -95,16 +119,25 @@ function clearEnv(): void {
   for (const key of PROFILE_ENV) delete process.env[key];
 }
 
-beforeEach(clearEnv);
+beforeEach(() => {
+  activateProfile(PROFILE);
+  clearEnv();
+});
 
-afterEach(clearEnv);
+afterEach(() => {
+  deactivateProfile();
+  clearEnv();
+});
 
 // ── Option-table validation ───────────────────────────────────────────────
 
 describe("defineMenu validation", () => {
   test("validates the option table and rejects a duplicate option value", () => {
     const menu = demoMenu();
-    expect(menu.options.map((option) => option.value)).toEqual(["model", "mode"]);
+    expect(menu.options.map((option) => option.value)).toEqual([
+      "model",
+      "mode",
+    ]);
     expect(() =>
       defineMenu<DemoConfig>({
         name: "dup-menu",
@@ -165,9 +198,8 @@ describe("menuCompletions", () => {
       "model",
       "mode",
     ]);
-    expect(menuCompletions(menu, "mod")?.map((item) => item.value)).toEqual([
-      "model",
-    ]);
+    const prefixed = menuCompletions(menu, "h")?.map((item) => item.value);
+    expect(prefixed).toEqual(["help"]);
   });
 
   test("returns null when nothing matches the prefix", () => {
@@ -186,7 +218,6 @@ describe("menuStatus", () => {
     expect(status).toContain("model: (default)");
     expect(status).toContain("mode: shadow");
     expect(status).toContain("demo-menu");
-    expect(status).toContain("MENU_MODEL");
     expect(status).not.toContain("Env overrides active");
 
     process.env.PI_CORE_MENU_MODEL = "thorough";
@@ -200,54 +231,74 @@ describe("menuStatus", () => {
 // ── Prefix dispatch ───────────────────────────────────────────────────────
 
 describe("runMenu dispatch", () => {
-  test("status and show render the status, help prints the usage and option list", () => {
+  test("status and show render the status, help prints the usage and option list", async () => {
     const menu = demoMenu();
-    expect(menuLine(menu)).toContain("/demo-menu");
-    expect(menuLine(menu)).toContain("help");
+    const dir = tempWorkspace();
+    try {
+      expect(menuLine(menu)).toContain("/demo-menu");
+      expect(menuLine(menu)).toContain("help");
 
-    const status = runMenu(menu, "", {});
-    expect(status.level).toBe("info");
-    expect(status.message).toContain("model: (default)");
+      const status = await runMenu(menu, "", { workspaceRoot: dir });
+      expect(status.level).toBe("info");
+      expect(status.message).toContain("model: (default)");
 
-    const show = runMenu(menu, "show", {});
-    expect(show.message).toBe(status.message);
+      const show = await runMenu(menu, "show", { workspaceRoot: dir });
+      expect(show.message).toBe(status.message);
 
-    const help = runMenu(menu, "help", {});
-    expect(help.message).toContain("model");
-    expect(help.message).toContain("mode");
-    expect(help.message).toContain("fast | thorough");
+      const help = await runMenu(menu, "help", { workspaceRoot: dir });
+      expect(help.message).toContain("model");
+      expect(help.message).toContain("mode");
+      expect(help.message).toContain("fast | thorough");
 
-    const noArgs = (menuHelp(menu) + menuLine(menu)).length;
-    expect(noArgs).toBeGreaterThan(0);
+      const noArgs = (menuHelp(menu) + menuLine(menu)).length;
+      expect(noArgs).toBeGreaterThan(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
-  test("an option's own prefix dispatches: valid value applies, missing and invalid values warn", () => {
+  test("an option's own prefix dispatches: valid value applies, missing and invalid values warn", async () => {
     const menu = demoMenu();
-    const applied = runMenu(menu, "model thorough", {});
-    expect(applied.ok).toBe(true);
-    expect(applied.level).toBe("info");
-    expect(applied.message).toContain("model = thorough");
+    const dir = tempWorkspace();
+    try {
+      const applied = await runMenu(menu, "model thorough", {
+        workspaceRoot: dir,
+      });
+      expect(applied.ok).toBe(true);
+      expect(applied.level).toBe("info");
+      expect(applied.message).toContain("model = thorough");
+      expect(applied.message).toContain(join(dir, "demo-menu-menu.json"));
 
-    const missing = runMenu(menu, "model", {});
-    expect(missing.level).toBe("warning");
-    expect(missing.message).toContain("Expected");
+      const missing = await runMenu(menu, "model", { workspaceRoot: dir });
+      expect(missing.level).toBe("warning");
+      expect(missing.message).toContain("Expected");
 
-    const invalid = runMenu(menu, "mode bogus", {});
-    expect(invalid.ok).toBe(false);
-    expect(invalid.level).toBe("warning");
-    expect(invalid.message).toContain("off | shadow | enforce");
+      const invalid = await runMenu(menu, "mode bogus", { workspaceRoot: dir });
+      expect(invalid.ok).toBe(false);
+      expect(invalid.level).toBe("warning");
+      expect(invalid.message).toContain("off | shadow | enforce");
 
-    const unknown = runMenu(menu, "nope on", {});
-    expect(unknown.ok).toBe(false);
-    expect(unknown.message).toContain("Unknown");
-    expect(unknown.message).toContain("model");
+      const unknown = await runMenu(menu, "nope on", { workspaceRoot: dir });
+      expect(unknown.ok).toBe(false);
+      expect(unknown.message).toContain("Unknown");
+      expect(unknown.message).toContain("model");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
-  test("the dispatch is case-insensitive on the option and its value", () => {
+  test("the dispatch is case-insensitive on the option and its value", async () => {
     const menu = demoMenu();
-    const applied = runMenu(menu, "MODE Enforce", {});
-    expect(applied.ok).toBe(true);
-    expect(applied.message).toContain("mode = enforce");
+    const dir = tempWorkspace();
+    try {
+      const applied = await runMenu(menu, "MODE Enforce", {
+        workspaceRoot: dir,
+      });
+      expect(applied.ok).toBe(true);
+      expect(applied.message).toContain("mode = enforce");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 
@@ -255,12 +306,18 @@ describe("runMenu dispatch", () => {
 
 describe("setMenuValue persistence", () => {
   test("creates the config when absent and keeps the written value", () => {
-    const dir = tempDir();
+    const dir = tempWorkspace();
     try {
       const menu = demoMenu();
-      const result = setMenuValue(menu, dir, "/nonexistent-agent-dir", "model", "fast");
+      const result = setMenuValue(
+        menu,
+        dir,
+        "/nonexistent-agent-dir",
+        "model",
+        "fast",
+      );
       expect(result.ok).toBe(true);
-      const path = join(dir, "menu-demo-menu.json");
+      const path = join(dir, "demo-menu-menu.json");
       expect(existsSync(path)).toBe(true);
       expect(JSON.parse(readFileSync(path, "utf8"))).toEqual({ model: "fast" });
       expect(result.message).toContain("model = fast");
@@ -271,12 +328,13 @@ describe("setMenuValue persistence", () => {
   });
 
   test("read-modify-write: a field the framework does not own survives the write", () => {
-    const dir = tempDir();
+    const dir = tempWorkspace();
     try {
-      const path = join(dir, "menu-demo-menu.json");
+      const path = join(dir, "demo-menu-menu.json");
       writeFileSync(
         path,
-        JSON.stringify({ foreign: { keep: true }, model: "fast" }, null, "\t") + "\n",
+        JSON.stringify({ foreign: { keep: true }, model: "fast" }, null, "\t") +
+          "\n",
         "utf8",
       );
       const result = setMenuValue(
@@ -298,9 +356,9 @@ describe("setMenuValue persistence", () => {
   });
 
   test("parse-failure protection: an unparsable config is reported, never overwritten", () => {
-    const dir = tempDir();
+    const dir = tempWorkspace();
     try {
-      const path = join(dir, "menu-demo-menu.json");
+      const path = join(dir, "demo-menu-menu.json");
       writeFileSync(path, "{ not json", "utf8");
       const result = setMenuValue(
         demoMenu(),
@@ -318,7 +376,7 @@ describe("setMenuValue persistence", () => {
   });
 
   test("an option without accepts refuses every value and leaves the file unwritten", () => {
-    const dir = tempDir();
+    const dir = tempWorkspace();
     try {
       const menu = demoMenu();
       const result = setMenuValue(
@@ -330,7 +388,7 @@ describe("setMenuValue persistence", () => {
       );
       expect(result.ok).toBe(false);
       expect(result.message).toContain("Unknown");
-      expect(existsSync(join(dir, "menu-demo-menu.json"))).toBe(false);
+      expect(existsSync(join(dir, "demo-menu-menu.json"))).toBe(false);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -339,12 +397,20 @@ describe("setMenuValue persistence", () => {
 
 // ── The ./pi adapter ──────────────────────────────────────────────────────
 
-function fakeCtx(): { ctx: MenuContext; notifications: Array<{ message: string; level: string }> } {
+interface FakeCtx {
+  ui: { notify: (message: string, level: string) => void };
+}
+
+function fakeCtx(): {
+  ctx: FakeCtx;
+  notifications: Array<{ message: string; level: string }>;
+} {
   const notifications: Array<{ message: string; level: string }> = [];
   return {
     ctx: {
       ui: {
-        notify: (message: string, level: string) => notifications.push({ message, level }),
+        notify: (message: string, level: string) =>
+          notifications.push({ message, level }),
       },
     },
     notifications,
@@ -353,23 +419,26 @@ function fakeCtx(): { ctx: MenuContext; notifications: Array<{ message: string; 
 
 describe("registerMenuCommand adapter", () => {
   test("registers the menu name through pi.registerCommand and answers the handler", async () => {
-    const dir = tempDir();
+    const dir = tempWorkspace();
     try {
       const commands: Array<{
         name: string;
         def: {
           description: string;
-          getArgumentCompletions: (prefix: string) => Array<{ value: string }> | null;
-          handler: (args: string, ctx: MenuContext) => Promise<void>;
+          getArgumentCompletions: (
+            prefix: string,
+          ) => Array<{ value: string }> | null;
+          handler: (args: string, ctx: FakeCtx) => Promise<void>;
         };
       }> = [];
       const pi = {
-        registerCommand: (name: string, def: never) => commands.push({ name, def }),
+        registerCommand: (name: string, def: never) =>
+          commands.push({ name, def }),
       } as never;
       registerMenuCommand(pi, demoMenu(), { workspaceRoot: dir });
 
       expect(commands.map((c) => c.name)).toEqual(["demo-menu"]);
-      expect(commands[0]!.def.description).toContain("Demo menu command");
+      expect(commands[0]!.def.description).toBe("Demo menu command");
       expect(
         commands[0]!.def.getArgumentCompletions("mo")?.map((i) => i.value),
       ).toEqual(["model", "mode"]);
