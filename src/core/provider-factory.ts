@@ -24,8 +24,8 @@
  * anchor; otherwise a file URL from import.meta.resolve; never a bare subpath
  * (loud failure — issue #8). Full logic in src/pi-ai-loader.ts.
  *
- * The provider also exposes NaN image models (flux-2-klein, qwen-image-2.1)
- * through an image API ("nan-images"): `baselineImageModels` are added to the
+ * The provider also exposes image models (flux-2-klein, qwen-image-2.1)
+ * through an image API (`<id>-images`): `baselineImageModels` are added to the
  * model set and a `ProviderImages` implementation is wired via
  * `createProviderImagesApi`, so pi's model registry can route
  * `generateImages()` calls through it.
@@ -102,11 +102,11 @@ import {
 import { sanitizeOpenAICompatPayload } from "./openai-compat-sanitizer.ts";
 
 export interface OpenAICompatibleProviderConfig {
-  /** Provider id as registered in pi, e.g. "nan". */
+  /** Provider id as registered in pi, e.g. "acme". */
   id: string;
-  /** Display name shown in /login and the model selector, e.g. "NaN". */
+  /** Display name shown in /login and the model selector, e.g. "Acme". */
   name: string;
-  /** OpenAI-compatible base URL including version path, e.g. "https://api.nan.builders/v1". */
+  /** OpenAI-compatible base URL including version path, e.g. "https://api.acme.example/v1". */
   baseUrl: string;
   /** Env vars consulted (in order) when no credential is stored, e.g. ["NAN_API_KEY"]. */
   envVars: readonly string[];
@@ -133,8 +133,8 @@ export interface NanCompatibleProviderOptions {
 
 /**
  * Wrap an api so every outgoing `/chat/completions` payload is made conformant
- * to the strict OpenAI Chat Completions schema NaN enforces (see
- * ./openai-compat-sanitizer.ts). NaN returns HTTP 400 `Invalid request. Check
+ * to the strict OpenAI Chat Completions schema the gateway enforces (see
+ * ./openai-compat-sanitizer.ts). The gateway returns HTTP 400 `Invalid request. Check
  * your request parameters.` for any payload that violates it — including a
  * replayed assistant message with a `toolCall` block inside `content`, a
  * `reasoning_details` field, or the undocumented top-level `store` field.
@@ -192,7 +192,7 @@ function modelSendsMaxCompletionTokens(model: unknown): boolean {
  * omits it answers 400 `param=tools` there — unless the model documents chat
  * tools exactly at `reasoning_effort: "none"` (`gpt-6.1-terra`), in which case
  * the payload's own field decides at sanitize time. When the row publishes no
- * list (or no wire row is loaded), the catalog pins answer for the ids NaN
+ * list (or no wire row is loaded), the catalog pins answer for the ids the
  * measured and unmeasured ids keep their tools (issue #114). A model that
  * travels by openai-responses never takes the chat policy — tools are legal
  * on that route (issue #114 follow-up: even if a live row for the id omitted
@@ -249,7 +249,7 @@ export function wrapApiForStrictSanitization(
           ...modelToolDropOptions(model),
           ...(dedicated ? { dedicated: true } : {}),
         });
-        // Issue #114: a `-responses` twin is a local alias — NaN upstream only
+        // Issue #114: a `-responses` twin is a local alias — upstream only
         // knows the base id, and answering the suffixed one is HTTP 403. Rewrite
         // the outgoing `model` before the request (and before the caller's
         // onPayload) sees it.
@@ -441,13 +441,13 @@ export function createServedSetComposer(
  *   `/login <id>` prompts for the key (pi's `envApiKeyAuth` semantics — the
  *   same precedence the built-in providers use). No prompt is needed when the
  *   env var is set.
- * - models: the generated chat-model fallback catalog plus NaN image models
+ * - models: the generated chat-model fallback catalog plus image models
  *   (flux-2-klein, qwen-image-2.1) as static baseline, so all models are
  *   available with zero network.
  * - fetchModels: live `/models` IDs × generated capability data; falls back
  *   to the baseline when the endpoint is unreachable. pi's Models runtime
  *   drives refreshes (startup/periodic) and persists the overlay.
- * - images: a `ProviderImages` implementation for NaN's OpenAI-compatible
+ * - images: a `ProviderImages` implementation for the gateway's OpenAI-compatible
  *   image endpoints, so `generateImages()` calls are routed through pi's
  *   model registry.
  * - api: the openai-completions streaming implementation resolved via
@@ -476,10 +476,10 @@ export async function createNanCompatibleProvider(
 
   // Last successful live /models result, shared between fetchModels (writes)
   // and filterModels (reads). When set it is authoritative for what your key
-  // can use: NaN lists exactly the models your key can call, so models
+  // can use: the gateway lists exactly the models your key can call, so models
   // absent from the live list are filtered out of `available` (e.g. a
-  // catalogued model NaN has retired or not yet enabled for your key).
-  // NaN removed tier-exclusive models on 2026-11-10 (credits system); the
+  // catalogued model the provider retired or not yet enabled for your key).
+  // The provider removed tier-exclusive models on 2026-11-10 (credits system); the
   // filter stays as the generic availability guard.
   let liveIds: Set<string> | undefined;
 
@@ -539,7 +539,7 @@ export async function createNanCompatibleProvider(
           timeoutMs: options.timeoutMs ?? DEFAULT_MODELS_TIMEOUT_MS,
           fetchImpl: options.fetchImpl,
           // The dedicated list rides the SAME personal credential
-          // (2026-12-21 correction, NaN support); no separate GPU key.
+          // (2026-12-21 correction, provider support); no separate GPU key.
         });
         liveIds = resolved.liveIds;
         return resolved.models;
@@ -549,7 +549,7 @@ export async function createNanCompatibleProvider(
         const current = liveIds;
         if (!current) return models;
         // Issue #110: a `-responses` twin is available exactly when its base
-        // chat model is a live id — NaN's /models row describes the upstream
+        // chat model is a live id — the gateway's /models row describes the upstream
         // model, so one switch retires (or enables) both. Chat models keep
         // the exact-match rule.
         // Issue #120 S10.3 follow-up: a `dedicated/<uuid>` id is authorized by
@@ -563,8 +563,8 @@ export async function createNanCompatibleProvider(
             isDedicatedModelId(model.id),
         );
       },
-      // Sanitize the payload for NaN's strict schema, then wrap a guard that
-      // detects NaN's reasoning-only stream closure marker and the
+      // Sanitize the payload for the gateway's strict schema, then wrap a guard that
+      // detects the gateway's reasoning-only stream closure marker and the
       // `/v1/responses` stream closed without a terminal event, rewriting the
       // terminal message: retryable for the first configured number of
       // consecutive cuts of a model (default REASONING_ONLY_BREAKER_THRESHOLD,

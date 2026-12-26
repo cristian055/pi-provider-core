@@ -1,8 +1,10 @@
 /**
- * `pi-qdiv0-config.json` — the file-based configuration for this package's
- * policy surfaces (the decision router). Searched from the session workspace
- * up to the filesystem root, then in pi's agent dir (`~/.pi/agent/`); the
- * FIRST file found wins, so a project can override a global setup.
+ * The profile's config file (`configFileName()` → `pi-<id>-config.json`) —
+ * the file-based configuration for the core's policy surfaces (the decision
+ * router, the platform features, the admission layer). Searched from the
+ * session workspace up to the filesystem root, then in pi's agent dir
+ * (`~/.pi/agent/`); the FIRST file found wins, so a project can override a
+ * global setup.
  *
  * Vocabulary (every field optional; unknown fields are ignored):
  *
@@ -11,7 +13,7 @@
  *   "defaultModel": "auto" | "<model id>" | "off",
  *   "router": {
  *     "policy": "default" | "always" | "never",
- *     "decider": { "provider": "qdiv0" | "auto", "model": "<model id>" },
+ *     "decider": { "provider": "<provider-id>" | "auto", "model": "<model id>" },
  *     "routing": { "complex": "<model id>", "standard": "<model id>" },
  *     "classifyTimeoutMs": 20000
  *   }
@@ -20,7 +22,7 @@
  *
  * - `defaultModel` — the model pi recommends for a new session with no saved
  *   choice (pi 1.11 `Provider.getDefaultModelId`). `"auto"` (the default)
- *   recommends the `qdiv0/auto` decision router when it is registered (it is
+ *   recommends the `<id>/auto` decision router when it is registered (it is
  *   never registered on a PI WEB host, where virtual models are unavailable);
  *   `"off"` recommends nothing (pi falls back to its own selection); any other
  *   value is an exact catalog id recommended as-is.
@@ -33,12 +35,12 @@
  * - `router.decider` — which classifier answers the complexity question.
  *   `provider: "auto"` (default) resolves the System One provider by
  *   availability precedence: the user's configured decider first, then any
- *   other configured provider that serves `clef-flash`, then this package's
- *   own `subscription:cloudflare/clef-flash`. `provider: "qdiv0"` pins it.
- *   `model` overrides the classifier id.
+ *   other configured provider that serves `clef-flash`, then the active
+ *   profile's own classifier. `provider: "<provider-id>"` pins the active
+ *   profile's provider; `model` overrides the classifier id.
  * - `router.routing.complex` / `routing.standard` — the physical chat models
  *   the router switches between (full `provider/id` or plain id resolved on
- *   the qdiv0 provider). UNSET by default: the defaults resolve the
+ *   the active profile's provider). UNSET by default: the defaults resolve the
  *   credit-free `unlimited:*` ladder at route time — strongest available for
  *   `complex` (GLM 5.3 Flash on Pro, the strongest Qwen on Basic) and Qwen4
  *   35B-A3B for `standard`. A credit-priced id here is owner-authorized
@@ -46,7 +48,7 @@
  * - `router.classifyTimeoutMs` — classify deadline before the silent
  *   fallback applies (default 20000).
  * - `platform` — the gateway-side features the request path injects (the
- *   same surfaces `/qdiv0-settings` toggles; env vars override the file):
+ *   same surfaces `/<id>-settings` toggles; env vars override the file):
  *   - `platform.webSearch: true` — append the gateway's `web_search` tool.
  *   - `platform.vectorDb: "<slug>"` — the Retrieval tool for that database,
  *     with optional `vectorTopK`, `vectorAllowWrite`, `vectorDescription`.
@@ -55,7 +57,7 @@
  *
  * Precedence: a SET env var overrides its own file field (it can also turn a
  * feature off with `0`/`off`); the file decides when the env is unset. This
- * keeps the documented env behaviour intact while `/qdiv0-settings` gains a
+ * keeps the documented env behaviour intact while `/<id>-settings` gains a
  * persistent place to write that survives sessions.
  *
  * Missing file, unparsable JSON, or unknown values fall back to the defaults
@@ -66,7 +68,6 @@ import { existsSync, readFileSync } from "node:fs";
 import { activeProfile, resolveEnv } from "./profile.ts";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 
-/** The config file name, resolved from the workspace upward. */
 /** The config file name, resolved from the workspace upward (profile-derived). */
 export function configFileName(): string {
   return `pi-${activeProfile().id.toLowerCase()}-config.json`;
@@ -77,8 +78,8 @@ export const QDIV0_CONFIG_FILE = configFileName;
 /** Router classification policy. */
 export type RouterPolicy = "default" | "always" | "never";
 
-/** Which provider answers the classifier question. */
-export type DeciderProvider = "qdiv0" | "auto";
+/** Which provider answers the classifier question: the active profile's id or `"auto"`. */
+export type DeciderProvider = string | "auto";
 
 export interface DeciderConfig {
   provider?: DeciderProvider;
@@ -142,12 +143,12 @@ export interface PlatformFileConfig {
 export interface Qdiv0Config {
   /**
    * Recommended default chat model for pi's account-default resolution:
-   * `"auto"` (default: the `qdiv0/auto` router when registered), `"off"`
+   * `"auto"` (default: the `<id>/auto` router when registered), `"off"`
    * (no recommendation), or an exact catalog model id.
    */
   defaultModel?: string;
   router?: RouterConfig;
-  /** Gateway-side features shared with the `QDIV0_*` env gates. */
+  /** Gateway-side features shared with the profile's env gates. */
   platform?: PlatformFileConfig;
   /** In-process admission layer configuration (issue #6). */
   admission?: AdmissionFileConfig;
@@ -169,7 +170,8 @@ const ROUTER_POLICY_VALUES: readonly RouterPolicy[] = [
   "always",
   "never",
 ];
-const DECIDER_PROVIDER_VALUES: readonly DeciderProvider[] = ["qdiv0", "auto"];
+/** Values the `router.decider.provider` field accepts: `"auto"` or any provider id. */
+const DECIDER_PROVIDER_VALUES: readonly string[] = ["auto"];
 export const PARANOID_MODE_VALUES: readonly ParanoidMode[] = [
   "off",
   "mask",
@@ -311,13 +313,15 @@ export function parseQdiv0Config(text: string): Qdiv0Config | undefined {
     }
     if (isRecord(router.decider)) {
       const decider: DeciderConfig = {};
-      if (
-        typeof router.decider.provider === "string" &&
-        (DECIDER_PROVIDER_VALUES as readonly string[]).includes(
-          router.decider.provider,
-        )
-      ) {
-        decider.provider = router.decider.provider as DeciderProvider;
+      if (typeof router.decider.provider === "string") {
+        const rawProvider = router.decider.provider.trim();
+        if (
+          rawProvider.length > 0 &&
+          (rawProvider === activeProfile().id ||
+            DECIDER_PROVIDER_VALUES.includes(rawProvider))
+        ) {
+          decider.provider = rawProvider;
+        }
       }
       if (
         typeof router.decider.model === "string" &&
@@ -367,7 +371,7 @@ export const DEFAULT_MODEL_OFF = "off";
 
 /**
  * Resolve the provider's `getDefaultModelId` recommendation from the config.
- * Omitted/`"auto"` recommends the `qdiv0/auto` router model id when the router
+ * Omitted/`"auto"` recommends the `<id>/auto` router model id when the router
  * is available in this host (bare pi); `"off"` recommends nothing; any other
  * value is an explicit catalog id and returned as-is. `routerAvailable` is
  * false where pi rejects virtual models (a PI WEB host).
@@ -426,7 +430,7 @@ export function configSearchPaths(
 }
 
 /**
- * Read the first `pi-qdiv0-config.json` on the search path. Missing file →
+ * Read the first config file (`configFileName()`) on the search path. Missing file →
  * undefined (defaults). Unparsable JSON → undefined plus a warning (the
  * router never blocks startup over its own config).
  */
@@ -445,7 +449,7 @@ export function loadQdiv0Config(
       return {
         config: undefined,
         path: candidate,
-        warning: `[pi-qdiv0-unlimited] ${configFileName()} at ${candidate} could not be read (${error instanceof Error ? error.message : String(error)}); using defaults`,
+        warning: `${activeProfile().logTag} ${configFileName()} at ${candidate} could not be read (${error instanceof Error ? error.message : String(error)}); using defaults`,
       };
     }
   }

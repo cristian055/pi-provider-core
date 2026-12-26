@@ -16,7 +16,7 @@
  * `system` branch, so pi 0.87's string-content `system` transcript message is
  * iterated character-by-character and crashes on
  * `undefined is not an object (evaluating 'block.name.length')` — before the
- * request is ever sent, so it reads like a NaN/gateway failure.
+ * request is ever sent, so it reads like a gateway failure.
  *
  * The anchor is the **host process entrypoint** (`process.argv[1]`), passed to
  * `import.meta.resolve(specifier, parent)`. An extension-relative resolve is
@@ -45,7 +45,7 @@
  * — raises `PiAiStreamingApiResolutionError` naming the anchor and the
  * specifier. The extension-relative retry that used to sit behind that failure
  * is gone: it is exactly the silent stale binding this module exists to
- * prevent, and it kept the crash readable as a NaN/gateway fault (the audit
+ * prevent, and it kept the crash readable as a gateway fault (the audit
  * reproduced `STALE-0.85-DECOY` binding with zero notices). **Anchor absent**
  * (`hostAnchorUrl(process.argv[1])` undefined, e.g. `bun -e` or a compiled
  * binary): no host instance can be named, so the extension tree is the only
@@ -70,6 +70,7 @@
 import type { ProviderStreams } from "@earendil-works/pi-ai";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
+import { activeProfile } from "./profile.ts";
 
 /** The only pi-ai specifier this package may import. */
 export const PI_AI_PACKAGE_SPECIFIER = "@earendil-works/pi-ai";
@@ -264,7 +265,7 @@ export function resolvePiAiSpecifier(
 
   const warn = options.warn ?? ((message: string) => console.log(message));
   warn(
-    `[nan-provider] No host entrypoint anchor is available (process.argv[1] is unset or unusable), so "${specifier}" is resolved relative to this extension. If that tree holds a stale copy, pi can crash before a request is sent (issues #8/#90).`,
+    `${activeProfile().logTag} No host entrypoint anchor is available (process.argv[1] is unset or unusable), so "${specifier}" is resolved relative to this extension. If that tree holds a stale copy, pi can crash before a request is sent (issues #8/#90).`,
   );
   if (resolve !== undefined) {
     try {

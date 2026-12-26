@@ -1,7 +1,7 @@
 /**
  * Minimal deterministic ZIP writer (store method, no compression).
  *
- * `/nan-debug --emit` must produce a shareable archive that is reproducible
+ * `/<id>-debug --emit` must produce a shareable archive that is reproducible
  * byte-for-byte from the same inputs (issue #35 S15). `Bun.Archive` is
  * Bun-only, and this package also runs under Node, so the container is built
  * here with `node:buffer` only: sorted entries, fixed 1980-01-01 timestamps,

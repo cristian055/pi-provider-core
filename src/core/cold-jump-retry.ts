@@ -1,7 +1,7 @@
 /**
- * Retry guard for QDivZero's cold-request capacity 400.
+ * Retry guard for the gateway's cold-request capacity 400.
  *
- * Root cause (measured against `~/.pi/agent/qdiv0-http-attempts.jsonl`,
+ * Root cause (measured against the provider's http-attempts sidecar,
  * 2026-12-16): the gateway answers the FIRST request of a fresh big session —
  * cold, no cache prefix — with an instant
  *   HTTP 400 `{"message":"Inference failed. The runtime returned no public diagnostic."}`
@@ -41,8 +41,8 @@ import type {
   TranscriptContext,
 } from "@earendil-works/pi-ai";
 
-/** The body QDivZero returns for a rejected cold request (measured 2026-12-16). */
-export const QDIV0_NO_PUBLIC_DIAGNOSTIC_SIGNAL =
+/** The body the gateway returns for a rejected cold request (measured 2026-12-16). */
+export const NO_PUBLIC_DIAGNOSTIC_SIGNAL =
   "The runtime returned no public diagnostic.";
 
 /** Bounded retries inside the guard (total turn retry budget stays pi's own). */
@@ -80,10 +80,7 @@ export function isColdJump400Message(
 ): boolean {
   if (!message || message.stopReason !== "error") return false;
   const text = message.errorMessage;
-  if (
-    typeof text !== "string" ||
-    !text.includes(QDIV0_NO_PUBLIC_DIAGNOSTIC_SIGNAL)
-  )
+  if (typeof text !== "string" || !text.includes(NO_PUBLIC_DIAGNOSTIC_SIGNAL))
     return false;
   const usage = message.usage;
   // A real inference ran when any token was counted; the cold reject reports

@@ -1,11 +1,11 @@
 /**
- * `/nan-debug` — deterministic, redacted NaN evidence collector (issue #35).
+ * `/<id>-debug` — deterministic, redacted evidence collector (issue #35).
  *
- * NaN could not reproduce the prompt-cache anomaly and asked for "modelo y
+ * The provider could not reproduce the prompt-cache anomaly and asked for "modelo y
  * cf-ray de un par de llamadas". This module reads pi's session JSONL (usage,
  * stop reasons, response ids) plus the local cache-anomaly capture
- * (`nan-cache-anomalies.jsonl`, which holds the anomaly `cf-ray` pair) and
- * the per-response ray sidecar (`nan-response-rays.jsonl`, issue #35 S11),
+ * (`<sidecarPrefix>-cache-anomalies.jsonl`, which holds the anomaly `cf-ray` pair) and
+ * the per-response ray sidecar (`<sidecarPrefix>-response-rays.jsonl`, issue #35 S11),
  * and renders a report that can be shared verbatim.
  *
  * Contract (issue #35, scoped by PR #44 and issue #49):
@@ -69,8 +69,25 @@ export const MAX_DEBUG_WINDOW_DAYS = 90;
 export const debugReportPrefix = () =>
   `${activeProfile().sidecarPrefix}-debug-report`;
 
-export const DEBUG_USAGE_LINE =
-  "Usage: /nan-debug [topic] [--window N] [--interval FLEXIBLE] [--out file] [--emit] [--include-prompts] [--include-tools] [--all] — collects a redacted NaN evidence report locally; --emit writes the shareable zip.\n\nFeedback: /nan-debug --report <turn-id|last> [--type bug|feature|model_quality|docs|billing|other] [--reporter human|agent] [--window N | --interval FLEXIBLE] — prints an anonymous draft from one turn and sends it to POST /v1/feedback only after your confirmation; --window/--interval bound the evidence window the turn is looked up in.\n\nContent flags: default shares no prompt/response/tool content; --include-prompts embeds raw transcripts; --include-tools also keeps tool calls/results; --all equals both plus usage_window.json.\n\nIntervals: '5min', '2h', '3d', '1mes', '2026-11-10 - 2026-11-11 17:30', '10:30 - 11:00', '2026-11-10 -', max 90 days, mutually exclusive with --window.";
+/** The command name the debug adapter registers for the active profile. */
+export function debugCommandName(): string {
+  return `${activeProfile().id.toLowerCase()}-debug`;
+}
+
+let cachedDebugUsageLine: { id: string; line: string } | undefined;
+
+/**
+ * The usage line, rendered on demand from the active profile: the command
+ * name is the profile's, so no vendor literal is baked into the constant.
+ */
+export function debugUsageLine(): string {
+  const command = debugCommandName();
+  const name = activeProfile().name;
+  if (cachedDebugUsageLine?.id === command) return cachedDebugUsageLine.line;
+  const line = `Usage: /${command} [topic] [--window N] [--interval FLEXIBLE] [--out file] [--emit] [--include-prompts] [--include-tools] [--all] — collects a redacted ${name} evidence report locally; --emit writes the shareable zip.\n\nFeedback: /${command} --report <turn-id|last> [--type bug|feature|model_quality|docs|billing|other] [--reporter human|agent] [--window N | --interval FLEXIBLE] — prints an anonymous draft from one turn and sends it to POST /v1/feedback only after your confirmation; --window/--interval bound the evidence window the turn is looked up in.\n\nContent flags: default shares no prompt/response/tool content; --include-prompts embeds raw transcripts; --include-tools also keeps tool calls/results; --all equals both plus usage_window.json.\n\nIntervals: '5min', '2h', '3d', '1mes', '2026-11-10 - 2026-11-11 17:30', '10:30 - 11:00', '2026-11-10 -', max 90 days, mutually exclusive with --window.`;
+  cachedDebugUsageLine = { id: command, line };
+  return line;
+}
 
 /** A flexible time window with ISO-capable boundaries (YYYY-MM-DD or full ISO 8601). */
 export interface DebugWindow {
@@ -111,7 +128,7 @@ function utcStamp(now: Date, separator: string): string {
 }
 
 /**
- * Default report directory name: `nan-debug-report-YYYY-MM-DDTHH:mm:ss` (UTC).
+ * Default report directory name: `<sidecarPrefix>-debug-report-YYYY-MM-DDTHH:mm:ss` (UTC).
  * `:` is legal in a POSIX directory name but not on Windows, so the separator
  * follows the platform. The emission timestamp distinguishes runs; the
  * reported window lives in `metadata.window`.
@@ -130,7 +147,7 @@ export function debugReportZipName(now: Date): string {
 
 // ── Argument parsing ──────────────────────────────────────────────────────
 
-/** The feedback types NaN's `POST /v1/feedback` schema accepts. */
+/** The feedback types the provider's `POST /v1/feedback` schema accepts. */
 export const DEBUG_FEEDBACK_TYPES = [
   "bug",
   "feature",
@@ -174,7 +191,7 @@ export type ParseDebugArgsResult =
 
 const TOPIC_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/;
 
-/** Parse `/nan-debug` arguments. Deterministic; no filesystem or clock access. */
+/** Parse `/<id>-debug` arguments. Deterministic; no filesystem or clock access. */
 export function parseDebugArgs(input: string): ParseDebugArgsResult {
   const tokens = input.trim().split(/\s+/).filter(Boolean);
   const args: DebugArgs = {
@@ -213,7 +230,7 @@ export function parseDebugArgs(input: string): ParseDebugArgsResult {
       if (value === undefined || value.startsWith("--")) {
         return {
           ok: false,
-          error: `--report needs a turn id (as printed in turns.jsonl) or "last". ${DEBUG_USAGE_LINE}`,
+          error: `--report needs a turn id (as printed in turns.jsonl) or "last". ${debugUsageLine()}`,
         };
       }
       i += 1;
@@ -229,7 +246,7 @@ export function parseDebugArgs(input: string): ParseDebugArgsResult {
       ) {
         return {
           ok: false,
-          error: `Invalid --type "${value ?? ""}" (one of: ${DEBUG_FEEDBACK_TYPES.join(", ")}). ${DEBUG_USAGE_LINE}`,
+          error: `Invalid --type "${value ?? ""}" (one of: ${DEBUG_FEEDBACK_TYPES.join(", ")}). ${debugUsageLine()}`,
         };
       }
       i += 1;
@@ -245,7 +262,7 @@ export function parseDebugArgs(input: string): ParseDebugArgsResult {
       ) {
         return {
           ok: false,
-          error: `Invalid --reporter "${value ?? ""}" (one of: ${DEBUG_FEEDBACK_REPORTERS.join(", ")}). ${DEBUG_USAGE_LINE}`,
+          error: `Invalid --reporter "${value ?? ""}" (one of: ${DEBUG_FEEDBACK_REPORTERS.join(", ")}). ${debugUsageLine()}`,
         };
       }
       i += 1;
@@ -257,7 +274,7 @@ export function parseDebugArgs(input: string): ParseDebugArgsResult {
       if (value === undefined)
         return {
           ok: false,
-          error: `--window needs a day count (1-${MAX_DEBUG_WINDOW_DAYS}). ${DEBUG_USAGE_LINE}`,
+          error: `--window needs a day count (1-${MAX_DEBUG_WINDOW_DAYS}). ${debugUsageLine()}`,
         };
       i += 1;
       if (
@@ -267,7 +284,7 @@ export function parseDebugArgs(input: string): ParseDebugArgsResult {
       ) {
         return {
           ok: false,
-          error: `Invalid --window "${value}". ${DEBUG_USAGE_LINE}`,
+          error: `Invalid --window "${value}". ${debugUsageLine()}`,
         };
       }
       args.windowDays = Number(value);
@@ -289,11 +306,11 @@ export function parseDebugArgs(input: string): ParseDebugArgsResult {
         return next === undefined
           ? {
               ok: false,
-              error: `--interval needs a time description. ${DEBUG_USAGE_LINE}`,
+              error: `--interval needs a time description. ${debugUsageLine()}`,
             }
           : {
               ok: false,
-              error: `--interval needs a time description (got "${next}"). ${DEBUG_USAGE_LINE}`,
+              error: `--interval needs a time description (got "${next}"). ${debugUsageLine()}`,
             };
       }
       i = j - 1;
@@ -309,7 +326,7 @@ export function parseDebugArgs(input: string): ParseDebugArgsResult {
       if (value.length === 0)
         return {
           ok: false,
-          error: `--interval needs a time description. ${DEBUG_USAGE_LINE}`,
+          error: `--interval needs a time description. ${debugUsageLine()}`,
         };
       args.interval = value;
       continue;
@@ -319,14 +336,14 @@ export function parseDebugArgs(input: string): ParseDebugArgsResult {
       if (value === undefined || value.length === 0)
         return {
           ok: false,
-          error: `--out needs a file or directory path. ${DEBUG_USAGE_LINE}`,
+          error: `--out needs a file or directory path. ${debugUsageLine()}`,
         };
       // A flag token here is a missing value, not a path: consuming `--emit` or
       // `--window` as the value would silently drop an explicit option (EV-2026-11-11 A1).
       if (value.startsWith("--"))
         return {
           ok: false,
-          error: `--out needs a file or directory path (got "${value}"). ${DEBUG_USAGE_LINE}`,
+          error: `--out needs a file or directory path (got "${value}"). ${debugUsageLine()}`,
         };
       i += 1;
       args.out = value;
@@ -335,17 +352,17 @@ export function parseDebugArgs(input: string): ParseDebugArgsResult {
     if (token.startsWith("--"))
       return {
         ok: false,
-        error: `Unknown option "${token}". ${DEBUG_USAGE_LINE}`,
+        error: `Unknown option "${token}". ${debugUsageLine()}`,
       };
     if (args.topic !== undefined)
       return {
         ok: false,
-        error: `Unexpected argument "${token}". ${DEBUG_USAGE_LINE}`,
+        error: `Unexpected argument "${token}". ${debugUsageLine()}`,
       };
     if (!TOPIC_PATTERN.test(token)) {
       return {
         ok: false,
-        error: `Invalid topic "${token}" (use 1-32 chars: letters, digits, "_" or "-"). ${DEBUG_USAGE_LINE}`,
+        error: `Invalid topic "${token}" (use 1-32 chars: letters, digits, "_" or "-"). ${debugUsageLine()}`,
       };
     }
     args.topic = token;
@@ -355,7 +372,7 @@ export function parseDebugArgs(input: string): ParseDebugArgsResult {
   if (args.windowProvided && args.interval) {
     return {
       ok: false,
-      error: `Cannot use --window and --interval together. --window expects a day count; --interval accepts flexible time descriptions. ${DEBUG_USAGE_LINE}`,
+      error: `Cannot use --window and --interval together. --window expects a day count; --interval accepts flexible time descriptions. ${debugUsageLine()}`,
     };
   }
 
@@ -365,7 +382,7 @@ export function parseDebugArgs(input: string): ParseDebugArgsResult {
     if (args.report === undefined) {
       return {
         ok: false,
-        error: `--type and --reporter are only valid with --report. ${DEBUG_USAGE_LINE}`,
+        error: `--type and --reporter are only valid with --report. ${debugUsageLine()}`,
       };
     }
   }
@@ -379,7 +396,7 @@ export function parseDebugArgs(input: string): ParseDebugArgsResult {
   ) {
     return {
       ok: false,
-      error: `--report cannot be combined with --emit, --out or the content flags. ${DEBUG_USAGE_LINE}`,
+      error: `--report cannot be combined with --emit, --out or the content flags. ${debugUsageLine()}`,
     };
   }
 
@@ -489,7 +506,7 @@ export function parseFlexibleTime(
   if (trimmed.length === 0)
     return {
       ok: false,
-      error: `--interval requires a time description. ${DEBUG_USAGE_LINE}`,
+      error: `--interval requires a time description. ${debugUsageLine()}`,
     };
 
   // 1. Try relative span: "5min", "2h", "3d", "1mes"
@@ -722,7 +739,7 @@ export function classifyErrorMessage(
 /**
  * Classify the additive transport subtype. `responses_stream_without_terminal_event`
  * means pi-ai threw after a `/v1/responses` HTTP 200 SSE stream closed with no
- * terminal event — a NaN server-side silent close, distinct from a proxy timeout
+ * terminal event — a provider server-side silent close, distinct from a proxy timeout
  * and from the reasoning-only marker cut (both leave the subtype null).
  */
 export function classifyErrorSubtype(
@@ -1025,7 +1042,8 @@ function readSession(file: string): {
     const message = entry.message;
     if (typeof message !== "object" || message === null) continue;
     const record = message as Record<string, unknown>;
-    if (record.role !== "assistant" || record.provider !== "nan") continue;
+    if (record.role !== "assistant" || record.provider !== activeProfile().id)
+      continue;
     turns.push({ raw: entry as RawAssistantEntry, message: record });
   }
   return { cwd: typeof header.cwd === "string" ? header.cwd : "", turns };
@@ -1439,7 +1457,7 @@ export async function buildDebugReport(
           : null;
       const terminalAttempt =
         responseRow !== null ? terminalForResponse : terminalForError;
-      // NaN's feedback schema names the response id or `x-litellm-call-id`;
+      // The provider feedback schema names the response id or `x-litellm-call-id`;
       // the attempt's own `request_id` is this client's UUID and means
       // nothing on their side.
       const callId =
@@ -1677,9 +1695,9 @@ function renderReadme(
 ): string {
   const topic = report.topic ? "(hashed for sharing)" : "(none)";
   return [
-    "# nan-debug report",
+    `# ${debugCommandName()} report`,
     "",
-    `Generated by \`/nan-debug\` (issue #35; HTTP attempt evidence from issue #49) on ${report.generatedAt}. Local-only: nothing was uploaded.`,
+    `Generated by \`/${debugCommandName()}\` (issue #35; HTTP attempt evidence from issue #49) on ${report.generatedAt}. Local-only: nothing was uploaded.`,
     `Artifact name: ${debugReportPrefix()}-<emission timestamp, UTC> — the name identifies when the report was emitted, not the window it reports.`,
     "",
     `Window: ${report.window.start} → ${report.window.end} (${report.window.days}d)`,
@@ -1692,11 +1710,11 @@ function renderReadme(
     "- `errors.jsonl` — one row per errored turn: class, additive `error_subtype`, `status`, `cf_ray`, `attempt_n`, the parsed gateway body (`error_type`, `error_code`, `error_param`), its message (200 chars max) and the MD5 hash of the full message. Transport errors carry no message, hash or path. A failed request has no response id, so those three attempt cells are correlated by model and the turn's own span; with concurrent requests to the same model treat them as best-effort — `http_attempts.jsonl` is the authoritative per-attempt record.",
     '- `http_attempts.jsonl` — one `kind: "attempt"` row per HTTP attempt: `status`, the gateway `error_type`/`error_code` parsed from a non-2xx body, whitelisted response headers, `started_at`/`ended_at`/`time_to_header_ms` (start → headers: the early-rejection signal, not the body read), `attempt_n`, `payload_bytes`, `admission_wait_ms` (issue #123 admission delay before this attempt), request parameters and the process-scoped inflight/60 s counters. `transport_error` is the fetch-rejection class (`TypeError`, `AbortError`, …), never its message. One `kind: "response"` row per completed request carries the gateway `response_id`/`created`, the terminal `status`, the attempt count, `duration_ms` (first attempt start → completion, retries included), the token `usage` (`prompt_tokens`/`completion_tokens`/`reasoning_tokens`/`cache_read_tokens`) and the raw `finish_reason`. Retries pi-ai hides from the transcript are rows here.',
     "- `anomalies.jsonl` — duplicate `id`/`created` pairs captured by the provider, with both `cf-ray` values (see issue #35).",
-    "- `metadata.json` — versions, catalog provenance, window, `topic_hash`, redaction counters, `error_summary`, `error_subtypes` (`responses_stream_without_terminal_event`, `admission_wait_exceeded`, `admission_queue_full` counts when present) and `attempt_summary` (status counts, 429 ratio per model and per model-hour, longest 429 streak).",
+    "- `metadata.json` — versions, catalog generation metadata, window, `topic_hash`, redaction counters, `error_summary`, `error_subtypes` (`responses_stream_without_terminal_event`, `admission_wait_exceeded`, `admission_queue_full` counts when present) and `attempt_summary` (status counts, 429 ratio per model and per model-hour, longest 429 streak).",
     "",
     "## Error subtype",
     "",
-    "`error_subtype` is `responses_stream_without_terminal_event` when pi-ai threw `OpenAI Responses stream ended before a terminal response event`: NaN's `/v1/responses` gateway returned HTTP 200 and closed the SSE stream without `response.completed`, `response.incomplete` or `response.failed`. The class stays `transport` with the terminal `status` (200); the subtype keeps this server-side silent close distinct from a proxy timeout and from a reasoning-only stream cut (both leave `error_subtype` null). It is `admission_wait_exceeded` or `admission_queue_full` when the local issue #123 admission guard refused a request before spending it; the class is `other` because no provider response existed.",
+    "`error_subtype` is `responses_stream_without_terminal_event` when pi-ai threw `OpenAI Responses stream ended before a terminal response event`: the gateway's `/v1/responses` route returned HTTP 200 and closed the SSE stream without `response.completed`, `response.incomplete` or `response.failed`. The class stays `transport` with the terminal `status` (200); the subtype keeps this server-side silent close distinct from a proxy timeout and from a reasoning-only stream cut (both leave `error_subtype` null). It is `admission_wait_exceeded` or `admission_queue_full` when the local issue #123 admission guard refused a request before spending it; the class is `other` because no provider response existed.",
     "",
     "## What is never collected",
     "",
@@ -1706,9 +1724,9 @@ function renderReadme(
     "- Local absolute paths and pi-side exception text — outside the opt-in `sessions/` transcripts, raw by request: their `cwd` header is still MD5-hashed. Session ids and worktree labels are MD5-truncated to 16 chars (no per-report salt, so the same session links across reports); a surviving server message has the home directory scrubbed to `~`.",
     "- Raw error text: `errors.jsonl` keeps only the fields of a gateway error body, never a local exception message.",
     "",
-    "## Sending one call's report to NaN",
+    `## Sending one call's report to ${activeProfile().name}`,
     "",
-    "`/nan-debug --report <turn-id|last>` composes an anonymous `POST /v1/feedback` report from one turn instead of writing artifacts: `type`, a message built only from the model, the classified error, the HTTP status, the attempt count and the duration, the `client` name/version, and the gateway call id when one was captured. The exact JSON is printed before anything is sent and the send needs your confirmation; a `403 entitlement_required` is reported as a paid-subscription requirement and is never retried. The tap's client-side UUID is never sent as `request_id` — an uncaptured call id is omitted, not invented.",
+    `\`/${debugCommandName()} --report <turn-id|last>\` composes an anonymous \`POST /v1/feedback\` report from one turn instead of writing artifacts: \`type\`, a message built only from the model, the classified error, the HTTP status, the attempt count and the duration, the \`client\` name/version, and the gateway call id when one was captured. The exact JSON is printed before anything is sent and the send needs your confirmation; a \`403 entitlement_required\` is reported as a paid-subscription requirement and is never retried. The tap's client-side UUID is never sent as \`request_id\` — an uncaptured call id is omitted, not invented.`,
     "",
     "## Mapping to the reference attempt CSV",
     "",
@@ -1720,7 +1738,7 @@ function renderReadme(
     "- `response_id` → `response.response_id`.",
     "- `inflight_key_at_start` → `inflight_process_at_start`; `inflight_same_model_at_start` keeps its name.",
     "- `starts_last_60s_key`/`starts_last_60s_same_model` → `starts_last_60s_process`/`starts_last_60s_same_model`.",
-    "- `over_documented_limit` is not emitted: NaN's limits are not baked into the provider, and both raw counters are exported so support can apply the documented values themselves.",
+    "- `over_documented_limit` is not emitted: the gateway's limits are not baked into the provider, and both raw counters are exported so support can apply the documented values themselves.",
     "",
     "## `inflight_*` is process-scoped",
     "",
@@ -1728,7 +1746,7 @@ function renderReadme(
     "",
     "## Not public",
     "",
-    "This report is for NaN support, not for publication. `cf-ray`, `response_id` and millisecond timestamps are deliberately not anonymized — support correlates their logs with them. `payload_sha256` in `anomalies.jsonl` fingerprints a prompt. The default artifact carries no prompt or response content; `sessions/` (with `--include-prompts` / `--include-tools` / `--all`) and `usage_window.json` (billing period and credits: account/tier identity) are private material.",
+    `This report is for ${activeProfile().name} support, not for publication. \`cf-ray\`, \`response_id\` and millisecond timestamps are deliberately not anonymized — support correlates their logs with them. \`payload_sha256\` in \`anomalies.jsonl\` fingerprints a prompt. The default artifact carries no prompt or response content; \`sessions/\` (with \`--include-prompts\` / \`--include-tools\` / \`--all\`) and \`usage_window.json\` (billing period and credits: account/tier identity) are private material.`,
     "",
     "## Versions",
     "",
@@ -1898,7 +1916,7 @@ export function renderDebugReport(
     .map((turn) => turn.turn_id);
 
   const preview = [
-    `nan-debug report — ${report.window.start} → ${report.window.end} (window: ${report.window.days}d)`,
+    `${debugCommandName()} report — ${report.window.start} → ${report.window.end} (window: ${report.window.days}d)`,
     `sessions: ${report.counts.sessions} · turns: ${report.counts.turns} · models: ${report.counts.models.length}`,
     attemptsLine,
     `errors: ${errorCounts.total} total${errorParts.length > 0 ? ` (${errorParts})` : ""}${subtypeSuffix}`,
@@ -1908,7 +1926,7 @@ export function renderDebugReport(
     "sharing: shared by default = usage, turns, errors, http attempts, anomalies, metadata — no prompts, no tool calls",
     "→ --include-prompts embeds raw transcripts · --include-tools adds tool calls/results · --all adds both plus usage_window.json",
     `→ nothing shared yet. Run with --emit to write ${debugReportPrefix()}-<timestamp>.zip`,
-    `→ feedback: /nan-debug --report <turn-id|last> sends one failed call to NaN (failed ids: ${reportableIds.length > 0 ? reportableIds.join(", ") : "none in this window"})`,
+    `→ feedback: /${debugCommandName()} --report <turn-id|last> sends one failed call to ${activeProfile().name} (failed ids: ${reportableIds.length > 0 ? reportableIds.join(", ") : "none in this window"})`,
   ].join("\n");
 
   return { files, preview };
@@ -1948,7 +1966,7 @@ export function writeDebugZip(
 
 // ── Live usage (only with --window) ───────────────────────────────────────
 
-/** Default `--window` usage source: the same `/nan-usage` endpoint, same key. */
+/** Default `--window` usage source: the same usage endpoint, same key. */
 export async function fetchDebugUsageWindow(
   window: DebugWindow,
   apiKey: string,

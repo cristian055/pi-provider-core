@@ -1,7 +1,6 @@
 /**
- * NaN reasoning-only stream guard (issue #21).
- *
- * Problem: NaN's gateway closes a streaming turn that produced ONLY reasoning
+ * Reasoning-only stream guard (issue #21) — the provider's gateway closes a
+ * streaming turn that produced ONLY reasoning
  * (no content, no tool calls) once it has produced more than 45,000 reasoning
  * characters, or 420 seconds without visible output (600 seconds once the turn
  * has demonstrably exceeded that character count). The reasoning-character
@@ -9,16 +8,16 @@
  * half the prompt's size, capped at 300,000
  * (https://nan.builders/docs/models#reasoning-only-stream-limit,
  * checked 2026-10-14). The cut is:
- * (estimated, unbilled) carrying `nan_truncation: { reason: "reasoning_only_stream" }`.
+ * (estimated, unbilled) carrying the profile's truncation marker: `{ reason: "reasoning_only_stream" }`.
  * Through pi-ai this maps to `stopReason: "length"` with no text — indistinguishable
  * from a real output-limit cut, never retried, and the turn is silently wasted.
  *
  * Solution: intercept the raw stream chunks via the `onProviderStreamEvent`
  * hook (pi-ai calls `options?.onProviderStreamEvent?.(chunk, model)` for every
  * raw chunk in both transports — the final usage-only chat chunk carries
- * `nan_truncation` at the top level, while the Responses route nests it under
- * `response.nan_truncation` on the terminal `response.incomplete` event) and
- * detect the `nan_truncation.reason === "reasoning_only_stream"` marker. When seen,
+ * truncationMarker at the top level, while the Responses route nests it under
+ * `response.<truncationMarker>` on the terminal `response.incomplete` event) and
+ * detect the `<truncationMarker>.reason === "reasoning_only_stream"` marker. When seen,
  * rewrite the terminal message (both the async-iterator `done`/`error` events and
  * `result()`) to `stopReason: "error"` with an errorMessage pi-ai's
  * `RETRYABLE_PROVIDER_ERROR_PATTERN` classifies as retryable for the first
@@ -32,19 +31,19 @@
  * retrying. The guard therefore keeps a consecutive-marker count per model id
  * (`REASONING_ONLY_BREAKER_THRESHOLD`, default 2, configurable since issue #73
  * via the breaker-threshold env family or the persisted
- * `reasoningBreakerThreshold` in `nan-provider.json`): attempts up to the
+ * `reasoningBreakerThreshold` in the provider's persisted settings file): attempts up to the
  * threshold keep the retryable rewrite, and from the next one on the terminal
  * message becomes **non-retryable** with an actionable explanation. Threshold 0
  * disables the breaker entirely (every marker cut stays retryable). The count
  * resets on the first stream without the marker and on a model change.
  *
  * Scope (issue #73): the breaker applies only to models served by the provider
- * this package registers. The NaN gateway is the only producer of the
- * `nan_truncation` marker, and the guard skips any model whose `provider`
+ * this package registers. The provider's gateway is the only producer of the
+ * truncation marker, and the guard skips any model whose `provider`
  * differs from the wrapper's provider id, so another provider's terminal
  * messages and breaker state are never touched.
  *
- * Responses silent-close breaker (issue #116): NaN's `/v1/responses` route can
+ * Responses silent-close breaker (issue #116): the gateway's `/v1/responses` route can
  * return HTTP 200 and close the SSE stream without any terminal event
  * (`response.completed` / `response.incomplete` / `response.failed`). pi-ai
  * throws `OpenAI Responses stream ended before a terminal response event` and
@@ -53,7 +52,7 @@
  * apply to this failure class, with its own per-model consecutive counter:
  * attempts up to the threshold keep pi-ai's original retryable message
  * untouched, and from the next one on the terminal message becomes
- * non-retryable while attributing the failure to the NaN gateway, keeping the
+ * non-retryable while attributing the failure to the provider's gateway, keeping the
  * original pi-ai text intact and carrying captured `cf-ray`, `attempt_n`,
  * `duration_ms` and `request_id`/`call_id` evidence. Threshold 0 leaves every
  * cut retryable; a clean stream or model change resets the counter.
@@ -73,7 +72,7 @@
  *
  * NOTE: the observation hook MUST be `onProviderStreamEvent` (response chunks),
  * NOT `onPayload` — `onPayload` receives the OUTGOING request params
- * (openai-completions.js:188) and would never carry `nan_truncation`.
+ * (openai-completions.js:188) and would never carry the truncation marker.
  *
  * In practice, the composition line is:
  * ```
@@ -134,7 +133,7 @@ function truncationMarkerName(): string | undefined {
   return truncationMarker();
 }
 
-/** The value of `reason` when NaN closes a reasoning-only stream. */
+/** The value of `reason` when the gateway closes a reasoning-only stream. */
 export const REASONING_ONLY_STREAM_REASON = "reasoning_only_stream";
 
 /** The exact pi-ai error thrown when `/v1/responses` closes without a terminal event. */
@@ -189,7 +188,7 @@ export function isReasoningOnlyStreamChunk(chunk: unknown): boolean {
  * (~2 h) and would have kept going until the operator aborted.
  *
  * Exported so tests assert the shipped default value. Tunable since issue #73
- * through the env var and persisted key resolved in `src/nan-state.ts`; this
+ * through the env var and persisted key the provider persists; this
  * constant remains the fallback when neither is configured.
  */
 export const REASONING_ONLY_BREAKER_THRESHOLD = 2;
@@ -287,7 +286,7 @@ interface ReasoningOnlyDecision {
  * The retryable rewrite (attempts 1..threshold). Keeps a word pi-ai's
  * `RETRYABLE_PROVIDER_ERROR_PATTERN` matches — "timed out" — so a one-off cut is
  * still retried, and drops the old static limit summary: the marker names the
- * reason only, never which of NaN's three documented limits fired, so quoting one
+ * reason only, never which of the gateway's documented limits fired, so quoting one
  * of them was a claim the payload never made (issue #63 §Related context).
  */
 function retryableReasoningOnlyMessage(
@@ -296,7 +295,8 @@ function retryableReasoningOnlyMessage(
 ): string {
   const counter =
     threshold > 0 ? `attempt ${attempt} of ${threshold}` : `attempt ${attempt}`;
-  return `NaN timed out the stream before any answer content (reasoning-only stream guard: ${counter}; NaN's reasoning-only cap closed the turn and it was not billed). Original finish_reason: length.`;
+  const name = activeProfile().name;
+  return `${name} timed out the stream before any answer content (reasoning-only stream guard: ${counter}; ${name}'s reasoning-only cap closed the turn and it was not billed). Original finish_reason: length.`;
 }
 
 /**
@@ -312,7 +312,7 @@ function breakerReasoningOnlyMessage(
   modelId: string,
   shownAttempts: number,
 ): string {
-  return `Reasoning-only stream repeated at least ${shownAttempts} times for ${modelId}: NaN cut every turn before any answer content. This is deterministic for the current context/model state, not transient. Reduce the context (compact or start a fresh session), lower the thinking level, or switch models.`;
+  return `Reasoning-only stream repeated at least ${shownAttempts} times for ${modelId}: ${activeProfile().name} cut every turn before any answer content. This is deterministic for the current context/model state, not transient. Reduce the context (compact or start a fresh session), lower the thinking level, or switch models.`;
 }
 
 /**
@@ -428,13 +428,14 @@ function breakerResponsesStreamMessage(
   details.push(`duration_ms=${Math.max(0, Math.round(durationMs))}`);
   const requestId = metadata.callId ?? metadata.responseId;
   if (requestId) details.push(`request_id/call_id=${requestId}`);
+  const name = activeProfile().name;
   return (
-    `NaN gateway closed the HTTP ${status} stream without a terminal event on /v1/responses ` +
+    `${name} gateway closed the HTTP ${status} stream without a terminal event on /v1/responses ` +
     `(no response.completed, response.incomplete or response.failed). ` +
     `Original pi-ai error: "${RESPONSES_STREAM_WITHOUT_TERMINAL_EVENT_MESSAGE}". ` +
-    `This is a NaN server-side defect, not a billing or quota problem; retrying the same conversation will fail again. ` +
+    `This is a ${name} server-side defect, not a billing or quota problem; retrying the same conversation will fail again. ` +
     `Model: ${modelId}. Repeated at least ${printedBreakerBound(threshold)} times. ` +
-    `${details.join(" · ")}. Escalate to NaN support with these values.`
+    `${details.join(" · ")}. Escalate to ${name} support with these values.`
   );
 }
 
@@ -490,7 +491,7 @@ function rewriteReasoningOnlyMessage(
   if (message.stopReason !== "length") return message;
   if (!decision.errorMessage) return message;
 
-  // Only rewrite a terminal "length" that came with the nan_truncation marker.
+  // Only rewrite a terminal "length" that came with the truncation marker.
   // Preserve all existing fields: reasoning/thinking blocks, usage, responseId.
   message.stopReason = "error";
   message.errorMessage = decision.errorMessage;
@@ -601,7 +602,7 @@ function guardedCall(
   ...args: GuardedCallArgs
 ): AssistantMessageEventStream {
   const [model, context, streamOptions] = args;
-  const providerId = options.providerId ?? "nan";
+  const providerId = options.providerId ?? activeProfile().id;
   const modelProvider = (model as { provider?: unknown } | undefined)?.provider;
   if (
     typeof modelProvider === "string" &&
@@ -716,9 +717,9 @@ function guardedCall(
 }
 
 /**
- * Wrap every `stream`/`streamSimple` call so a NaN reasoning-only stream that
+ * Wrap every `stream`/`streamSimple` call so a reasoning-only stream that
  * terminates with `stopReason: "length"` (but carries the
- * `nan_truncation.reason: "reasoning_only_stream"` marker) is surfaced as an
+ * `<truncationMarker>.reason: "reasoning_only_stream"` marker) is surfaced as an
  * error instead of a silent waste: retryable for the first `threshold`
  * consecutive cuts of a model (default 2; 0 disables the breaker), non-retryable
  * from the next one on (issues #21, #63, #73).

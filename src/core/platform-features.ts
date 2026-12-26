@@ -1,7 +1,7 @@
 /**
- * QDivZero platform features: server-side tools and paranoid mode.
+ * Platform features: server-side tools and paranoid mode.
  *
- * QDivZero's gateway accepts two request-level capabilities that the stock
+ * The gateway accepts two request-level capabilities that the stock
  * had (both reverse-engineered from the platform console and verified live on
  * 2026-12-09):
  *
@@ -81,8 +81,8 @@ function isFalsy(value: string | undefined): boolean {
 }
 
 /**
- * The platform section of the resolved `pi-qdiv0-config.json`, re-read per
- * call (the same freshness the env gates have: a `/qdiv0-settings` toggle or
+ * The platform section of the resolved profile config file, re-read per
+ * call (the same freshness the env gates have: a `<id>-settings` toggle or
  * a hand edit applies from the next request without restarting pi). Missing
  * config file or missing section → an empty record, i.e. env-only behavior.
  */
@@ -206,7 +206,7 @@ export function appendPlatformTools(
 }
 
 /**
- * Append the attachments staged by `qdiv0_attach_document` to the LAST user
+ * Append the attachments staged by the document-stage tool to the LAST user
  * message of an outgoing payload, as the gateway's documented `file` content
  * parts (`filename` + base64 `file_data`; 2026-12-12 launch post). Drain-only:
  * the stage empties on the first request that carries them or that has no

@@ -1,5 +1,5 @@
 /**
- * In-process admission layer for NaN's per-minute 429 burst (issue #123).
+ * In-process admission layer for the gateway's per-minute 429 burst (issue #123).
  *
  * Contract "postpone, never hide":
  *   - admission only delays before a POST; it never retries, never rewrites a
@@ -7,7 +7,7 @@
  *     caller with the complete issue #49 attempt evidence;
  *   - one exact 60 s sliding window per hashed API-key fingerprint;
  *   - shadow phase (default, zero behaviour change): every POST joins the
- *     window, no wait occurs, the bounded `nan-admission-shadow.jsonl` sidecar
+ *     window, no wait occurs, the bounded `<sidecarPrefix>-admission-shadow.jsonl`
  *     records `would_wait_ms` and the throttle/quota classification of every
  *     real 429 so the threshold and `x-should-retry` criterion can be measured;
  *   - enforce phase (opt-in): bounded FIFO wait up to `<PREFIX>_ADMISSION_MAX_WAIT_MS`
@@ -29,6 +29,7 @@ import { getAgentDir } from "./host-lazy.ts";
 import type { ProviderStreams } from "@earendil-works/pi-ai";
 import { envFamilyName } from "./base-url.ts";
 import { createBoundedJsonlSink } from "./jsonl-sink.ts";
+import { activeProfile, sidecarFile } from "./profile.ts";
 import { readAdmissionModeSetting } from "./provider-state.ts";
 import { isObject } from "./value-utils.ts";
 
@@ -450,7 +451,10 @@ export function classifyAdmission429(
 
 // ── shadow sidecar ────────────────────────────────────────────────────────
 
-export const ADMISSION_SHADOW_FILE = "nan-admission-shadow.jsonl";
+/** The shadow sidecar name for the active profile (`<sidecarPrefix>-admission-shadow.jsonl`). */
+export function admissionShadowFile(): string {
+  return sidecarFile("admission-shadow");
+}
 export const ADMISSION_SHADOW_MAX_LINES = 50_000;
 
 export interface AdmissionPostRecord {
@@ -491,7 +495,7 @@ export interface AdmissionSink {
 }
 
 export async function defaultAdmissionShadowPath(): Promise<string> {
-  return join(await getAgentDir(), ADMISSION_SHADOW_FILE);
+  return join(await getAgentDir(), admissionShadowFile());
 }
 
 /** Bounded best-effort shadow sidecar (reuses the issue #77 writer). */
@@ -504,7 +508,7 @@ export function createAdmissionShadowFileSink(
     maxLines: options.maxLines ?? ADMISSION_SHADOW_MAX_LINES,
     warn: (error) =>
       console.warn(
-        `[pi-nan-provider] could not persist admission shadow evidence (${error instanceof Error ? error.message : String(error)}); streams continue.`,
+        `${activeProfile().logTag} could not persist admission shadow evidence (${error instanceof Error ? error.message : String(error)}); streams continue.`,
       ),
   });
 }
@@ -582,7 +586,7 @@ export interface AdmissionAttemptState {
 
 /** Per-stream state shared with the #49 HTTP attempt tap. */
 export const ADMISSION_ATTEMPT_STATE = Symbol.for(
-  "pi-nan-provider.admission-attempt-state",
+  "pi-provider-core.admission-attempt-state",
 );
 
 interface PendingWaiter {
@@ -840,7 +844,7 @@ function attemptStateOf(options: unknown): AdmissionAttemptState | undefined {
 }
 
 export interface AdmissionLayerOptions {
-  /** Provider id this wrapper scopes to; defaults to "nan". */
+  /** Provider id this wrapper scopes to; defaults to the active profile id. */
   providerId?: string;
   /** Explicit config (tests); when omitted the env/persisted config is resolved per POST. */
   config?: AdmissionConfig;
@@ -867,7 +871,7 @@ export function withAdmissionLayer(
   api: ProviderStreams,
   options: AdmissionLayerOptions = {},
 ): ProviderStreams {
-  const providerId = options.providerId ?? "nan";
+  const providerId = options.providerId ?? activeProfile().id;
   const sink = options.sink ?? DEFAULT_ADMISSION_SINK;
   const now = options.now ?? (() => Date.now());
   const sleep = options.sleep ?? defaultSleep;

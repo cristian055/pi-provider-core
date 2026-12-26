@@ -10,7 +10,33 @@ export {
   type DebugCommandDeps,
 } from "../core/debug-command.ts";
 export { registerUsageCommand } from "../core/usage.ts";
+export {
+  registerSettingsCommand,
+  type SettingsCommandOptions,
+} from "../core/settings-command.ts";
 export { registerGpuCommand } from "../core/command.ts";
+export {
+  registerMenuCommand,
+  type MenuCommandOptions,
+} from "./menu-command.ts";
+export {
+  defineMenu,
+  menuCompletions,
+  menuFileName,
+  menuHelp,
+  menuLine,
+  menuStatus,
+  runMenu,
+  setMenuValue,
+  resolveMenuFile,
+  type MenuCompletionItem,
+  type MenuContext,
+  type MenuOption,
+  type MenuResult,
+  type MenuSpec,
+  type StepResult,
+  type ResolvedMenuFile,
+} from "../core/menu-command.ts";
 export { registerGpuShellGuard } from "../core/shell-guard.ts";
 export {
   gpuToolsEnabled,

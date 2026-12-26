@@ -2,7 +2,7 @@
  * REST transport for the provider's Dedicated GPU endpoints (issue #120, S10/S11).
  *
  * `GET /dedicated/v1/models` lists only the account's active dedicated
- * endpoints (queued/starting/ready) using the personal NaN `sk-...` key or a
+ * endpoints (queued/starting/ready) using the personal `sk-...` key or a
  * dedicated key. The usage command and the `<provider>_gpu_status` tool share this reader so the
  * endpoint list works without the GPU CLI; CLI-only balance/jobs stay in the
  * CLI wrapper.

@@ -34,7 +34,7 @@ export {
   buildOverlayMap,
   DEFAULT_MODELS_TIMEOUT_MS,
   generatedCatalogMeta,
-  nanGeneratedModels,
+  generatedModels,
   overlayGeneratedCapabilities,
   resolveCatalog,
   toModel,
@@ -78,11 +78,18 @@ export * from "./images.ts";
 // Usage command
 export * from "./usage.ts";
 
-// Optional guards (qdiv0-proven, engine-ready for every provider)
+// Settings command (profile-parametrized platform/admission toggles)
+export * from "./settings-command.ts";
+
+// Parametric menu command framework (provider-declared option tables)
+export * from "./menu-command.ts";
+
+// Optional guards (proven on qdiv0, engine-ready for every provider)
 export * from "./cold-jump-retry.ts";
 export * from "./stream-idle-guard.ts";
 export * from "./request-size-guard.ts";
 export * from "./context-ceiling-guard.ts";
+export * from "./idle-watchdog.ts";
 
 // Platform features (gateway-side tools; declared via capabilities)
 export * from "./platform-features.ts";

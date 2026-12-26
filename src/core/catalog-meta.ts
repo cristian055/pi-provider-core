@@ -1,6 +1,6 @@
 /**
  * Catalog metadata registry — the provider package installs the generated
- * snapshot's provenance block (source, fetchedAt, modelCount) at extension
+ * snapshot's source block (source, fetchedAt, modelCount) at extension
  * load; the debug report renders it from here. The core never imports a
  * generated snapshot.
  */
@@ -19,7 +19,7 @@ export function setCatalogMeta(meta: CatalogMeta): void {
   META = meta;
 }
 
-/** The installed meta or a loud error — the report is honest about provenance. */
+/** The installed meta or a loud error — the report is honest about its origin. */
 export function catalogMeta(): CatalogMeta {
   if (!META) {
     throw new Error(

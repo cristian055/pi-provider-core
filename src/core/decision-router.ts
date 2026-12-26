@@ -1,15 +1,20 @@
 /**
  * The decision router's classifier ("decider") and routing policy.
  *
- * A virtual model `qdiv0/auto` routes every new session through ONE
+ * A virtual model `<id>/auto` routes every new session through ONE
  * System One decision: is the opening prompt complex or standard work? The
  * phase is router state, so the classification happens ONCE per session under
  * the `default` policy — the measured cheap pattern (~0.067 credits per
  * 150 ms decision on the plan's clef-flash; 225k decisions per month in the
  * Pro allowance). Since 2026-12-12 the preferred decider is `public:clef-2`
- * (pay-as-you-go, 220.8 credits/Mtok of input per QDivZero's pricing) with
+ * (pay-as-you-go, 220.8 credits/Mtok of input, measured 2026-12-12) with
  * the plan's clef-flash as the credit-free fallback — see
  * DECIDER_MODEL_CANDIDATES.
+ *
+ * Identity is the active profile's (see `profile.ts`): the provider id the
+ * router probes, the config-pin default, the log tag and the config file name
+ * all derive from `activeProfile()`, so a provider consuming this core
+ * registers its own router with no code change.
  *
  * ## Decider conflict strategy
  *
@@ -17,8 +22,8 @@
  * pi's model registry nondeterministic, so the resolution is
  * AVAILABILITY-BASED with an explicit precedence:
  *
- * 1. an explicit `router.decider` (`provider` + optional `model`) in
- *    `pi-qdiv0-config.json` always wins — the user pinned the decider;
+ * 1. an explicit `router.decider` (`provider` + optional `model`) in the
+ *    profile's config file always wins — the user pinned the decider;
  * 2. `provider: "auto"` (the default) probes, in order, the providers the
  *    HOST registry already has configured and that carry a System One
  *    classifier model (clef-2 preferred, clef-flash as the credit-free
@@ -38,7 +43,12 @@
  */
 
 import type { ClassifierModel, Model } from "@earendil-works/pi-ai";
-import type { ResolvedRouterConfig, RouterPolicy } from "./qdiv0-config.ts";
+import { activeProfile } from "./profile.ts";
+import {
+  configFileName,
+  type ResolvedRouterConfig,
+  type RouterPolicy,
+} from "./qdiv0-config.ts";
 
 /**
  * The preferred physical classifier model id for the decider: Clef 2
@@ -65,13 +75,114 @@ export const DECIDER_MODEL_CANDIDATES = [
 ] as const;
 
 /** Provider ids probed, in precedence order, for a System One decider. */
-export const DECIDER_PROVIDER_PRECEDENCE = ["qdiv0"] as const;
+export function deciderProviderPrecedence(): readonly string[] {
+  return [activeProfile().id];
+}
+
+/**
+ * The provider ids probed for a decider, in precedence order (the active
+ * profile's own provider id).
+ *
+ * A SPARSE frozen snapshot: the read happens on first access, never at module
+ * evaluation, so importing this module without an active profile stays safe
+ * (`./pi` and the root-import contract). A consumer that switches profiles at
+ * run time calls `deciderProviderPrecedence()` (the live getter) instead of
+ * reading this constant, whose first read freezes the snapshot.
+ */
+export const DECIDER_PROVIDER_PRECEDENCE: readonly string[] = new Proxy(
+  [] as string[],
+  {
+    get: (_target, key) => (deciderProviderPrecedence() as never)[key],
+  },
+) as readonly string[];
+
+/**
+ * The config-pin value that names the active profile's own provider (the
+ * `router.decider.provider` spelling that pins it). Never a vendor literal.
+ */
+export function deciderProviderPin(): string {
+  return activeProfile().id;
+}
+
+/**
+ * The provider id the router's virtual model is listed under: the active
+ * profile's own id (matches the physical catalog that provider registers).
+ * Resolved per read so a second profile needs no code change.
+ */
+export function routerProviderId(): string {
+  return activeProfile().id;
+}
+
+/** Log/text mark of the active profile (never a vendor literal). */
+function logMark(): string {
+  return activeProfile().logTag;
+}
+
+/**
+ * The failure text when an explicit routing target is not in any catalog:
+ * names the profile's log tag and the config file that could pin it.
+ */
+export function routingTargetErrorMessage(id: string): string {
+  return (
+    `${logMark()} router routing target "${id}" is not in any catalog; ` +
+    `pin router.routing targets in ${configFileName()}`
+  );
+}
+
+/**
+ * The failure text when the default ladder resolves nothing: names the
+ * profile's log tag, catalog and config file.
+ */
+export function defaultRoutingErrorMessage(): string {
+  return (
+    `${logMark()} router default routing found no available unlimited model — ` +
+    `the ${activeProfile().id} catalog is empty for this key; ` +
+    `check the API key/membership or pin explicit router.routing targets in ${configFileName()}`
+  );
+}
+
+/**
+ * The warning when the config pinned a decider provider that resolves to
+ * nothing: names the pinned provider, the classifier id and the fallback.
+ */
+export function pinnedDeciderWarnMessage(
+  pinnedProvider: string,
+  modelId: string,
+): string {
+  return (
+    `${logMark()} router.decider pinned to ${pinnedProvider} but ${modelId} ` +
+    "is not registered/configured; routing to the complex model"
+  );
+}
 
 /** The classifier API pi-ai's shared System One transport serves. */
 export const DECIDER_API = "typesafe-system-one" as const;
 
-/** Clef's image format in the shared transport (data URLs, at most four). */
+/** Clef's image format in the shared transport (data URLs; per-model limit in inputLimits.images.maxPerRequest). */
 export const DECIDER_IMAGE_INPUT = "images" as const;
+
+/**
+ * The measured per-model image cap for the decider, in requests.
+ *
+ * The limit is a per-model catalog measurement, never a shared constant: the
+ * 2026-12-22 sweep (classifier-images probe, maintainer's key) measured 32
+ * accepted / 33 rejected red-PNG data URLs on `public:clef-2` and 4 accepted /
+ * 5 rejected on `subscription:cloudflare/clef-flash`, which the provider
+ * catalog declares as `inputLimits.images.maxPerRequest`. The helper answers
+ * that declared number (32 / 4 on those ids), undefined when the model carries
+ * no declaration (the transport's own default applies).
+ */
+export function deciderImageMaxPerRequest(
+  model: ClassifierModel<"typesafe-system-one"> | undefined,
+): number | undefined {
+  const limit = (
+    model as
+      { inputLimits?: { images?: { maxPerRequest?: unknown } } } | undefined
+  )?.inputLimits?.images?.maxPerRequest;
+  return typeof limit === "number" && Number.isFinite(limit) && limit > 0
+    ? limit
+    : undefined;
+}
 
 /** Router phases, stored on the session branch. */
 export type RoutePhase = "complex" | "standard";
@@ -149,12 +260,12 @@ export function resolveDecider(
   config: ResolvedRouterConfig,
   availableProviders: readonly string[],
 ): ResolvedDecider | undefined {
-  const wantedProvider =
-    config.deciderProvider === "qdiv0" ? "qdiv0" : undefined;
+  const pin = deciderProviderPin();
+  const wantedProvider = config.deciderProvider === pin ? pin : undefined;
   const wantedModel = config.deciderModel;
   const order = wantedProvider
     ? [wantedProvider]
-    : [...DECIDER_PROVIDER_PRECEDENCE];
+    : [...deciderProviderPrecedence()];
   for (const providerId of order) {
     const model = findDeciderModel(registry, providerId);
     if (!model) continue;
@@ -258,9 +369,9 @@ export async function classifyComplexity(
 
 /**
  * The physical chat models the router switches between, resolved against the
- * qdiv0 provider. `complex` defaults to `unlimited:z.ai/glm-5.3-flash` and
- * `standard` to `subscription:openai/gpt-6-luna` (the config layer accepts
- * the short ids).
+ * active profile's provider. `complex` defaults to
+ * `unlimited:z.ai/glm-5.3-flash` and `standard` to
+ * `subscription:openai/gpt-6-luna` (the config layer accepts the short ids).
  */
 /**
  * The credit-free default ladders, strongest first (owner order 2026-12-10:
@@ -309,21 +420,18 @@ export function resolvePhaseModels(
     found: Model<"openai-completions"> | undefined,
   ): Model<"openai-completions"> | undefined => found;
   const resolveById = (id: string): Model<"openai-completions"> | undefined => {
-    // Full provider/id form first, then the plain id on qdiv0.
+    // Full provider/id form first, then the plain id on the active provider.
     const slash = id.includes("/");
     if (slash) {
       const [providerId, ...rest] = id.split("/");
       const model = resolvePhysical(find(providerId!, rest.join("/")));
       if (model) return model;
     }
-    return resolvePhysical(find("qdiv0", id));
+    return resolvePhysical(find(routerProviderId(), id));
   };
   const resolveExplicit = (id: string): Model<"openai-completions"> => {
     const model = resolveById(id);
-    if (!model)
-      throw new Error(
-        `[pi-qdiv0-unlimited] router routing target "${id}" is not in any catalog`,
-      );
+    if (!model) throw new Error(routingTargetErrorMessage(id));
     return model;
   };
   // The default ladder walks the credit-free unlimited ids in strength order
@@ -338,10 +446,7 @@ export function resolvePhaseModels(
       const model = resolveById(id);
       if (model) return model;
     }
-    throw new Error(
-      "[pi-qdiv0-unlimited] router default routing found no available unlimited model — the qdiv0 catalog is empty for this key; " +
-        "check the API key/membership or pin explicit router.routing targets in pi-qdiv0-config.json",
-    );
+    throw new Error(defaultRoutingErrorMessage());
   };
   return {
     complex: config.complexModel

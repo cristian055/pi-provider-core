@@ -1,5 +1,5 @@
 /**
- * NaN-aware context-overflow classification.
+ * Provider-aware context-overflow classification.
  *
  * Root cause (pi-ai, verified on 0.87.1): when history is replayed
  * into a DIFFERENT model, `transformMessages` downgraded every non-redacted
@@ -11,7 +11,7 @@
  *
  * The request can still overflow — the inflation is not a `thinking` block
  * (large tool outputs, images), or the destination window is simply smaller —
- * and NaN's LiteLLM gateway answers the generic
+ * and the gateway answers the generic
  *   HTTP 400 `Invalid request. Check your request parameters.`
  * instead of naming the context overflow. pi's auto-compaction keys on pi-ai's
  * `isContextOverflow()`, whose documented patterns do NOT match that text, so
@@ -24,7 +24,7 @@
  * sent and the gateway answers, two independent branches reclassify:
  *
  * 1. **HTTP 400 branch** — keys on the **model's context window**. When the
- *    terminal error carries NaN's generic 400 marker AND the estimated input
+ *    terminal error carries the gateway's generic 400 marker AND the estimated input
  *    tokens exceed the destination model's `contextWindow`, the message is
  *    rewritten. A 400 may be caused by other schema violations, so the rewrite
  *    conservatively requires the request to be over the window.
@@ -48,7 +48,7 @@
  * ---
  *
  * Cold-cache 524 (issue #18): large COLD prompts (≳1 MB body / ~220k tokens) to
- * https://api.nan.builders/v1/chat/completions hang past Cloudflare's 120s Proxy
+ * https://api.example.invalid/v1/chat/completions hang past Cloudflare's 120s Proxy
  * Read Timeout → HTTP 524 origin_response_timeout with JSON body
  *   {"status":524,"error_name":"origin_response_timeout","retryable":true,...}
  * (sometimes a Cloudflare HTML page for even larger bodies). Measured: cold
@@ -84,7 +84,7 @@ import type {
   ProviderStreams,
 } from "@earendil-works/pi-ai";
 
-/** The exact generic body NaN's gateway returns for an over-window request. */
+/** The exact generic body the gateway returns for an over-window request (profile signal). */
 /** The env suffix for the cold-cache ceiling family. */
 export const COLD_CACHE_CEILING_SUFFIX = "COLD_CACHE_CEILING_TOKENS";
 
@@ -215,7 +215,7 @@ export function memoizedRequestTokens(
 }
 
 /**
- * True when a terminal error message carries NaN's generic-400 marker (with or
+ * True when a terminal error message carries the gateway's generic-400 marker (with or
  * without the `400: {...}` wrapper pi-ai adds).
  */
 export function isGenericNanBadRequest(
@@ -279,7 +279,7 @@ function onceResolved(source: EstimatedInputTokens): () => number {
 
 /**
  * Reclassify a terminal assistant error as a context overflow when — and only
- * when — NaN returned its generic 400 for a request estimated to exceed the
+ * when — the gateway returned its generic 400 for a request estimated to exceed the
  * model's context window, OR when a Cloudflare 524 fires for an over-ceiling
  * cold request. Mutates and returns the message (the same object flows through
  * the error event and `result()`).
@@ -338,7 +338,7 @@ export function classifyContextOverflowError<T extends AssistantMessage>(
         : "";
       message.errorMessage =
         `Requested token count exceeds the maximum context length of ${ceiling} tokens ` +
-        `servable with a cold prompt cache through NaN's endpoint` +
+        `servable with a cold prompt cache through ${activeProfile().name}'s endpoint` +
         windowClause +
         `, so the context must be compacted before retrying. ` +
         `(estimated ${Math.ceil(inputTokens)} input tokens; ` +
@@ -406,7 +406,7 @@ export function classifyStreamContextOverflow(
 }
 
 /**
- * Wrap every `stream`/`streamSimple` call so a NaN over-window request whose
+ * Wrap every `stream`/`streamSimple` call so an over-window request whose
  * gateway answer is the opaque generic 400 is surfaced as a context overflow.
  *
  * The estimate is lazy and memoized on the request context (issue #64): a

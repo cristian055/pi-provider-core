@@ -10,7 +10,7 @@ export {
   buildOverlayMap,
   DEFAULT_MODELS_TIMEOUT_MS,
   generatedCatalogMap,
-  nanGeneratedModels,
+  generatedModels,
   generatedCatalogMeta,
   mergeLiveWithGenerated,
   overlayGeneratedCapabilities,

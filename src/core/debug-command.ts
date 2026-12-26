@@ -1,6 +1,6 @@
 /**
  * The provider's debug command (issue #35) — deterministic, redacted evidence
- * collection following the `/nan-usage` precedent.
+ * collection following the provider usage command's precedent.
  *
  * Flow: parse → collect → write the redacted report locally → notify a preview.
  * The shareable zip is written only with `--emit` (the explicit confirmation
@@ -15,9 +15,14 @@ import type {
   ExtensionCommandContext,
 } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "./host-lazy.ts";
-import { resolveProviderApiKeyFromRegistry } from "./api-key.ts";
 import {
-  DEBUG_USAGE_LINE,
+  API_KEY_SUFFIX,
+  resolveProviderApiKeyFromRegistry,
+} from "./api-key.ts";
+import { envFamilyName } from "./base-url.ts";
+import { activeProfile } from "./profile.ts";
+import {
+  debugUsageLine,
   buildDebugReport,
   debugReportDirName,
   debugReportZipName,
@@ -95,7 +100,7 @@ async function runFeedbackReport(
   const apiKey = await (deps.resolveApiKey ?? defaultResolveApiKey)(ctx);
   if (!apiKey) {
     ctx.ui.notify(
-      'nan-debug --report needs a NaN API key (pi\'s stored credential for "nan" or NAN_API_KEY). Nothing was sent.',
+      `${activeProfile().id.toLowerCase()}-debug --report needs a ${activeProfile().name} API key (pi's stored credential for "${activeProfile().id}" or ${envFamilyName(API_KEY_SUFFIX)}). Nothing was sent.`,
       "warning",
     );
     return;
@@ -113,7 +118,7 @@ async function runFeedbackReport(
     });
   } catch (error) {
     ctx.ui.notify(
-      `nan-debug failed to read the evidence for --report: ${error instanceof Error ? error.message : String(error)}`,
+      `${activeProfile().id.toLowerCase()}-debug failed to read the evidence for --report: ${error instanceof Error ? error.message : String(error)}`,
       "warning",
     );
     return;
@@ -152,11 +157,11 @@ async function runFeedbackReport(
     clientVersion: packageVersion(),
   });
   ctx.ui.notify(
-    `Feedback draft (not sent yet) — confirm to POST it to NaN:\n${draft.summary}`,
+    `Feedback draft (not sent yet) — confirm to POST it to ${activeProfile().name}:\n${draft.summary}`,
     "info",
   );
   const confirmed = await ctx.ui.confirm(
-    "Send this feedback to NaN?",
+    `Send this feedback to ${activeProfile().name}?`,
     draft.summary,
   );
   if (!confirmed) {
@@ -192,7 +197,7 @@ export function registerDebugCommand(
     description: `Collect a redacted evidence report locally; --emit writes the shareable zip (${commandName} help)`,
     handler: async (args: string, ctx: ExtensionCommandContext) => {
       if (args.trim().toLowerCase() === "help") {
-        ctx.ui.notify(DEBUG_USAGE_LINE, "info");
+        ctx.ui.notify(debugUsageLine(), "info");
         return;
       }
 
@@ -236,7 +241,7 @@ export function registerDebugCommand(
         });
       } catch (error) {
         ctx.ui.notify(
-          `nan-debug failed to collect the report: ${error instanceof Error ? error.message : String(error)}`,
+          `${activeProfile().id.toLowerCase()}-debug failed to collect the report: ${error instanceof Error ? error.message : String(error)}`,
           "warning",
         );
         return;
@@ -267,7 +272,7 @@ export function registerDebugCommand(
           });
       } catch (error) {
         ctx.ui.notify(
-          `nan-debug wrote nothing: ${error instanceof Error ? error.message : String(error)}`,
+          `${activeProfile().id.toLowerCase()}-debug wrote nothing: ${error instanceof Error ? error.message : String(error)}`,
           "warning",
         );
         return;

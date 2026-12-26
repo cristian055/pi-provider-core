@@ -1,5 +1,5 @@
 /**
- * Pure deterministic policy for NaN Dedicated GPU operations (issue #120).
+ * Pure deterministic policy for Dedicated GPU operations (issue #120).
  *
  * Everything in this module is a pure decision over plain values: integer
  * micros, the compatibility/consent matrix, quote/approval validation,
@@ -10,6 +10,8 @@
  */
 
 import { lstatSync, readFileSync } from "node:fs";
+import { activeProfile } from "./profile.ts";
+import { gpuCliBin } from "./cli.ts";
 
 export const MICROS_PER_EUR = 1_000_000;
 export const MAX_EUR_DECIMALS = 6;
@@ -435,14 +437,14 @@ export function assertManagedCapabilities(
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     throw new GpuPolicyError(
       "capability_missing",
-      "nan gpu jobs capabilities returned no object; stopping before upload or quote.",
+      `${gpuCliBin()} gpu jobs capabilities returned no object; stopping before upload or quote.`,
     );
   }
   const capabilities = raw as GpuCapabilities;
   if (capabilities.version !== 1) {
     throw new GpuPolicyError(
       "capability_missing",
-      `nan gpu jobs capabilities version must be 1, got ${String(capabilities.version)}; stopping.`,
+      `${gpuCliBin()} gpu jobs capabilities version must be 1, got ${String(capabilities.version)}; stopping.`,
     );
   }
   const managed = capabilities.managed;
@@ -600,8 +602,7 @@ export function classifyGpuError(input: GpuErrorInput): GpuErrorClassification {
         action: "verify_keys_before_retry",
         requiresStateVerification: true,
         terminal: false,
-        guidance:
-          "Key outcome is unknown: run `nan gpu keys ls --json` and identify the exact key id before creating another key; never print or read key files.",
+        guidance: `Key outcome is unknown: run \`${gpuCliBin()} gpu keys ls --json\` and identify the exact key id before creating another key; never print or read key files.`,
       };
     case "price_changed":
     case "allocation_failed":
@@ -951,8 +952,7 @@ export function classifyGpuFunding(
       ...(currency ? { currency } : {}),
       canStartNewRental: false,
       requiresFreshQuoteAfterTopUp: true,
-      warning:
-        "available_micros is negative: NaN may shut down dedicated GPUs account-wide (refund/payment dispute). There is no automatic recovery; add credit, get a fresh quote and fresh approval before restarting anything.",
+      warning: `available_micros is negative: ${activeProfile().name} may shut down dedicated GPUs account-wide (refund/payment dispute). There is no automatic recovery; add credit, get a fresh quote and fresh approval before restarting anything.`,
     };
   }
   if (available === 0) {
@@ -1098,7 +1098,7 @@ export function validatePublishPreconditions(
     if (input.waitSupported !== true) {
       throw new GpuPolicyError(
         "publish_wait_unsupported",
-        "--wait was requested but `nan gpu jobs publish --help` does not list --wait on this CLI version.",
+        `--wait was requested but \`${gpuCliBin()} gpu jobs publish --help\` does not list --wait on this CLI version.`,
       );
     }
   }

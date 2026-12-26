@@ -1,7 +1,7 @@
 /**
  * `POST /v1/feedback` client for the debug command's `--report` (issue #103).
  *
- * NaN's public feedback API answers what the debug collector already captured:
+ * The provider's public feedback API answers what the debug collector already captured:
  * given the gateway call id of a failed call, their team looks up its status
  * and latency and never reads the prompt or the completion (their own schema
  * and privacy note, https://nan.builders/openapi.json checked 2026-12-11).
@@ -45,7 +45,7 @@ import type {
 export const FEEDBACK_PATH = "/feedback";
 
 /** Default file name of the local send counter inside pi's agent dir. */
-/** Sidecar name resolved per active provider (e.g. "nan-feedback-sends.jsonl"). */
+/** Sidecar name resolved per active provider (`<sidecarPrefix>-feedback-sends.jsonl`). */
 export function feedbackSidecarFile(): string {
   return sidecarFile(FEEDBACK_SIDECAR);
 }
@@ -446,11 +446,12 @@ export async function sendFeedback(
 export function formatFeedbackResult(result: FeedbackSendResult): string {
   if (result.ok) {
     const id = result.id !== null ? ` — report id ${result.id}` : "";
-    const message = result.message ?? "Feedback accepted by NaN.";
+    const message =
+      result.message ?? `Feedback accepted by ${activeProfile().name}.`;
     return `Feedback sent (HTTP ${result.status})${id}. ${message}`;
   }
   if (result.entitlementRequired) {
-    return "Feedback NOT sent: NaN answered 403 entitlement_required — sending feedback needs an active paid subscription (Community, Inference, Premium, Gentle, or an active workspace slot/Space); token packs bought without a subscription do not grant access. This is not retried.";
+    return `Feedback NOT sent: ${activeProfile().name} answered 403 entitlement_required — sending feedback needs an active paid subscription (Community, Inference, Premium, Gentle, or an active workspace slot/Space); token packs bought without a subscription do not grant access. This is not retried.`;
   }
   if (result.code === "in_flight") {
     return "Feedback NOT sent: another feedback request is already in flight; send one report at a time.";
@@ -491,7 +492,7 @@ export interface FeedbackRateLimit {
  * is at the capacity of 5, the next send waits until 10 s have passed since
  * the latest send — not a refill rate measured from the first one. Only the
  * TRAILING run counts, so a slow history (sends 10 s or more apart) never
- * arms the wait. Records are keyed per agent dir (conservative because NaN
+ * arms the wait. Records are keyed per agent dir (conservative because the
  * counts per key across clients).
  */
 export function feedbackBurstWaitMs(
@@ -574,7 +575,7 @@ export function recordFeedbackSend(
 
 /**
  * Count this reporter's sends inside the documented windows (rolling 60 min and
- * rolling 24 h). NaN's own accounting is per key across clients; this guard is
+ * rolling 24 h). The gateway's own accounting is per key across clients; this guard is
  * per agent dir, so it is conservative, not a replica.
  */
 export function feedbackRateLimit(

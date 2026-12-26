@@ -47,7 +47,7 @@ import {
 import { ProviderGpuCli, gpuCliBin, type GpuExec } from "./cli.ts";
 import { formatMicrosSpanish } from "./policy.ts";
 
-// ── Known quota limits per model (from NaN docs) ──────────────────────────
+// ── Known quota limits per model (from the gateway docs) ──────────────────
 
 export interface ModelQuota {
   /** Model ID as used in API calls. */
@@ -205,7 +205,7 @@ export interface GpuUsageStatus {
 }
 
 /**
- * NaN's usage endpoint path (OpenAPI tag "Usage"), API-key authed. The base
+ * The gateway's usage endpoint path (OpenAPI tag "Usage"), API-key authed. The base
  * resolves live through the shared validated resolver (BASE_URL), so a
  * proxy/gateway override applies to usage like every other surface.
  */
@@ -336,7 +336,7 @@ export function formatCount(n: number): string {
 /** Static quota table — shown when no API key resolves. */
 export function buildStaticMessage(now = new Date()): string {
   const lines: string[] = [
-    "📊 NaN Quota Status (static limits)",
+    `📊 ${activeProfile().name} Quota Status (static limits)`,
     "",
     resetLine(now),
     "",
@@ -521,7 +521,7 @@ export function formatUsageError(error: UsageFetchError): string {
   if (status === 401)
     return `The provider rejected the API key (401). Run its login command or set ${envFamilyName(API_KEY_SUFFIX)} to a valid key${suffix}.`;
   if (status === 404)
-    return `NaN has no usage identity for this account (404): nothing to report${suffix}.`;
+    return `${activeProfile().name} has no usage identity for this account (404): nothing to report${suffix}.`;
   if (status === 429) {
     const wait =
       retryAfterSeconds === undefined ? "a few" : String(retryAfterSeconds);
@@ -530,10 +530,10 @@ export function formatUsageError(error: UsageFetchError): string {
   if (status === 409)
     return `The API key alias is reserved for a service key (409); usage is not reported for it${suffix}.`;
   if (status === 400)
-    return `NaN rejected the /usage parameters (400)${suffix}.`;
+    return `${activeProfile().name} rejected the /usage parameters (400)${suffix}.`;
   if (status !== undefined && status >= 500)
-    return `NaN /usage is failing (HTTP ${status})${suffix}. Try again shortly.`;
-  return `Could not fetch NaN usage${suffix}.`;
+    return `${activeProfile().name} /usage is failing (HTTP ${status})${suffix}. Try again shortly.`;
+  return `Could not fetch ${activeProfile().name} usage${suffix}.`;
 }
 
 // ── Endpoint client ───────────────────────────────────────────────────────
@@ -547,8 +547,8 @@ export interface FetchUsageOptions {
   baseUrl?: string;
   /**
    * Bearer key for the dedicated endpoint read (`GET /dedicated/v1/models`);
-   * defaults to `apiKey` — the SAME personal NaN key authorizes both reads
-   * (2026-12-21 correction, NaN support). Tests inject it to keep the two
+   * defaults to `apiKey` — the SAME personal API key authorizes both reads
+   * (2026-12-21 correction, provider support). Tests inject it to keep the two
    * reads distinguishable.
    */
   dedicatedApiKey?: string;
@@ -653,7 +653,7 @@ export interface UsageCommandOptions {
   /**
    * Keep `resolveGpuKey` for tests that want to force the no-GPU-read state
    * (return undefined); the default resolution follows the shared personal
-   * key (2026-12-21 correction, NaN support) — no separate GPU credential.
+   * key (2026-12-21 correction, provider support) — no separate GPU credential.
    */
   resolveGpuKey?: () => string | undefined;
   /** Optional GPU CLI executor for the silent balance/jobs enrichment (issue #120). */
@@ -678,8 +678,7 @@ export function registerUsageCommand(
     });
 
   pi.registerCommand(`${activeProfile().id.toLowerCase()}-usage`, {
-    description:
-      "Show NaN token usage vs monthly caps, window/all-time totals, and time until billing reset",
+    description: `Show ${activeProfile().name} token usage vs monthly caps, window/all-time totals, and time until billing reset`,
     getArgumentCompletions: (argumentPrefix: string) => {
       const prefix = argumentPrefix.trim().toLowerCase();
       const items = [
@@ -719,7 +718,7 @@ export function registerUsageCommand(
         return;
       }
       // The dedicated read uses the SAME personal key (2026-12-21 correction,
-      // NaN support); resolveGpuKey only lets tests force the degraded state.
+      // provider support); resolveGpuKey only lets tests force the degraded state.
       const gpuKey = options.resolveGpuKey?.() ?? apiKey;
 
       ctx.ui.notify("Fetching usage from GET /v1/usage ...", "info");

@@ -15,8 +15,8 @@
  *   - OFF by default: `withContextCeilingGuard` installs a pure pass-through
  *     until a positive threshold is configured. Silent default-on protection
  *     is exactly what the owner removed.
- *   - Configuration: explicit option → `QDIV0_COMPACT_THRESHOLD_PCT` env →
- *     disabled. Configured values clamp to [1, 100]; an invalid value falls
+ *   - Configuration: explicit option → `<envPrefix>_COMPACT_THRESHOLD_PCT`
+ *     (with the generic `PI_CORE_` alias) env → disabled. Configured values clamp to [1, 100]; an invalid value falls
  *     back to disabled — a config error must never silently enable, nor
  *     wedge startup.
  *   - REAL tokens: the measurement is the gateway-reported usage of the
@@ -43,18 +43,19 @@
 
 import type { AssistantMessage, ProviderStreams } from "@earendil-works/pi-ai";
 import { isObject } from "./value-utils.ts";
+import { resolveEnv } from "./profile.ts";
 
 /** The hard maximum: the whole window, whatever configuration asks for. */
-export const MAX_QDIV0_COMPACT_THRESHOLD_PCT = 100;
+export const MAX_COMPACT_THRESHOLD_PCT = 100;
 
-/** Env override read once per wrap, documented in the README. */
-export const QDIV0_COMPACT_THRESHOLD_PCT_ENV = "QDIV0_COMPACT_THRESHOLD_PCT";
+/** The env family suffix of the ceiling, per profile. */
+export const COMPACT_THRESHOLD_PCT_SUFFIX = "COMPACT_THRESHOLD_PCT";
 
 /** The sidecar `error_type` this guard's error maps to. */
 export const CONTEXT_CEILING_ERROR_TYPE = "context_ceiling";
 
 /** There is no default ceiling: the guard is off until configured (owner order 2026-12-17). */
-export const DEFAULT_QDIV0_COMPACT_THRESHOLD_PCT = null;
+export const DEFAULT_COMPACT_THRESHOLD_PCT = null;
 
 /**
  * Resolution order: explicit option → env (when parseable) → disabled.
@@ -69,25 +70,25 @@ export function resolveCompactThresholdPct(
     typeof options.thresholdPct === "number" &&
     Number.isFinite(options.thresholdPct)
   ) {
-    if (options.thresholdPct <= 0) return DEFAULT_QDIV0_COMPACT_THRESHOLD_PCT;
+    if (options.thresholdPct <= 0) return DEFAULT_COMPACT_THRESHOLD_PCT;
     return Math.min(
       Math.trunc(options.thresholdPct),
-      MAX_QDIV0_COMPACT_THRESHOLD_PCT,
+      MAX_COMPACT_THRESHOLD_PCT,
     );
   }
-  const raw = process.env[QDIV0_COMPACT_THRESHOLD_PCT_ENV];
+  const raw = resolveEnv(COMPACT_THRESHOLD_PCT_SUFFIX);
   if (raw !== undefined && raw !== "") {
     const parsed = parseCompactThresholdPct(raw);
     if (parsed !== null) return parsed;
   }
-  return DEFAULT_QDIV0_COMPACT_THRESHOLD_PCT;
+  return DEFAULT_COMPACT_THRESHOLD_PCT;
 }
 
 /** Parse one threshold string: a positive number truncated to an integer, 1..100; else null (disabled). */
 export function parseCompactThresholdPct(raw: string): number | null {
   const parsed = Number(raw);
   if (!Number.isFinite(parsed) || parsed <= 0) return null;
-  return Math.min(Math.trunc(parsed), MAX_QDIV0_COMPACT_THRESHOLD_PCT);
+  return Math.min(Math.trunc(parsed), MAX_COMPACT_THRESHOLD_PCT);
 }
 
 /** The ceiling in tokens for a window, or null when the window is unusable. */

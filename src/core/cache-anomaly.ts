@@ -1,9 +1,9 @@
 /**
- * NaN gateway cache-anomaly evidence capture (issue #35).
+ * Gateway cache-anomaly evidence capture (issue #35).
  *
- * Issue #17 identified NaN's gateway response cache: identical requests sent
+ * Issue #17 identified the gateway response cache: identical requests sent
  * back-to-back can return the same completion `id` AND the same `created`
- * timestamp — a replayed cache entry, not a new generation. NaN could not
+ * timestamp — a replayed cache entry, not a new generation. The provider could not
  * reproduce it and asked for "modelo y cf-ray de un par de llamadas". pi's
  * session JSONL records usage and response ids but no response headers, so the
  * provider is the only surface that can keep the `cf-ray` of both calls.
@@ -14,9 +14,9 @@
  *     chunks (pi-ai only persists `id` as `AssistantMessage.responseId`),
  *   - compares each completed stream with the previous one for the same model,
  *     and when both `id` and `created` repeat, appends one JSONL record to
- *     `<agentDir>/nan-cache-anomalies.jsonl`,
+ *     `<agentDir>/<sidecarPrefix>-cache-anomalies.jsonl`,
  *   - appends every observed response's `cf-ray` to the response-ray sidecar
- *     (`<agentDir>/nan-response-rays.jsonl`, issue #35 S11, owner-ordered
+ *     (`<agentDir>/<sidecarPrefix>-response-rays.jsonl`, issue #35 S11, owner-ordered
  *     2026-11-18) when a `raySink` is wired — capture for the report join,
  *     independent of anomaly detection.
  *
@@ -29,7 +29,7 @@
  * The fingerprint is **lazy** (issue #64): `onPayload` keeps a reference to the
  * payload object, and both sides are hashed only when the duplicate signature
  * is actually detected. A clean turn pays no serialization and no SHA-256 —
- * the capture is a relapse tripwire since NaN disabled the gateway response
+ * the capture is a relapse tripwire since the provider disabled the gateway response
  * cache (2026-11-17), and it must not cost ~60 ms of every turn. The record is
  * unchanged: same fields, same `payload_match` semantics, same
  * `payload_sha256` values.
@@ -60,7 +60,7 @@ import { activeProfile, sidecarFile } from "./profile.ts";
 /** Sidecar base name (no extension) resolved per active provider. */
 export const CACHE_ANOMALY_SIDECAR = "cache-anomalies";
 
-/** Sidecar file name for the active provider (e.g. "nan-cache-anomalies.jsonl"). */
+/** Sidecar file name for the active provider (`<sidecarPrefix>-cache-anomalies.jsonl`). */
 export function cacheAnomalyFile(): string {
   return sidecarFile(CACHE_ANOMALY_SIDECAR);
 }
