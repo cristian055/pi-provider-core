@@ -126,7 +126,7 @@ export class RequestSizeLimitError extends Error {
   readonly limitBytes: number;
   /** The sidecar `error_type` this error maps to. */
   readonly errorType = REQUEST_SIZE_LIMIT_ERROR_TYPE;
-  /** Spill path when the dominant user message was preserved, null otherwise. */
+  /** Spill path when the largest user message was preserved, null otherwise. */
   readonly spillPath: string | null;
   /** The pointer text that replaces the spilled message in a recovered request. */
   readonly pointerMessage: string | null;
@@ -448,23 +448,23 @@ export function resolvePruneUserMedia(
  * a file. Returns null for payloads whose oversize comes from many messages,
  * system content or tool schemas: there the error message is the remedy.
  */
-function findDominantUserText(
+function findLargestUserText(
   payload: unknown,
   limitBytes: number,
 ): { text: string } | null {
   if (!isObject(payload)) return null;
   const messages = payload.messages;
   if (!Array.isArray(messages)) return null;
-  let dominant: string | null = null;
+  let largest: string | null = null;
   for (const message of messages) {
     if (!isObject(message) || message.role !== "user") continue;
     const content = message.content;
     if (typeof content !== "string") continue;
-    if (content.length > (dominant?.length ?? 0)) dominant = content;
+    if (content.length > (largest?.length ?? 0)) largest = content;
   }
-  if (dominant === null) return null;
-  if (Buffer.byteLength(dominant, "utf8") < limitBytes / 2) return null;
-  return { text: dominant };
+  if (largest === null) return null;
+  if (Buffer.byteLength(largest, "utf8") < limitBytes / 2) return null;
+  return { text: largest };
 }
 
 /**
@@ -537,9 +537,9 @@ export function withRequestSizeGuard(
         }
       }
       if (workingBytes !== null && workingBytes > limitBytes) {
-        const dominant = findDominantUserText(working, limitBytes);
-        const spill = dominant
-          ? spillOversizeUserMessage(dominant.text, sessionId, spillDir)
+        const largest = findLargestUserText(working, limitBytes);
+        const spill = largest
+          ? spillOversizeUserMessage(largest.text, sessionId, spillDir)
           : null;
         throw new RequestSizeLimitError(workingBytes, limitBytes, spill);
       }

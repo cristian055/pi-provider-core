@@ -25,11 +25,13 @@ import {
   type ManagedJobKind,
 } from "./policy.ts";
 
-/** The CLI binary, provider-chosen via the profile's gpuCliBin default. */
+/** The CLI binary, provider-chosen via the profile's `gpuCliBin` default. */
 export function gpuCliBin(): string {
-  return activeProfile().defaults?.gpuCliBin ?? "nan";
+  // Unset: the provider id, never a vendor literal.
+  return (
+    activeProfile().defaults?.gpuCliBin ?? activeProfile().id.toLowerCase()
+  );
 }
-export const NAN_GPU_CLI_BIN = "nan";
 export const GPU_MIN_CLI_VERSION = "0.2.14";
 const DEFAULT_CLI_TIMEOUT_MS = 30_000;
 const MAX_CLI_OUTPUT_BYTES = 8 * 1024 * 1024;
@@ -84,7 +86,7 @@ function capErrorText(text: string): string {
 }
 
 /** Default executor: `spawn` with no shell, separate streams, timeout and signal. */
-export function createNodeGpuExec(bin: string = NAN_GPU_CLI_BIN): GpuExec {
+export function createNodeGpuExec(bin: string = gpuCliBin()): GpuExec {
   return (args, options = {}) =>
     new Promise<GpuExecResult>((resolve, reject) => {
       const child = spawn(bin, [...args], {

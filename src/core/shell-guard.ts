@@ -267,7 +267,7 @@ function segmentInvokesGpu(segment: string, depth: number): boolean {
     // into `<bin> gpu`. Conservatively treat it as a match — while the block is
     // on the worst case is an over-blocked shell call, never an escaped one.
     if (token.includes("$")) return true;
-    if (base === "nan") {
+    if (base === gpuCliBin()) {
       let next = index + 1;
       while (next < tokens.length && tokens[next]!.startsWith("-")) next += 1;
       return next < tokens.length && tokens[next]!.toLowerCase() === "gpu";

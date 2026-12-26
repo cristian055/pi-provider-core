@@ -35,8 +35,7 @@ import { withProviderAttribution } from "./attribution.ts";
 
 // ── Custom API id ──────────────────────────────────────────────────────────
 
-/** Custom image-api id for NaN image generation. */
-/** Custom image-api id for the active provider (e.g. "nan-images"). */
+/** Custom image-api id for the active provider (e.g. "acme-images"). */
 export function imageApiId(): string {
   return `${activeProfile().id.toLowerCase()}-images`;
 }
@@ -46,7 +45,7 @@ export { imageApiId as NAN_IMAGE_API };
 
 /**
  * Static image-model definition carrying input/output modalities and
- * provenance notes. Kept local (not in the generated chat catalog) because
+ * source notes. Kept local (not in the generated chat catalog) because
  * these are image endpoints, not chat models: NON_CHAT_MODEL_IDS still keeps
  * them out of the chat catalog, and this list is the image-side counterpart.
  */
@@ -59,12 +58,12 @@ export interface ProviderImageModelDefinition {
   input: ("text" | "image")[];
   /** Output modalities the model produces. */
   output: ("text" | "image")[];
-  /** Provenance notes citing sources for every capability claim. */
+  /** Source notes citing the origin of every capability claim. */
   notes: string[];
 }
 
 /**
- * All NaN image models known to this provider. Two entries, ordered:
+ * All image models known to this provider. Two entries, ordered:
  * flux-2-klein (text+image input), qwen-image-2.1 (text-only).
  */
 export const PROVIDER_IMAGE_MODELS: readonly ProviderImageModelDefinition[] = [
@@ -82,8 +81,8 @@ export const PROVIDER_IMAGE_MODELS: readonly ProviderImageModelDefinition[] = [
         "(403 otherwise); image endpoints are rate-limited separately " +
         "from chat (20 req/min, 100 req/month shared with qwen-image-2.1) " +
         "and do not consume the chat token budget. models.dev provider " +
-        "nan does not list flux-2-klein (checked 2026-10-01), so this is " +
-        "a manual entry; per-token cost is 0 because NaN bills image " +
+        "models.dev does not list flux-2-klein (checked 2026-10-01), so this is " +
+        "a manual entry; per-token cost is 0 because the gateway bills image " +
         "generation by request quota on the same membership model as chat.",
     ],
   },
@@ -96,7 +95,7 @@ export const PROVIDER_IMAGE_MODELS: readonly ProviderImageModelDefinition[] = [
       "Image generation endpoint (text-to-image only). Documented in " +
         "https://nan.builders/docs/models and " +
         "https://nan.builders/openapi.json (checked 2026-10-01): POST " +
-        "/v1/images/generations. models.dev provider nan lists it " +
+        "/v1/images/generations. models.dev lists it " +
         "(checked 2026-10-01) with cost 0/0 and limit.output 0 (it " +
         "returns image bytes, not tokens). Same inference-tier " +
         "requirement and 100 req/month quota shared with " +
@@ -113,7 +112,7 @@ export const PROVIDER_IMAGE_MODELS: readonly ProviderImageModelDefinition[] = [
  * locally so this module has zero circular dependency on fetch-models.
  */
 interface ImageCatalogSource {
-  /** Provider id as registered in pi, e.g. "nan". */
+  /** Provider id as registered in pi, e.g. "acme". */
   providerId: string;
   /** OpenAI-compatible base URL including version path. */
   baseUrl: string;
@@ -121,9 +120,9 @@ interface ImageCatalogSource {
 
 /**
  * Map every entry in PROVIDER_IMAGE_MODELS to a pi-ai ImageModel for our custom
- * API id. Per-token cost is 0: NaN bills image generation by request quota
- * on the membership model, the same convention the generated chat catalog
- * uses for NaN's quota-based pricing.
+ * API id. Per-token cost is 0: the gateway bills image generation by request
+ * quota on the membership model, the same convention the generated chat
+ * catalog uses for the gateway's quota-based pricing.
  */
 export function baselineImageModels(
   source: ImageCatalogSource,
@@ -147,13 +146,13 @@ export function baselineImageModels(
 // ── Output size ───────────────────────────────────────────────────────────
 
 /**
- * NaN's documented output-size envelope: `WIDTHxHEIGHT`, each side divisible
+ * The gateway's documented output-size envelope: `WIDTHxHEIGHT`, each side divisible
  * by 16 and between 256 and 1536, aspect ratio between 1:3 and 3:1; `auto`
  * (or omitting the field) yields 1024x1024
  * (https://nan.builders/openapi.json, tag Images, checked 2026-11-28).
  *
  * pi 1.7 hands providers `ImagesOptions.size` (its own examples are `"1K"`,
- * `"2K"`, `"4K"`) and `ImagesOptions.aspectRatio`. NaN takes neither form, so
+ * `"2K"`, `"4K"`) and `ImagesOptions.aspectRatio`. The gateway takes neither form, so
  * both are translated here instead of burning one of the 100 monthly image
  * requests on a guaranteed 400.
  */
@@ -162,7 +161,7 @@ export const IMAGE_SIZE_RULE =
 
 /**
  * pi's provider-neutral `aspectRatio` resolved to the largest exact canvas
- * inside NaN's envelope. NaN has no aspect-ratio parameter, so this table is
+ * inside the gateway's envelope. The gateway has no aspect-ratio parameter, so this table is
  * our mapping; supported keys are exactly the ratios listed here.
  */
 export const NAN_ASPECT_RATIO_SIZES: Readonly<Record<string, string>> = {
@@ -198,7 +197,7 @@ function greatestCommonDivisor(a: number, b: number): number {
   return left;
 }
 
-/** Validate a NaN size string, throwing with the rule that was broken. */
+/** Validate an image size string, throwing with the rule that was broken. */
 export function validateNanImageSize(value: string): string {
   // The signature is `string`, but this validator is a published surface: a
   // caller bypassing the resolver's type gates gets the rule it broke, not a
@@ -212,30 +211,30 @@ export function validateNanImageSize(value: string): string {
   const height = Number(match[2]);
   const sides = [width, height];
   // "divisible by 16" is a grid, not a multiple test: 1024x1008 (1008 = 63 × 16)
-  // sits on NaN's grid, so the rule below names it instead of rejecting it.
+  // sits on the provider's grid, so the rule below names it instead of rejecting it.
   if (sides.some((side) => !Number.isInteger(side / 16))) {
     throw new Error(
-      `NaN image models require each side of size to be divisible by 16, got "${value}"`,
+      `${activeProfile().name} image models require each side of size to be divisible by 16, got "${value}"`,
     );
   }
   if (sides.some((side) => side < 256 || side > 1536)) {
     throw new Error(
-      `NaN image models require each side of size to be between 256 and 1536, got "${value}"`,
+      `${activeProfile().name} image models require each side of size to be between 256 and 1536, got "${value}"`,
     );
   }
   if (width / height < 1 / 3 || width / height > 3) {
     throw new Error(
-      `NaN image models accept an aspect ratio between 1:3 and 3:1, got "${value}"`,
+      `${activeProfile().name} image models accept an aspect ratio between 1:3 and 3:1, got "${value}"`,
     );
   }
   return `${width}x${height}`;
 }
 
-/** Resolve an `aspectRatio` (e.g. "16:9") to a concrete NaN canvas. */
-export function nanImageSizeForAspectRatio(value: string): string {
+/** Resolve an `aspectRatio` (e.g. "16:9") to a concrete provider canvas. */
+export function imageSizeForAspectRatio(value: string): string {
   if (typeof value !== "string") {
     throw new Error(
-      `NaN image models take no aspect ratio; supported aspectRatio values are ${Object.keys(
+      `${activeProfile().name} image models take no aspect ratio; supported aspectRatio values are ${Object.keys(
         NAN_ASPECT_RATIO_SIZES,
       ).join(", ")} (got ${gotLabel(value)})`,
     );
@@ -252,7 +251,7 @@ export function nanImageSizeForAspectRatio(value: string): string {
     }
   }
   throw new Error(
-    `NaN image models take no aspect ratio; supported aspectRatio values are ${Object.keys(
+    `${activeProfile().name} image models take no aspect ratio; supported aspectRatio values are ${Object.keys(
       NAN_ASPECT_RATIO_SIZES,
     ).join(", ")} (got "${value}")`,
   );
@@ -273,7 +272,7 @@ export function resolveNanImageSize(requestOptions?: {
   }
   const aspectRatio = requestOptions?.aspectRatio;
   if (typeof aspectRatio === "string" && aspectRatio.trim().length > 0) {
-    return nanImageSizeForAspectRatio(aspectRatio);
+    return imageSizeForAspectRatio(aspectRatio);
   }
   const metadata = requestOptions?.metadata;
   if (metadata && typeof metadata === "object") {
@@ -310,11 +309,11 @@ function assertDecodableBase64(data: string): void {
 }
 
 /**
- * Build a ProviderImages implementation for NaN's OpenAI-compatible image
+ * Build a ProviderImages implementation for the gateway's OpenAI-compatible image
  * endpoints (POST /v1/images/generations and POST /v1/images/edits).
  *
  * We always request b64_json (not "url") so the returned images carry their
- * base64 data directly — no separate download step is needed. NaN returns
+ * base64 data directly — no separate download step is needed. The gateway returns
  * raw base64 with no MIME type, so the output type is sniffed from the
  * decoded magic bytes.
  *
@@ -387,10 +386,10 @@ export function createProviderImagesApi(
         headers.Authorization = "Bearer " + apiKey;
 
         // ── Optional fields ─────────────────────────────────────
-        // n, seed and guidance are NaN extensions accepted on both
+        // n, seed and guidance are gateway extensions accepted on both
         // endpoints; pass them through only with the right type. `size`
         // is resolved from pi's canonical options first (validated
-        // against NaN's envelope) and from metadata.size last.
+        // against the gateway's envelope) and from metadata.size last.
         const metadata = (requestOptions?.metadata ?? {}) as Record<
           string,
           unknown
@@ -470,7 +469,7 @@ export function createProviderImagesApi(
         });
 
         if (!response.ok) {
-          // Best-effort error body: NaN usually returns
+          // Best-effort error body: the gateway usually returns
           // {"error":{"message":"..."}} (403 for a missing
           // inference tier, 429 for the quota).
           let bodyText = "";
@@ -480,7 +479,7 @@ export function createProviderImagesApi(
             // Ignore read errors — best effort only.
           }
           throw new Error(
-            "NaN image request failed: HTTP " +
+            `${activeProfile().name} image request failed: HTTP ` +
               response.status +
               (bodyText ? " " + bodyText : ""),
           );
@@ -500,7 +499,9 @@ export function createProviderImagesApi(
           }
         }
         if (base.output.length === 0) {
-          throw new Error("NaN image response contained no image data");
+          throw new Error(
+            `${activeProfile().name} image response contained no image data`,
+          );
         }
 
         return base;
@@ -525,7 +526,7 @@ export function createProviderImagesApi(
  * JPEG: FF D8 FF     → "image/jpeg"
  * WebP: RIFF....WEBP → "image/webp"
  *
- * NaN returns raw base64 without a MIME type, so we infer it from the
+ * The gateway returns raw base64 without a MIME type, so we infer it from the
  * signature instead of guessing. Falls back to "image/png" and never throws.
  */
 function sniffImageMimeType(base64: string): string {

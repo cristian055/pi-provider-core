@@ -34,7 +34,7 @@ export {
   buildOverlayMap,
   DEFAULT_MODELS_TIMEOUT_MS,
   generatedCatalogMeta,
-  nanGeneratedModels,
+  generatedModels,
   overlayGeneratedCapabilities,
   resolveCatalog,
   toModel,

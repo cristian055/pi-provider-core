@@ -84,7 +84,7 @@ export interface ProviderDefinition {
   commands?: readonly ProviderCommandSpec[];
   /** Provider-specific tools (feedback/media/gpu are declared per provider). */
   tools?: readonly ProviderToolSpec[];
-  /** Report endpoint configuration (e.g. NaN's POST /v1/feedback). */
+  /** Report endpoint configuration (the provider's POST /v1/feedback). */
   reportEndpoint?: {
     /** The env suffix family, e.g. "FEEDBACK" gating switch. */
     envSuffix: string;

@@ -54,7 +54,7 @@ export type { GeneratedModelEntry };
 import { catalogMeta } from "./catalog-meta.ts";
 
 /** The installed generated snapshot, read through the catalog access seam. */
-export function nanGeneratedModels(): readonly GeneratedModelEntry[] {
+export function generatedModels(): readonly GeneratedModelEntry[] {
   return generatedCatalog();
 }
 
@@ -66,7 +66,7 @@ export type { Model };
  * the runtime share one definition without a circular type alias.
  */
 
-/** pi-ai streaming API used for every NaN-compatible provider. */
+/** pi-ai streaming API used for every OpenAI-compatible provider. */
 export const NAN_COMPAT_API = "openai-completions" as const;
 
 /**
@@ -106,7 +106,7 @@ export function isDedicatedModelId(id: string): boolean {
 
 /**
  * Live endpoint IDs classified as non-chat and excluded from the registered
- * model set. Keys are model ids; values are provenance reasons citing the
+ * model set. Keys are model ids; values are reasons citing the
  * source that designated the endpoint as non-chat.
  *
  * Source: https://nan.builders/docs/models (checked 2026-10-01), plus
@@ -131,9 +131,9 @@ export function NON_CHAT_MODEL_IDS(): Readonly<Record<string, string>> {
 }
 
 export interface CatalogSource {
-  /** Provider id as registered in pi, e.g. "nan". */
+  /** Provider id as registered in pi, e.g. "acme". */
   providerId: string;
-  /** OpenAI-compatible base URL including version path, e.g. "https://api.nan.builders/v1". */
+  /** OpenAI-compatible base URL including version path, e.g. "https://api.acme.example/v1". */
   baseUrl: string;
 }
 
@@ -223,7 +223,7 @@ export function baselineModels(
   // the snapshot where the pre-change chain applied `applyLiveCapabilities` on
   // every read. The capped copy is re-marked because `catalogBuilt` is keyed
   // by object identity. With no caps in force this is a no-op (same objects).
-  return nanGeneratedModels()
+  return generatedModels()
     .filter((entry) => !NON_CHAT_MODEL_IDS()[entry.id])
     .map((entry) =>
       markCatalogBuilt(applyLiveCapabilities(toModel(entry, source))),
@@ -232,7 +232,7 @@ export function baselineModels(
 
 export interface LiveModelListOptions {
   baseUrl: string;
-  /** Optional bearer key. NaN's /models returns 401 without one. */
+  /** Optional bearer key. The gateway's /models returns 401 without one. */
   apiKey?: string;
   timeoutMs?: number;
   /** Injectable for tests; defaults to global fetch. */
@@ -748,7 +748,7 @@ export type ChatCompletionsToolPolicy =
  */
 export function catalogToolPolicyPins(): ReadonlySet<string> {
   const ids = new Set<string>();
-  for (const entry of nanGeneratedModels()) {
+  for (const entry of generatedModels()) {
     if (entry.toolsRequireEffortNone === true) ids.add(entry.id);
   }
   return ids;
@@ -759,7 +759,7 @@ const effortNoneToolModels = (): ReadonlySet<string> => catalogToolPolicyPins();
 /** Catalog ids whose chat function tools are rejected at every effort (issue #110). */
 export function catalogToolPolicyNeverOnChatPins(): ReadonlySet<string> {
   const ids = new Set<string>();
-  for (const entry of nanGeneratedModels()) {
+  for (const entry of generatedModels()) {
     if (entry.toolsNeverOnChat === true) ids.add(entry.id);
   }
   return ids;
@@ -768,7 +768,7 @@ export function catalogToolPolicyNeverOnChatPins(): ReadonlySet<string> {
 /**
  * Policy when no live `/v1/models` row is loaded for the model (the session
  * serves the catalog from the persisted store cache, issue #114): the catalog
- * pins still answer for the models NaN measured, everything else keeps the
+ * pins still answer for the models the provider measured, everything else keeps the
  * unmeasured `keep` of the #101 fallback.
  */
 function catalogFallbackToolPolicy(modelId: string): ChatCompletionsToolPolicy {
@@ -783,9 +783,7 @@ function catalogFallbackToolPolicy(modelId: string): ChatCompletionsToolPolicy {
  */
 export function responsesTwinBaseId(modelId: string): string | undefined {
   if (!modelId.endsWith("-responses")) return undefined;
-  const entry = nanGeneratedModels().find(
-    (candidate) => candidate.id === modelId,
-  );
+  const entry = generatedModels().find((candidate) => candidate.id === modelId);
   return entry?.twinBaseId;
 }
 
@@ -862,7 +860,7 @@ export interface MergedCatalog {
 export function mergeLiveWithGenerated(
   liveIds: readonly string[],
   source: CatalogSource,
-  generated: readonly GeneratedModelEntry[] = nanGeneratedModels(),
+  generated: readonly GeneratedModelEntry[] = generatedModels(),
   liveCaps: readonly LiveModelCapabilities[] = [],
   dedicated?: readonly { id: string; base_model?: string }[],
 ): MergedCatalog {
@@ -895,7 +893,7 @@ export function mergeLiveWithGenerated(
       // Placeholder for uncatalogued live ids (e.g. new or undocumented):
       // limits are the documented safe envelope and capabilities stay
       // "unknown". The compat keys are the same gateway-behavior flags
-      // applied to every catalog model in NAN_COMPAT: the NaN/LiteLLM
+      // applied to every catalog model in NAN_COMPAT: the gateway/LiteLLM
       // gateway cuts SSE streams before finish_reason, so supportsFinishReason
       // must stay true (pi-ai then raises the retryable "Stream ended without
       // finish_reason" instead of silently stalling), and
@@ -904,13 +902,13 @@ export function mergeLiveWithGenerated(
       // silent (issue #7, measured 2026-09-16): the sanitizer forwards the
       // field and pi reports real token counts. A model can still opt out
       // with a models.json override of false.
-      // Limits come from the endpoint when it reports them, so a model NaN
+      // Limits come from the endpoint when it reports them, so a model the
       // launches before a catalog update is usable at its real window instead
       // of pi compacting around 128K of a 1M context.
       //
       // Capabilities come from the endpoint too (issue #101 S4): the row now
       // publishes `supports_reasoning`, `supports_vision`, the effort ladder
-      // and `supports_none_reasoning_effort`, so a model NaN launches tomorrow
+      // and `supports_none_reasoning_effort`, so a model the provider launches tomorrow
       // is fully usable with no package release. A capability the row does not
       // assert stays unclaimed — `reasoning: false` and text-only input are
       // still the answer for a row that says nothing, because that is the
@@ -946,7 +944,7 @@ export function mergeLiveWithGenerated(
   }
 
   // Issue #110: a `-responses` twin surfaces exactly while its base chat model
-  // is a live id. NaN's /models row describes the upstream model, so the twin
+  // is a live id. The gateway's /models row describes the upstream model, so the twin
   // never has a row of its own — the catalog decides its capabilities, the
   // base id decides its availability. A twin whose base is not live (retired,
   // or not on this key's membership) disappears with it.
@@ -955,7 +953,7 @@ export function mergeLiveWithGenerated(
   for (const entry of generated) {
     if ((entry.api ?? NAN_COMPAT_API) !== "openai-responses") continue;
     if (!entry.id.endsWith(twinSuffix)) continue;
-    if (liveIdSet.has(entry.id)) continue; // NaN itself lists it (never seen)
+    if (liveIdSet.has(entry.id)) continue; // the gateway itself lists it (never seen)
     const baseId = entry.id.slice(0, -twinSuffix.length);
     if (!liveIdSet.has(baseId)) continue;
     // Defensive: never re-push a twin already surfaced through its own row.
@@ -1033,8 +1031,8 @@ export interface FetchModelsOptions {
   fetchImpl?: typeof fetch;
   /**
    * Override for the Dedicated GPU list read's bearer key; defaults to
-   * `apiKey` — the SAME personal NaN key authorizes both reads
-   * (2026-12-21 correction, NaN support). Tests inject it to keep the two
+   * `apiKey` — the SAME personal API key authorizes both reads
+   * (2026-12-21 correction, provider support). Tests inject it to keep the two
    * reads distinguishable.
    */
   gpuApiKey?: string;
@@ -1055,7 +1053,7 @@ export interface ResolvedCatalog {
   models: Model<"openai-completions">[];
   /**
    * Live model IDs from the provider's /models endpoint when the fetch
-   * succeeded — the authoritative per-key list (what your NaN membership can
+   * succeeded — the authoritative per-key list (what your membership can
    * actually use, e.g. a model the key's membership cannot call is absent). `undefined`
    * when the live fetch failed and the generated fallback was used.
    */
@@ -1078,7 +1076,7 @@ export interface ResolvedCatalog {
 /**
  * Resolve the effective catalog: live `/models` IDs × generated capability
  * data. A successful live fetch is authoritative (tier-aware: it reflects
- * exactly what your NaN key can use); failure degrades to the generated
+ * exactly what your key can use); failure degrades to the generated
  * fallback so startup is never blocked. Non-chat IDs are excluded from
  * models and reported in `nonChatIds` (issue #15).
  */
@@ -1089,7 +1087,7 @@ export async function resolveCatalog(
   const baseline = baselineModels(source);
   // Dedicated GPU endpoints (issue #120 S10.3 follow-up): read the dedicated
   // list, independent of the shared fetch, with the SAME personal key
-  // (2026-12-21 correction, NaN support). On any degradation (401/403 no
+  // (2026-12-21 correction, provider support). On any degradation (401/403 no
   // access — e.g. no active subscription, empty list, transport error) the
   // merge is empty: never a startup failure, never a phantom model.
   const dedicatedKey = options.gpuApiKey ?? options.apiKey;
@@ -1136,7 +1134,7 @@ export async function resolveCatalog(
       const merged = mergeLiveWithGenerated(
         [],
         source,
-        nanGeneratedModels(),
+        generatedModels(),
         [],
         dedicatedEndpoints,
       );
@@ -1153,7 +1151,7 @@ export async function resolveCatalog(
     const merged = mergeLiveWithGenerated(
       liveIds,
       source,
-      nanGeneratedModels(),
+      generatedModels(),
       live,
       dedicatedEndpoints,
     );
@@ -1178,7 +1176,7 @@ export async function resolveCatalog(
     const merged = mergeLiveWithGenerated(
       [],
       source,
-      nanGeneratedModels(),
+      generatedModels(),
       [],
       dedicatedEndpoints,
     );
@@ -1217,7 +1215,7 @@ export function generatedCatalogMeta() {
  * `overlayGeneratedCapabilities` so the overlay is a single Map lookup.
  */
 export function buildGeneratedCatalogMap(
-  generated: readonly GeneratedModelEntry[] = nanGeneratedModels(),
+  generated: readonly GeneratedModelEntry[] = generatedModels(),
 ): Map<string, GeneratedModelEntry> {
   return new Map(generated.map((entry) => [entry.id, entry]));
 }
@@ -1339,7 +1337,7 @@ export interface OverlayEntry {
  */
 export function buildOverlayMap(
   source: CatalogSource,
-  generated: readonly GeneratedModelEntry[] = nanGeneratedModels(),
+  generated: readonly GeneratedModelEntry[] = generatedModels(),
   imageModels?: ImageModel<string>[],
 ): Map<string, OverlayEntry> {
   const overlay = new Map<string, OverlayEntry>();

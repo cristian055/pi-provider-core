@@ -53,8 +53,10 @@ export type GpuToolName = (typeof GPU_TOOL_NAMES)[number];
 const GPU_NAMESPACE = {
   name: () => `${activeProfile().id.toLowerCase()}_gpu`,
   aliases: [] as const,
-  description:
-    "NaN Dedicated GPU: deterministic CLI policy, quotes, human-approved launches and jobs.",
+  /** Resolved per read so importing the module before `activateProfile()` is safe. */
+  get description(): string {
+    return `${activeProfile().name} Dedicated GPU: deterministic CLI policy, quotes, human-approved launches and jobs.`;
+  },
 };
 
 const OUT_SCHEMA = Type.Object(
@@ -85,7 +87,7 @@ function success(
 }
 
 function failure(error: unknown): AgentToolResult<GpuToolDetails> {
-  const text = `NaN GPU tool failed: ${formatGpuError(error)}`;
+  const text = `${activeProfile().name} GPU tool failed: ${formatGpuError(error)}`;
   const code = (error as { code?: unknown } | undefined)?.code;
   const details: GpuToolDetails = {
     error: true,
@@ -107,8 +109,8 @@ function depsFor(
   if (deps.resolveApiKey) return deps;
   return {
     ...deps,
-    // The personal NaN key authorizes the GPU plane (2026-12-21 correction,
-    // NaN support): registry → stored credential → the provider API key.
+    // The personal API key authorizes the GPU plane (2026-12-21 correction,
+    // provider support): registry → stored credential → the provider API key.
     resolveApiKey: () =>
       resolveProviderApiKeyFromRegistry(
         ctx?.modelRegistry as

@@ -22,7 +22,7 @@ export interface GeneratedModelEntry {
   contextWindow: number;
   maxTokens: number;
   /**
-   * Reasoning effort values as declared by NaN docs.
+   * Reasoning effort values as declared by the provider docs.
    * An empty array means the parameter is accepted but depth is not
    * adjustable by the user — the model manages its own reasoning depth.
    * An undefined array means the field was not set (legacy / uncatalogued).
@@ -33,7 +33,7 @@ export interface GeneratedModelEntry {
    * strings. When `reasoning: "off"` maps to undefined in pi-ai,
    * thinkingLevelMap.off supplies the effort value that the gateway understands
    * (e.g. "none" for deepseek-v4-flash, "minimal" for glm5.3-flash).
-   * Without this, no reasoning_effort is sent and NaN does NOT disable
+   * Without this, no reasoning_effort is sent and the gateway does NOT disable
    * reasoning, causing runaway reasoning (issue #16).
    */
   thinkingLevelMap?: ThinkingLevelMap;
@@ -69,10 +69,10 @@ export interface GeneratedModelEntry {
    * only documented for the Anthropic-native family, so the rest stay unset).
    */
   promptCache?: { short: number; long?: number };
-  /** Provenance notes for values overriding models.dev or needing manual confirmation. */
+  /** Notes citing the source for values overriding models.dev or needing manual confirmation. */
   notes?: string[];
   /**
-   * Raw models.dev model object (provider `nan`) preserved verbatim so every
+   * Raw models.dev model object (the provider's own row) preserved verbatim so every
    * documented property survives generation — quotas, tiers, release dates,
    * reasoning options, attachment flags, etc. Informational only.
    */

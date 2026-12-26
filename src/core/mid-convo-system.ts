@@ -8,7 +8,7 @@
  * `collapseSystemMessages` folds every system message into the leading one.
  *
  * Collapsing rewrites the request HEAD, which is exactly the prefix a prompt
- * cache keys on: NaN's gateway then re-prefills the whole conversation. The
+ * cache keys on: the gateway then re-prefills the whole conversation. The
  * maintainer-approved probe (issue #58 §2, 2026-12-03) measured it on
  * `deepseek-v4-flash` — COLLAPSE 0/408 cached prompt tokens against IN-PLACE
  * 256/408 — and the offline corpus of 79,948 turns found 94.3 % of
@@ -33,10 +33,10 @@
  *     above this afterwards (`mergeCompat` in pi's provider composer), which is
  *     the documented precedence: catalog → env → user override.
  *  3. **Self-repairing guard** — if a request that does send mid-conversation
- *     system messages gets NaN's opaque 400
+ *     system messages gets the gateway's opaque 400
  *     (`Invalid request. Check your request parameters.`), the guard collapses
  *     those messages into the head and retries exactly once, recording the
- *     event in a bounded sidecar (`<agentDir>/nan-mid-convo-system.jsonl`).
+ *     event in a bounded sidecar (`<agentDir>/<sidecarPrefix>-mid-convo-system.jsonl`).
  *     The 400 that is plausibly an overflow belongs to the issue #3 classifier,
  *     so the guard stands aside whenever the estimated request size already
  *     exceeds the model window; every other error path passes through
@@ -283,7 +283,7 @@ interface GuardModel {
 }
 
 /**
- * Whether this terminal message is the one the guard repairs: NaN's opaque 400,
+ * Whether this terminal message is the one the guard repairs: the gateway's opaque 400,
  * on a request that really carried mid-conversation system messages, for a
  * model whose compat made pi-ai send them — and not a request whose estimated
  * size already exceeds the window (that 400 is the #3 classifier's).
@@ -318,7 +318,7 @@ export function midConvoRepairApplies(
 }
 
 /**
- * Wrap a provider stream so a NaN opaque 400 caused by mid-conversation system
+ * Wrap a provider stream so an opaque 400 caused by mid-conversation system
  * messages is repaired in place: the messages are collapsed into the head and
  * the request is retried exactly once, transparently to the caller.
  */

@@ -1,5 +1,5 @@
 /**
- * `the provider gpu command` — human, deterministic command over the NaN GPU CLI (issue #120,
+ * `the provider gpu command` — human, deterministic command over the GPU CLI (issue #120,
  * S6): status, capabilities, quote, approve, show, stop and download. The
  * model keeps the judgment via the deferred `<provider>_gpu_*` tools; this command
  * is the only route that can write a spending approval record.
@@ -48,8 +48,8 @@ function withCtx(
   if (deps.resolveApiKey) return deps;
   return {
     ...deps,
-    // The personal NaN key authorizes the GPU plane (2026-12-21 correction,
-    // NaN support): registry → stored credential → the resolved API key family.
+    // The personal API key authorizes the GPU plane (2026-12-21 correction,
+    // provider support): registry → stored credential → the resolved API key family.
     resolveApiKey: async () =>
       resolveProviderApiKeyFromRegistry(
         ctx.modelRegistry as
@@ -183,8 +183,7 @@ export function registerGpuCommand(
   deps: GpuCommandDeps = {},
 ): void {
   pi.registerCommand(`${activeProfile().id.toLowerCase()}-gpu`, {
-    description:
-      "NaN Dedicated GPU deterministic steps: status, capabilities, quote, approve (spending approval), show, stop, download",
+    description: `${activeProfile().name} Dedicated GPU deterministic steps: status, capabilities, quote, approve (spending approval), show, stop, download`,
     getArgumentCompletions: (argumentPrefix: string) => {
       const prefix = argumentPrefix.trim().toLowerCase();
       const items = [
@@ -235,7 +234,7 @@ export function registerGpuCommand(
       const [rawSubcommand = "status", ...rest] = tokens;
       const subcommand = rawSubcommand.toLowerCase();
       const callDeps = withCtx(deps, ctx);
-      // The GPU plane runs on the personal key (2026-12-21 correction, NaN
+      // The GPU plane runs on the personal key (2026-12-21 correction, provider
       // support): the only gate is the #120 tools toggle, reported with the
       // honest reason when the caller disabled it.
       const gateReason = await gpuGateBlockReason();

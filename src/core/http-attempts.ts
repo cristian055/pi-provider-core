@@ -62,7 +62,7 @@ import { activeProfile, sidecarFile } from "./profile.ts";
 /** Sidecar base name (no extension) resolved per active provider. */
 export const HTTP_ATTEMPTS_SIDECAR = "http-attempts";
 
-/** Sidecar file name for the active provider (e.g. "nan-http-attempts.jsonl"). */
+/** Sidecar file name for the active provider (`<sidecarPrefix>-http-attempts.jsonl`). */
 export function httpAttemptsFile(): string {
   return sidecarFile(HTTP_ATTEMPTS_SIDECAR);
 }
@@ -77,9 +77,9 @@ const HEADER_WHITELIST = new Set([
   "retry-after-ms",
   "x-request-id",
   "request-id",
-  // The gateway call id NaN's `POST /v1/feedback` schema names for looking up
+  // The gateway call id the `POST /v1/feedback` schema names for looking up
   // a failed call (issue #103); without it the feedback report can never
-  // carry the id NaN asks for.
+  // carry the id the provider asks for.
   "x-litellm-call-id",
   "x-should-retry",
   "openai-processing-ms",

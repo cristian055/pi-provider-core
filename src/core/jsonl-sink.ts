@@ -3,9 +3,9 @@
  * issue/77
  *
  * The package keeps five bounded evidence sidecars in pi's agent dir —
- * `nan-http-attempts.jsonl` (#49), `nan-response-rays.jsonl` (#35),
- * `nan-mid-convo-system.jsonl` (#58), `nan-feedback-sends.jsonl` (#103) and
- * `nan-admission-shadow.jsonl` (#123). All five share this writer, and
+ * `<sidecarPrefix>-http-attempts.jsonl` (#49), `<sidecarPrefix>-response-rays.jsonl` (#35),
+ * `<sidecarPrefix>-mid-convo-system.jsonl` (#58), `<sidecarPrefix>-feedback-sends.jsonl` (#103) and
+ * `<sidecarPrefix>-admission-shadow.jsonl` (#123). All five share this writer, and
  * all five stopped being bounded in practice: the overflow compact kept exactly
  * `maxLines` rows, so the next append made `lines = maxLines + 1` and compacted
  * again. Once a file reached its cap, **every record rewrote the whole file**

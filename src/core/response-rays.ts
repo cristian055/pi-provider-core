@@ -2,8 +2,8 @@
  * Persistent per-response `cf-ray` capture (issue #35 S11, owner order
  * 2026-11-18: "El cf-ray hay que incluirlo en el reporte de debug").
  *
- * NaN support correlates edge/origin logs by Cloudflare's trace id, and the
- * anomaly pair in `nan-cache-anomalies.jsonl` only exists after the #17
+ * Provider support correlates edge/origin logs by Cloudflare's trace id, and the
+ * anomaly pair in `<sidecarPrefix>-cache-anomalies.jsonl` only exists after the #17
  * signature recurs. This sidecar closes the gap: every stream that produced a
  * gateway `id` and saw a `cf-ray` response header appends one JSONL record —
  * success or failure — so the debug report can join `cf_ray` onto any turn
@@ -30,7 +30,7 @@ import { activeProfile, sidecarFile } from "./profile.ts";
 /** Sidecar name resolved from the active profile (kept bounded per provider history). */
 export const RESPONSE_RAYS_SIDECAR = "response-rays";
 
-/** Sidecar file name for the active provider (e.g. "nan-response-rays.jsonl"). */
+/** Sidecar file name for the active provider (`<sidecarPrefix>-response-rays.jsonl`). */
 export function responseRaysFile(): string {
   return sidecarFile(RESPONSE_RAYS_SIDECAR);
 }

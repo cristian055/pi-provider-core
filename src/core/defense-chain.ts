@@ -1,7 +1,7 @@
 /**
  * The defensive request chain, composed once from the core's modules.
  *
- * Order mirrors pi-nan-provider's factory exactly (outermost → innermost):
+ * Order mirrors the provider factory exactly (outermost → innermost):
  *
  *   1. strict sanitizer rewrites outgoing payloads (`onPayload`),
  *   2. reasoning-only stream guard watches raw chunks (circuit breaker),
@@ -149,7 +149,7 @@ export function wrapApiForStrictSanitization(
 
 /**
  * Compose the full chain around one streaming api. Each wrapper wraps the
- * previous one; the order is the pi-nan-provider factory order and is pinned
+ * previous one; the order is the provider factory order and is pinned
  * by test/defense-chain.test.ts.
  */
 export function composeDefenseChain(

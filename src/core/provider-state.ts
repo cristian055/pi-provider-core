@@ -35,7 +35,7 @@ export function stateFile(): string {
   return activeProfile().settingsFile;
 }
 
-/** Default feedback-drafting model: unlimited on NaN (issue #119). */
+/** Default feedback-drafting model: unlimited on the provider (issue #119). */
 /** Default feedback-drafting model: the provider sets it via its profile. */
 export const DEFAULT_FEEDBACK_MODEL = () =>
   activeProfile().defaults?.feedbackModel ?? "qwen4-35b-a3b";
@@ -53,7 +53,7 @@ export interface ProviderState {
   admissionMode?: string;
   /** Persisted enablement of the native GPU tools (issue #120). */
   gpuTools?: boolean;
-  /** Persisted block of direct `nan gpu` shell invocations (issue #120). */
+  /** Persisted block of direct `<bin> gpu` shell invocations (issue #120). */
   gpuShellBlocked?: boolean;
 }
 
@@ -182,7 +182,7 @@ export async function writeBridgeState(
   await writeState({ [bridge]: enabled });
 }
 
-/** Where the effective value comes from (for /nan-mcp status). */
+/** Where the effective value comes from (for the provider menu status). */
 export async function bridgeSource(
   bridge: BridgeKey,
   envExplicit: boolean,

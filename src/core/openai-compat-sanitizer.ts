@@ -1,8 +1,8 @@
 /**
- * Strict OpenAI Chat Completions schema conformance for NaN-compatible
+ * Strict OpenAI Chat Completions schema conformance for OpenAI-compatible
  * providers.
  *
- * NaN's gateway returns HTTP 400 `Invalid request. Check your request parameters.`
+ * The gateway returns HTTP 400 `Invalid request. Check your request parameters.`
  * for any request that does not match the schema it publishes at
  * https://nan.builders/openapi.json (checked 2026-09-09). That schema is
  * stricter than the permissive OpenAI shape models like OpenAI/Anthropic
@@ -11,29 +11,29 @@
  * so it is always schema-valid, no matter which pi-ai version is bundled or
  * how the history was constructed.
  *
- * The violated shapes we correct (each one traced to NaN's schema):
+ * The violated shapes we correct (each one traced to the gateway's schema):
  *
  *  1. An `assistant` message whose `content` ARRAY contains a `toolCall`
- *     block. NaN's `ContentPart` oneOf allows ONLY `{type:"text"}` and
+ *     block. The gateway's `ContentPart` oneOf allows ONLY `{type:"text"}` and
  *     `{type:"image_url"}` parts; a tool call is rejected. Tool calls must
  *     live in the top-level `tool_calls` field:
  *     `{ id, type:"function", function:{ name, arguments } }` with
  *     `arguments` as a JSON-encoded string. (This is the shape reported in
  *     the issue: a replayed assistant message with a `toolCall` block still
  *     inside `content` → 400.)
- *  2. An `assistant` message carrying `reasoning_details`. NaN's `Message`
+ *  2. An `assistant` message carrying `reasoning_details`. the gateway's `Message`
  *     schema admits `role/content/name/tool_calls/tool_call_id/reasoning_content`
  *     but NOT `reasoning_details` (an OpenAI-specific field pi-ai emits on
  *     same-model replay of encrypted/text reasoning signatures). That field
- *     is stripped; reasoning content is delivered the way NaN understands it
+ *     is stripped; reasoning content is delivered the way the gateway understands it
  *     (`reasoning_content`, or as plain text already present in `content`).
  *  3. A `content` array containing an unknown part type (e.g. `thinking`).
- *     NaN only accepts `text` and `image_url`; other types are dropped, and
+ *     the gateway accepts only `text` and `image_url`; other types are dropped, and
  *     thinking text is folded into a `text` part so the model's reasoning is
  *     not silently lost.
- *  4. Top-level fields NaN's schema does not list: `store` and
+ *  4. Top-level fields the gateway's schema does not list: `store` and
  *     `stream_options`. These are opt-in/usage fields pi-ai sends by default
- *     for a "standard" provider; NaN's published schema does not document
+ *     for a "standard" provider; the gateway's published schema does not document
  *     them, so they are removed by default. `stream_options` is the one
  *     exception that can be explicitly opted into: when the model's effective
  *     `compat.supportsUsageInStreaming` is true (the catalog default for chat
@@ -44,10 +44,10 @@
  *     A per-model override of `false` keeps the strict payload. `store` is
  *     always removed.
  *  5. An EMPTY `tools` array. Verified against the live gateway (2026-09-09):
- *     NaN rejects `tools: []` with the same 400, while `stream: true`, a
+ *     The gateway rejects `tools: []` with the same 400, while `stream: true`, a
  *     `system` message, string content, and a `tool` role message are all
  *     accepted. pi-ai emits `tools: []` when the conversation has tool-call
- *     history but no active tools; NaN only accepts a real tool list, so the
+ *     history but no active tools; the gateway accepts only a real tool list, so the
  *     empty array is dropped and a non-empty list is kept.
  *  6. An announced tool call whose ids never arrived (issue #52): a phantom
  *     call streamed with an empty `id` (and possibly an empty
@@ -70,7 +70,7 @@
  *    replay); on a transcript without a planted collision nothing is
  *    renamed, so the output is byte-identical to the pre-#89 sanitizer.
  * 8. A `/v1/responses` payload (`input` array, no `messages`) replaying
- *    `type: "reasoning"` items with `status` (issue #112): NaN emits those
+ *    `type: "reasoning"` items with `status` (issue #112): the gateway emits those
  *    items with `status: "completed"` and rejects that field when the client
  *    resends them (`400 Unknown parameter: 'input[N].status'`), while
  *    `message` and `function_call` items accept `status`. The reasoning
@@ -131,7 +131,7 @@ function fallbackToolCallId(
   return `call_${name.length > 0 ? name : FALLBACK_TOOL_NAME}_${messageIndex}_${callIndex}`;
 }
 
-/** Normalize a `toolCall` content block into NaN's `tool_calls[].{id,type,function}` shape. */
+/** Normalize a `toolCall` content block into the gateway's `tool_calls[].{id,type,function}` shape. */
 function toToolCall(block: ToolCallBlock): Record<string, unknown> {
   const rawArgs = block.arguments;
   let argumentsJson: string;
@@ -186,7 +186,7 @@ function mergeToolCalls(
 
 /**
  * Rebuild an assistant `content` value from an array of sanitized parts.
- * NaN follows the OpenAI convention: a plain string when there is only text,
+ * The gateway follows the OpenAI convention: a plain string when there is only text,
  * an array of `text`/`image_url` parts when there are images, and `null` when
  * there is no content (valid on an assistant message that returns tool calls).
  */
@@ -206,7 +206,7 @@ function normalizeAssistantContent(
   return parts;
 }
 
-/** Permit only NaN's approved content-part types; fold `thinking` into text. */
+/** Permit only the gateway's approved content-part types; fold `thinking` into text. */
 function sanitizeAssistantContentPart(
   part: unknown,
 ): Record<string, unknown> | undefined {
@@ -235,12 +235,12 @@ function sanitizeAssistantContentPart(
     if (thinking.trim().length === 0) return undefined;
     return { type: "text", text: thinking };
   }
-  // Anything else (toolCall handled separately, unknown types dropped) — NaN rejects it.
+  // Anything else (toolCall handled separately, unknown types dropped) — the gateway rejects it.
   return undefined;
 }
 
 /**
- * Sanitize a single message against NaN's strict schema.
+ * Sanitize a single message against the gateway's strict schema.
  *
  * Copy-on-change (the same no-op contract the responses branch documents): a
  * message that is already schema-valid is returned as the SAME object, so a
@@ -253,9 +253,9 @@ function sanitizeMessage(message: unknown): unknown {
   if (isSchemaValidAssistantMessage(message)) return message;
 
   const out: Record<string, unknown> = { ...message };
-  delete out.reasoning_details; // OpenAI-only; absent from NaN's Message schema.
-  // NaN understands `reasoning_content` (not the generic `reasoning` field), so
-  // carry any reasoning text over to the field NaN accepts rather than dropping it.
+  delete out.reasoning_details; // OpenAI-only; absent from the gateway's Message schema.
+  // The gateway understands `reasoning_content` (not the generic `reasoning` field), so
+  // carry any reasoning text over to the field the gateway accepts rather than dropping it.
   if (out.reasoning !== undefined && out.reasoning_content === undefined) {
     out.reasoning_content = out.reasoning;
   }
@@ -476,7 +476,7 @@ function repairToolCall(
  * Reconcile announced tool calls with the `tool` messages that answer them, in
  * one ordered pass (issue #52).
  *
- * NaN's gateway, like every OpenAI-compatible one, rejects a payload in which an
+ * The gateway, like every OpenAI-compatible one, rejects a payload in which an
  * assistant `tool_calls[].id` or a `tool` message's `tool_call_id` is empty: it
  * answers the opaque `400 Invalid request. Check your request parameters.` and
  * the session wedges for as long as that message stays in history. Both ids are
@@ -594,7 +594,7 @@ export interface SanitizerOptions {
    * `compat.supportsUsageInStreaming` is true: pi-ai then asks the gateway for
    * `stream_options: { include_usage: true }` and expects the terminal usage
    * chunk. When false/absent, `stream_options` is stripped from the strict
-   * NaN payload as before.
+   * gateway payload as before.
    */
   preserveStreamOptions?: boolean;
   /**
@@ -603,7 +603,7 @@ export interface SanitizerOptions {
    * is `"max_completion_tokens"` — the per-model mechanism introduced for
    * issue #34. `qwen3.8-flash` used it until the gateway fix landed (#36);
    * `qwen3.8-max` still declares it because its `max_tokens` bounds only the
-   * visible answer. When false/absent the documented rename runs — NaN's
+   * visible answer. When false/absent the documented rename runs — the gateway's
    * published OpenAPI schema only documents `max_tokens`, so hand-built
    * payloads and non-overridden models stay on the strict shape.
    */
@@ -648,7 +648,7 @@ export interface SanitizerOptions {
 
 /**
  * Strip `status` from one replayed `/v1/responses` reasoning item (issue #112).
- * NaN rejects `status` on `type: "reasoning"` input items but accepts it on
+ * The gateway rejects `status` on `type: "reasoning"` input items but accepts it on
  * `message`/`function_call`, so only reasoning items are touched; the rest of
  * the item (`encrypted_content`, `id`, `summary`, …) is preserved.
  */
@@ -749,7 +749,7 @@ function sanitizeDedicatedPayload(
 
 /**
  * Rewrite an OpenAI-compatible `/chat/completions` payload so every field
- * conforms to NaN's published schema, or sanitize a `/v1/responses` payload's
+ * conforms to the entry's published schema, or sanitize a `/v1/responses` payload's
  * replayed reasoning items (issue #112). Returns the updated payload; an
  * unrecognized payload (no `messages` and no `input` array) is returned
  * unchanged.
@@ -845,7 +845,7 @@ function applyTopLevelPatches(
 ): boolean {
   let changed = false;
 
-  // Top-level fields absent from NaN's schema.
+  // Top-level fields absent from the gateway's schema.
   if (out.store !== undefined) {
     delete out.store;
     changed = true;
@@ -861,7 +861,7 @@ function applyTopLevelPatches(
     delete out.stream_options;
     changed = true;
   }
-  // NaN documents `max_tokens`, not `max_completion_tokens` — unless the
+  // The gateway documents `max_tokens`, not `max_completion_tokens` — unless the
   // model's compat declares `max_completion_tokens` (the #34 mechanism,
   // still used by `qwen3.8-max`): the gateway honors it there to bound the
   // total, so the rename would undo the catalog's maxTokensField override
@@ -899,11 +899,11 @@ function applyTopLevelPatches(
       }
     }
   }
-  // NaN rejects an EMPTY `tools` array with HTTP 400 `Invalid request. Check
+  // The gateway rejects an EMPTY `tools` array with HTTP 400 `Invalid request. Check
   // your request parameters.` (verified against the live gateway 2026-09-09:
   // everything else in the payload — stream/system/content-as-string/tool role
   // — is accepted, but `tools: []` is not). pi-ai emits `tools: []` whenever
-  // the conversation has tool-call history but no active tools; NaN only
+  // the conversation has tool-call history but no active tools; the gateway only
   // accepts a real tool list, so drop the empty array. A non-empty `tools`
   // list is preserved unchanged.
   if (Array.isArray(out.tools) && out.tools.length === 0) {

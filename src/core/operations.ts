@@ -13,9 +13,11 @@ import {
   GPU_MIN_CLI_VERSION,
   ProviderGpuCli,
   GpuCliError,
+  gpuCliBin,
   type GpuExec,
   type QuoteCliRequest,
 } from "./cli.ts";
+import { activeProfile } from "./profile.ts";
 import {
   cacheGpuQuotes,
   findCachedGpuQuote,
@@ -80,8 +82,8 @@ function cliOf(deps: GpuOperationDeps): ProviderGpuCli {
 
 async function resolveKey(deps: GpuOperationDeps): Promise<string | undefined> {
   if (deps.resolveApiKey) return deps.resolveApiKey();
-  // The personal NaN key authorizes the GPU plane (2026-12-21 correction,
-  // NaN support): registry → stored credential → the resolved API key family.
+  // The personal API key authorizes the GPU plane (2026-12-21 correction,
+  // provider support): registry → stored credential → the resolved API key family.
   return resolveProviderApiKeyFromRegistry(undefined);
 }
 
@@ -155,7 +157,7 @@ export async function getGpuStatus(
       message,
       ...(code === "cli_missing" || code === "cli_too_old"
         ? {
-            guidance: `Install NaN CLI ${GPU_MIN_CLI_VERSION}+ and run the CLI auth login; the CLI is required for jobs and balance.`,
+            guidance: `Install ${gpuCliBin()} CLI ${GPU_MIN_CLI_VERSION}+ and run the CLI auth login; the CLI is required for jobs and balance.`,
           }
         : {}),
     };
@@ -308,7 +310,7 @@ export async function quoteGpu(
   if (!Array.isArray(list)) {
     throw new GpuPolicyError(
       "invalid_quote",
-      "nan gpu quote --json response has no quotes[] array.",
+      `${gpuCliBin()} gpu quote --json response has no quotes[] array.`,
     );
   }
   const quotes = list.map((entry) => validateGpuQuote(entry));
@@ -670,7 +672,7 @@ export function formatQuotesText(quotes: readonly GpuQuote[]): string {
 }
 
 export function formatStatusText(status: GpuStatusResult): string {
-  const lines = ["NaN Dedicated GPU status"];
+  const lines = [`${activeProfile().name} Dedicated GPU status`];
   if (status.cli) {
     if (status.cli.available_micros !== undefined) {
       lines.push(

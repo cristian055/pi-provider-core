@@ -15,8 +15,8 @@ export function mediaMcpEnvName(): string {
 }
 
 /**
- * Resolve the NaN API key through pi's stored credential (auth.json).
- * Reads synchronously via `readStoredCredential("nan")` — the factory-time
+ * Resolve the provider API key through pi's stored credential (auth.json).
+ * Reads synchronously via `readStoredCredential(<profile id>)` — the factory-time
  * ExtensionAPI has NO modelRegistry (verified pi 0.99.1); stored credentials
  * must be resolved at load time through the coding-agent API.
  *
@@ -50,7 +50,7 @@ export async function resolveStoredProviderApiKey(): Promise<
 
 /** Media-surface kill-switch env var (shared semantics with the old bridge). */
 export const MEDIA_MCP_SUFFIX = "MEDIA_MCP";
-/** The NaN API key env var used everywhere. */
+/** The provider API key env var used everywhere. */
 export const API_KEY_SUFFIX = "API_KEY";
 /** The active provider id (stored-credential lookup, registry lookups). */
 const providerId = () => activeProfile().id;
